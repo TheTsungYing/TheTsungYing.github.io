@@ -1,0 +1,133 @@
+/**
+ * 網站內容的資料型別。
+ *
+ * 新增專案或能力時只需要修改 `projects.ts`、`capabilities.ts`，
+ * 版面元件一律從這些型別讀取，不在元件內寫死內容。
+ */
+
+/** 三大支柱的識別碼。 */
+export type PillarId = 'tooling' | 'cross-domain' | 'verification'
+
+export interface Pillar {
+  readonly id: PillarId
+  readonly title: string
+  readonly description: string
+}
+
+export type LinkKind = 'repo' | 'package' | 'docs' | 'example'
+
+export interface ExternalLink {
+  readonly kind: LinkKind
+  readonly label: string
+  readonly href: string
+}
+
+/**
+ * 專案中由作者決定的設計取捨。
+ * `source` 指向 repo 內可佐證該決定的公開文件。
+ */
+export interface Decision {
+  readonly title: string
+  readonly detail: string
+  readonly source?: string
+}
+
+/** 專案建立於其上的第三方作品，必須標明出處。 */
+export interface Credit {
+  readonly label: string
+  readonly href: string
+  readonly note: string
+}
+
+export interface ProjectImage {
+  /** 以網站根目錄為基準的路徑，例如 `/images/annealbridge.webp`。 */
+  readonly src: string
+  readonly alt: string
+  readonly width: number
+  readonly height: number
+  readonly caption?: string
+}
+
+export type ProjectTier = 'featured' | 'secondary'
+
+export interface Project {
+  /** 網址錨點與資料關聯用的唯一識別碼，僅限小寫英數與連字號。 */
+  readonly slug: string
+  readonly name: string
+  /** 一句話定位。 */
+  readonly tagline: string
+  /** 兩到三句的說明。 */
+  readonly summary: string
+  readonly tier: ProjectTier
+  /** 同一層級內的顯示順序，數字小的在前。 */
+  readonly order: number
+  readonly pillars: readonly PillarId[]
+  /** 專案使用的技術。描述專案，不代表個人熟練度。 */
+  readonly stack: readonly string[]
+  /** 目前階段的簡短標示，不寫會過期的版本號。 */
+  readonly stage: string
+  /** 可由公開 repo 或套件頁面查證的事實。 */
+  readonly facts: readonly string[]
+  readonly decisions: readonly Decision[]
+  /** 範圍與限制。 */
+  readonly caveats: readonly string[]
+  readonly credits?: readonly Credit[]
+  readonly links: readonly ExternalLink[]
+  readonly license?: string
+  readonly image?: ProjectImage
+}
+
+/**
+ * 作者實際負責的工作類型。
+ * `evidence` 以專案 slug 佐證，取代熟練度評分。
+ */
+export interface Capability<Slug extends string = string> {
+  readonly id: string
+  readonly title: string
+  readonly description: string
+  readonly evidence: readonly Slug[]
+}
+
+/** 開發流程中的一個步驟。`actor` 標示該步驟由誰執行。 */
+export interface WorkflowStep {
+  readonly id: string
+  readonly title: string
+  readonly detail: string
+  readonly actor: 'human' | 'agent'
+}
+
+export interface SiteProfileLink {
+  readonly label: string
+  readonly href: string
+}
+
+export interface Site {
+  /** 正式網址，結尾含斜線。 */
+  readonly url: string
+  readonly lang: string
+  readonly locale: string
+  readonly name: string
+  readonly handle: string
+  readonly role: string
+  readonly tagline: string
+  /** 搜尋結果與分享預覽使用的描述。 */
+  readonly description: string
+  /** 首頁的簡短自我介紹段落。 */
+  readonly intro: readonly string[]
+  /** 開發方式的說明，包含 AI 協作的聲明。 */
+  readonly approach: {
+    readonly title: string
+    readonly statement: string
+    readonly responsibilities: readonly string[]
+    /** 開發流程的步驟，依序排列。流程圖與文字版共用這份資料。 */
+    readonly workflow: readonly WorkflowStep[]
+  }
+  readonly profiles: readonly SiteProfileLink[]
+  /** 分享預覽圖，設計完成前可省略。 */
+  readonly ogImage?: {
+    readonly src: string
+    readonly width: number
+    readonly height: number
+    readonly alt: string
+  }
+}

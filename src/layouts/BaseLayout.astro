@@ -1,0 +1,32 @@
+---
+/**
+ * 全站共用版面：文件語言、字元編碼、viewport、favicon 與 SEO 標籤。
+ *
+ * `head` 決定 SEO 標籤的種類：
+ * - `home`：首頁，輸出 canonical、Open Graph、Twitter 與 JSON-LD（`renderHead()`）。
+ * - `noindex`：不應被索引的頁面（例如 404），只輸出標題與 `noindex`（`renderNoindexHead()`）。
+ */
+import { site } from '../data'
+import { renderHead, renderNoindexHead } from '../seo'
+import '../styles/global.css'
+
+type Props =
+  | { readonly head: 'home' }
+  | { readonly head: 'noindex'; readonly title: string }
+
+const props = Astro.props
+const headHtml = props.head === 'home' ? renderHead() : renderNoindexHead(props.title)
+---
+
+<!doctype html>
+<html lang={site.lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <Fragment set:html={headHtml} />
+  </head>
+  <body class="min-w-0 bg-canvas font-sans text-base leading-normal text-fg wrap-break-word">
+    <slot />
+  </body>
+</html>

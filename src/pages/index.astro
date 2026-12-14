@@ -1,0 +1,29 @@
+---
+/**
+ * 首頁。各區塊是 React 元件，只在建置時渲染成 HTML；未加 `client:*` 指示，瀏覽器端不載入 JS。
+ */
+import BaseLayout from '../layouts/BaseLayout.astro'
+import {
+  Approach,
+  Capabilities,
+  FeaturedProjects,
+  Hero,
+  Pillars,
+  SecondaryProjects,
+  SiteFooter,
+  SiteHeader,
+} from '../sections'
+---
+
+<BaseLayout head="home">
+  <SiteHeader />
+  <main id="main">
+    <Hero />
+    <Pillars />
+    <FeaturedProjects />
+    <Approach />
+    <Capabilities />
+    <SecondaryProjects />
+  </main>
+  <SiteFooter />
+</BaseLayout>

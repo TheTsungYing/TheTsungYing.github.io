@@ -1,0 +1,116 @@
+# TheTsungYing.github.io
+
+TsungYing 的個人作品集網站，以 Astro、React（只在建置時渲染）、Tailwind CSS v4 與 TypeScript 建置為靜態網站，發佈於 GitHub Pages：<https://thetsungying.github.io/>
+
+## 開發指令
+
+需要 Node.js 24（版本記錄於 `.nvmrc`）與 npm。
+
+| 指令 | 用途 |
+| --- | --- |
+| `npm ci` | 依 `package-lock.json` 安裝相依套件 |
+| `npm run dev` | 啟動開發伺服器（`astro dev`，預設 <http://localhost:4321/>） |
+| `npm run lint` | 以 oxlint 檢查 `.ts`／`.tsx` |
+| `npm run typecheck` | 以 `astro check` 執行型別檢查，涵蓋 `.astro`、`.ts`、`.tsx` |
+| `npm run build` | 型別檢查後建置至 `dist/`，包含 `index.html`、`404.html`、`sitemap-index.xml`、`sitemap-0.xml` 與 `robots.txt` |
+| `npm run preview` | 在本機預覽 `dist/` 的建置結果 |
+
+`astro check`（`@astrojs/check`）目前不支援 TypeScript 7，因此 `typescript` 固定在 6.x。
+
+## 新增或修改專案
+
+網站內容全部集中在 `src/data/`，版面元件只從這裡讀取資料，不在元件內寫死內容。
+
+| 檔案 | 內容 |
+| --- | --- |
+| `types.ts` | 所有資料的型別定義 |
+| `projects.ts` | 專案清單 |
+| `capabilities.ts` | 能力項目與佐證專案 |
+| `site.ts` | 網站標題、描述、自我介紹、開發方式聲明、個人連結與三大支柱 |
+| `index.ts` | 對外匯出，彙整技術標籤，並在建置時檢查資料一致性 |
+
+### 專案（`projects.ts`）
+
+在 `projectData` 陣列加入一筆物件，該專案就會出現在頁面上。
+
+- `slug`：唯一識別碼，同時作為網址錨點，僅限小寫英數與連字號，不可重複。格式不符或重複時建置會失敗。
+- `tier`：`'featured'` 顯示於主要區，`'secondary'` 顯示於其他區。
+- `order`：同一 `tier` 內的顯示順序，數字小的在前。
+- `pillars`：所屬支柱，可為 `'tooling'`、`'cross-domain'`、`'verification'`，可留空陣列。
+- `links`：`kind` 為 `'repo'`、`'package'`、`'docs'`、`'example'` 之一；網址必須使用 `https://`。
+- `credits`、`license`、`image` 為選填欄位。`image.src` 以網站根目錄為基準，例如 `/images/example.webp`，檔案放在 `public/images/`。
+
+最小範例（必填欄位齊全，選填欄位省略）：
+
+```ts
+{
+  slug: 'example-project',
+  name: 'Example Project',
+  tagline: '一句話定位',
+  summary: '兩到三句的說明。',
+  tier: 'secondary',
+  order: 2,
+  pillars: [],
+  stack: ['TypeScript'],
+  stage: '早期版本',
+  facts: [],
+  decisions: [],
+  caveats: [],
+  links: [
+    { kind: 'repo', label: 'GitHub', href: 'https://github.com/TheTsungYing/example-project' },
+  ],
+},
+```
+
+`projectData` 以 `as const satisfies readonly Project[]` 宣告，欄位缺漏、多出或型別不符都會在型別檢查時失敗。
+
+### 能力（`capabilities.ts`）
+
+每項能力以 `evidence` 列出佐證的專案 slug。`evidence` 的型別由 `projects.ts` 中的 slug 推導而來，slug 拼錯或專案被移除時型別檢查會失敗。
+
+### 技術標籤
+
+技術標籤由各專案的 `stack` 自動彙整（`index.ts` 的 `techIndex`），依使用的專案數量排序，不需要另外維護。
+
+### 網站資訊（`site.ts`）
+
+`site` 放網站網址、標題、描述、自我介紹與開發方式聲明（`approach`）；`pillars` 定義三大支柱的標題與說明。`site.url` 必須以 `https://` 開頭並以斜線結尾。
+
+## 內容原則
+
+- 只寫公開 repo 或套件頁面查得到的事實。
+- 不寫會過期的版本號與統計數字。
+- 不顯示 GitHub star 數。
+- 不使用技能百分比或進度條，能力以專案佐證。
+- 只放個人專案。
+
+## 架構
+
+單頁網站，以 Astro 靜態輸出。`src/pages/index.astro` 依序組合各頁面區塊；區塊與共用元件是 React 元件，未加 `client:*` 指示，只在建置時渲染成 HTML，瀏覽器端不載入框架 JS。需要瀏覽器端互動時，優先以 `.astro` 檔中的 `<script>` 實作。
+
+由於元件只在 Node.js 環境中渲染，元件在 render 階段不可讀取 `window`、`document` 等瀏覽器物件，輸出必須確定；effect 與事件處理函式不會在瀏覽器執行。
+
+- SEO：head 標籤與 JSON-LD 由 `src/seo/` 從 `src/data/` 的資料產生，`src/layouts/BaseLayout.astro` 輸出。首頁輸出 canonical、Open Graph、Twitter 與 JSON-LD；404 頁只輸出標題與 `noindex`。
+- sitemap：由 `@astrojs/sitemap` 產生 `sitemap-index.xml` 與 `sitemap-0.xml`，只列首頁，404 頁自動排除。
+- robots.txt：由 `src/pages/robots.txt.ts` 產生，指向 `sitemap-index.xml` 的絕對網址。
+- 網站網址只在 `src/data/site.ts` 的 `site.url` 設定，`astro.config.ts` 的 `site` 由此讀取。
+- 樣式：Tailwind CSS v4。設計值集中在 `src/styles/global.css` 的 `@theme`，元件以 utility class 取用；多個元件共用的 class 組合放在 `src/styles/classes.ts`。
+
+```text
+astro.config.ts               Astro 設定（React、sitemap 整合與 Tailwind 外掛）
+src/data/                     內容資料
+src/pages/                    頁面與端點（index.astro、404.astro、robots.txt.ts）
+src/layouts/                  共用版面（BaseLayout.astro）
+src/sections/                 頁面區塊（React 元件，只在建置時渲染）
+src/components/               共用元件（React 元件，只在建置時渲染）
+src/seo/                      head 標籤、JSON-LD 與 robots.txt 內容
+src/styles/                   Tailwind 進入點與設計值（global.css）、共用 class 組合（classes.ts）
+public/                       原樣複製到輸出目錄的靜態檔（favicon.svg）
+.github/workflows/deploy.yml  部署
+```
+
+## 部署
+
+推送到 `main` 分支後，GitHub Actions 會依序執行安裝、程式碼檢查、型別檢查與建置，再將 `dist/` 發佈到 GitHub Pages。也可以在 Actions 頁面手動執行 workflow。
+
+第一次使用前，需要在 repo 的 Settings › Pages 將 Source 設為 GitHub Actions。

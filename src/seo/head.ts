@@ -1,0 +1,180 @@
+/**
+ * 產生建置時寫入 `<head>` 的 SEO 標籤，由 `src/layouts/BaseLayout.astro` 輸出。
+ *
+ * 所有內容來自 `src/data`；本檔案只定義輸出格式與少數與內容無關的常數。
+ * 不輸出 `<meta charset>`、viewport 與 favicon，三者由版面提供。
+ */
+
+import { featuredProjects, site } from '../data'
+import type { Project } from '../data'
+import { escapeHtml, serializeJsonForScript, toAbsoluteUrl } from './escape'
+
+/** 瀏覽器介面列的顏色，與網站深色底色一致。 */
+const THEME_COLOR = '#0d1117'
+
+/**
+ * 可列為 `programmingLanguage` 的技術名稱白名單。
+ * `stack` 中的框架、函式庫與服務不是程式語言，一律排除。
+ */
+const PROGRAMMING_LANGUAGES: ReadonlySet<string> = new Set(['Python', 'TypeScript', 'GLSL'])
+
+/** 授權識別碼對應的 SPDX 網址；不在表中的授權不輸出 `license`。 */
+const LICENSE_URLS: Readonly<Record<string, string>> = {
+  MIT: 'https://spdx.org/licenses/MIT',
+}
+
+type JsonPrimitive = string | number | boolean | null
+type JsonValue = JsonPrimitive | readonly JsonValue[] | { readonly [key: string]: JsonValue }
+type JsonObject = { readonly [key: string]: JsonValue }
+
+function metaName(name: string, content: string): string {
+  return `<meta name="${escapeHtml(name)}" content="${escapeHtml(content)}">`
+}
+
+function metaProperty(property: string, content: string): string {
+  return `<meta property="${escapeHtml(property)}" content="${escapeHtml(content)}">`
+}
+
+function pageTitle(): string {
+  return `${site.name}｜${site.role}`
+}
+
+function websiteId(): string {
+  return `${site.url}#website`
+}
+
+function personId(): string {
+  return `${site.url}#person`
+}
+
+function repositoryUrl(project: Project): string | undefined {
+  return project.links.find((link) => link.kind === 'repo')?.href
+}
+
+function licenseUrl(project: Project): string | undefined {
+  const { license } = project
+  if (license === undefined || !Object.hasOwn(LICENSE_URLS, license)) {
+    return undefined
+  }
+  return LICENSE_URLS[license]
+}
+
+function programmingLanguages(project: Project): readonly string[] {
+  return project.stack.filter((name) => PROGRAMMING_LANGUAGES.has(name))
+}
+
+function softwareSourceCode(project: Project): JsonObject {
+  const repository = repositoryUrl(project)
+  const languages = programmingLanguages(project)
+  const license = licenseUrl(project)
+  return {
+    '@type': 'SoftwareSourceCode',
+    name: project.name,
+    description: project.summary,
+    ...(repository === undefined ? {} : { codeRepository: repository }),
+    ...(languages.length === 0 ? {} : { programmingLanguage: languages }),
+    ...(license === undefined ? {} : { license }),
+    author: { '@id': personId() },
+  }
+}
+
+function structuredData(): JsonObject {
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'WebSite',
+        '@id': websiteId(),
+        name: site.name,
+        url: site.url,
+        description: site.description,
+        inLanguage: site.lang,
+      },
+      {
+        '@type': 'Person',
+        '@id': personId(),
+        name: site.name,
+        alternateName: site.handle,
+        url: site.url,
+        jobTitle: site.role,
+        sameAs: site.profiles.map((profile) => profile.href),
+      },
+      ...featuredProjects.map(softwareSourceCode),
+    ],
+  }
+}
+
+function imageTags(): readonly string[] {
+  const image = site.ogImage
+  if (image === undefined) {
+    return []
+  }
+  return [
+    metaProperty('og:image', toAbsoluteUrl(site.url, image.src)),
+    metaProperty('og:image:width', String(image.width)),
+    metaProperty('og:image:height', String(image.height)),
+    metaProperty('og:image:alt', image.alt),
+  ]
+}
+
+function twitterTags(): readonly string[] {
+  const image = site.ogImage
+  const title = pageTitle()
+  if (image === undefined) {
+    return [
+      metaName('twitter:card', 'summary'),
+      metaName('twitter:title', title),
+      metaName('twitter:description', site.description),
+    ]
+  }
+  return [
+    metaName('twitter:card', 'summary_large_image'),
+    metaName('twitter:title', title),
+    metaName('twitter:description', site.description),
+    metaName('twitter:image', toAbsoluteUrl(site.url, image.src)),
+  ]
+}
+
+function joinTags(tags: readonly string[]): string {
+  return tags.join('\n')
+}
+
+/**
+ * 回傳首頁 `<head>` 的 HTML 字串：每個標籤一行，行與行以 `\n` 分隔。
+ * 包含 canonical、Open Graph、Twitter 與 JSON-LD。
+ */
+export function renderHead(): string {
+  const title = pageTitle()
+  const tags: readonly string[] = [
+    `<title>${escapeHtml(title)}</title>`,
+    metaName('description', site.description),
+    `<link rel="canonical" href="${escapeHtml(site.url)}">`,
+    metaName('author', site.name),
+    metaName('theme-color', THEME_COLOR),
+    metaName('color-scheme', 'dark'),
+    metaProperty('og:type', 'website'),
+    metaProperty('og:site_name', site.name),
+    metaProperty('og:title', title),
+    metaProperty('og:description', site.description),
+    metaProperty('og:url', site.url),
+    metaProperty('og:locale', site.locale),
+    ...imageTags(),
+    ...twitterTags(),
+    `<script type="application/ld+json">${serializeJsonForScript(structuredData())}</script>`,
+  ]
+  return joinTags(tags)
+}
+
+/**
+ * 回傳不應被索引的頁面（例如 404）的 `<head>` HTML 字串，格式同 `renderHead()`。
+ * 只輸出標題、`noindex` 與顏色相關標籤；不輸出 canonical、分享標籤與 JSON-LD，
+ * 避免搜尋引擎把該頁視為首頁的副本。
+ */
+export function renderNoindexHead(title: string): string {
+  return joinTags([
+    `<title>${escapeHtml(title)}</title>`,
+    metaName('robots', 'noindex'),
+    metaName('theme-color', THEME_COLOR),
+    metaName('color-scheme', 'dark'),
+  ])
+}

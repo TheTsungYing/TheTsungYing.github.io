@@ -1,0 +1,18 @@
+---
+/**
+ * 404 頁。建置後輸出為 `dist/404.html`，GitHub Pages 找不到路徑時回傳此頁。
+ * 不被索引，也不列入 sitemap（`@astrojs/sitemap` 會排除 404 頁）。
+ */
+import BaseLayout from '../layouts/BaseLayout.astro'
+import { container, heading2, link } from '../styles/classes'
+
+const title = '找不到這個頁面'
+---
+
+<BaseLayout head="noindex" title={title}>
+  <main id="main" class={`${container} py-16`}>
+    <h1 class={`mb-3 ${heading2}`}>{title}</h1>
+    <p class="mb-6">您要找的網址不存在，可能已經移除或輸入有誤。</p>
+    <a class={link} href="/">回到首頁</a>
+  </main>
+</BaseLayout>

@@ -1,0 +1,39 @@
+import type { ProjectSlug } from './projects'
+import type { Capability } from './types'
+
+/**
+ * 作者實際負責的工作類型，以專案佐證。
+ * `evidence` 的 slug 由型別檢查，寫錯或專案被移除時建置會失敗。
+ */
+export const capabilities: readonly Capability<ProjectSlug>[] = [
+  {
+    id: 'agent-tooling',
+    title: 'AI agent 工具設計',
+    description: '設計 agent 呼叫的介面：輸入格式、結構化錯誤與建議動作、MCP 工具與資源。',
+    evidence: ['annealbridge', 'claude-cache-bar'],
+  },
+  {
+    id: 'verification-gates',
+    title: '驗證關卡設計',
+    description: '讓結果回頭對照原始需求：解的重新驗證、交付檔回讀量測、可印性檢查。',
+    evidence: ['annealbridge', 'ai-cad-workshop'],
+  },
+  {
+    id: 'cost-measurement',
+    title: '成本量測',
+    description: '把 Prompt Cache 的命中、寫入與失效換算成看得懂的成本，並評估續期是否划算。',
+    evidence: ['claude-cache-bar'],
+  },
+  {
+    id: 'spec-driven-development',
+    title: '規格驅動的 AI 協作開發',
+    description: '以規格、驗收條件、架構決策紀錄與 agent 規則文件，約束 AI agent 的實作。',
+    evidence: ['ai-cad-workshop', 'bettabyte'],
+  },
+  {
+    id: 'release',
+    title: '發佈與維護',
+    description: '套件發佈、版本相容性、跨平台持續整合與使用文件。',
+    evidence: ['annealbridge', 'ai-cad-workshop', 'bettabyte'],
+  },
+]

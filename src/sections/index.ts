@@ -1,0 +1,8 @@
+export { SiteHeader } from './SiteHeader'
+export { Hero } from './Hero'
+export { Pillars } from './Pillars'
+export { FeaturedProjects } from './FeaturedProjects'
+export { Approach } from './Approach'
+export { Capabilities } from './Capabilities'
+export { SecondaryProjects } from './SecondaryProjects'
+export { SiteFooter } from './SiteFooter'
