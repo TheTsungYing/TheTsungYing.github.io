@@ -1,0 +1,188 @@
+/* 首頁錨點避開固定導覽列，404 保留原有定位。 */
+html:has(.sky-header) {
+  scroll-padding-top: 86px;
+}
+/* 專案標題上方已有留白，定位時避免露出自介按鈕的下半截。 */
+#horizon ~ #projects {
+  scroll-margin-top: -54px;
+}
+.sky-header {
+  pointer-events: none;
+  transition:
+    transform 0.32s ease,
+    background-color 0.3s;
+  > * {
+    pointer-events: auto;
+  }
+  nav {
+    max-width: var(--container-sky-nav);
+    margin: auto;
+    border: 1px solid transparent;
+    border-radius: 100px;
+    transition:
+      max-width 0.36s cubic-bezier(0.2, 0.8, 0.2, 1),
+      transform 0.36s,
+      background-color 0.25s,
+      border-color 0.25s;
+  }
+  nav a {
+    position: relative;
+    white-space: nowrap;
+    font-size: clamp(12.5px, 3.2vw, 15px);
+    transition:
+      font-size 0.32s,
+      color 0.25s;
+  }
+  nav a[aria-current] {
+    color: var(--color-horizon-gold);
+    text-decoration: none;
+    &::after {
+      content: '';
+      position: absolute;
+      bottom: 2px;
+      width: 18px;
+      height: 2px;
+      background: currentColor;
+      border-radius: 3px;
+    }
+  }
+  nav svg {
+    transition: width 0.32s;
+  }
+  &.docked {
+    background: color-mix(in srgb, var(--color-horizon) 95%, transparent);
+    box-shadow: 0 10px 36px #0a0c0fbb;
+  }
+  &.at-project::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: 0 0 auto;
+    height: 100px;
+    background: linear-gradient(#0c0f13 84%, transparent);
+    pointer-events: auto;
+  }
+}
+
+@media (width < 768px) {
+  .sky-header.tucked:not(:has(:focus-visible)) {
+    transform: translateY(-160%);
+  }
+}
+@media (width >= 720px) {
+  .sky-header nav a {
+    font-size: var(--text-base);
+  }
+}
+@media (width >= 768px) {
+  .sky-header.compact {
+    background: transparent;
+    box-shadow: none;
+    nav {
+      max-width: var(--container-sky-nav-compact);
+      transform: translateY(-9px);
+      padding-inline: 8px;
+      border-color: #dbe0ed32;
+      box-shadow: 0 10px 28px #03040842;
+      backdrop-filter: blur(22px);
+      background: color-mix(in srgb, var(--color-horizon-panel) 88%, transparent);
+    }
+    nav a {
+      font-size: var(--text-sm);
+    }
+    nav svg {
+      width: 30px;
+    }
+  }
+}
+
+#horizon {
+  padding-bottom: clamp(54px, 7vw, 104px);
+  /* 星點散在自介兩側，中央留給文字。 */
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 56% 0 0;
+    pointer-events: none;
+    background:
+      radial-gradient(circle at 24% 37%, #ccdef329 0.8px, transparent 1.3px) 0 0/127px 97px,
+      radial-gradient(circle at 62% 21%, #ffdaaa29 0.6px, transparent 1px) 0 0/163px 119px,
+      radial-gradient(circle at 89% 85%, #ccdef31a 0.6px, transparent 1.3px) 0 0/79px 81px;
+    mask-image: radial-gradient(ellipse at center, transparent 0%, #0003 40%, black 81%);
+  }
+  #sky {
+    transform-origin: 50% 54%;
+  }
+  .sky-intro {
+    max-width: var(--container-sky-intro);
+    margin-top: 24px;
+  }
+  .sky-tagline {
+    font-size: var(--text-horizon-tagline-mobile);
+    line-height: 1.52;
+    letter-spacing: 0.02em;
+    text-wrap: balance;
+    text-shadow: 0 1px 9px #0a0c0f;
+  }
+  .sky-copy {
+    max-width: 450px;
+    margin-top: 23px;
+    font-size: var(--text-horizon-intro);
+    text-shadow: 0 1px 6px var(--color-horizon);
+  }
+  .actions {
+    margin-top: 30px;
+  }
+  @media (width >= 720px) {
+    .sky-intro {
+      margin-top: 36px;
+    }
+    .sky-tagline {
+      font-size: var(--text-horizon-tagline);
+    }
+    .sky-copy {
+      max-width: 600px;
+    }
+  }
+}
+
+/* 保留原始段落和連結。鍵盤移入時一律完整呈現。 */
+@media (prefers-reduced-motion: no-preference) {
+  #horizon .sky-intro:not(:focus-within) {
+    .sky-tagline.typing {
+      clip-path: polygon(
+        0 0,
+        100% 0,
+        100% var(--row),
+        calc(var(--cursor) + 2px) var(--row),
+        calc(var(--cursor) + 2px) calc(var(--row) + 1lh),
+        0 calc(var(--row) + 1lh)
+      );
+      &::after {
+        content: '';
+        position: absolute;
+        left: var(--cursor);
+        top: calc(var(--row) + (1lh - 1em) / 2);
+        height: 1em;
+        width: 2px;
+        background: var(--color-horizon-gold);
+      }
+    }
+    .sky-copy,
+    .actions {
+      opacity: var(--reveal, 1);
+      transform: translateY(calc((1 - var(--reveal, 1)) * 14px));
+    }
+    .actions.waiting {
+      pointer-events: none;
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sky-header,
+  .sky-header nav,
+  .sky-header nav a,
+  .sky-header nav svg {
+    transition: none;
+  }
+}

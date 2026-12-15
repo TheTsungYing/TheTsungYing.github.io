@@ -1,5 +1,6 @@
+import { Fragment } from 'react'
 import { site } from '../data'
-import { container, link } from '../styles/classes'
+import { link } from '../styles/classes'
 
 const navItems = [
   { href: '#projects', label: '主要專案' },
@@ -8,29 +9,57 @@ const navItems = [
   { href: '#more', label: '其他專案' },
 ] as const
 
+function SkyToggle() {
+  return (
+    <button
+      id="profile-sky"
+      type="button"
+      disabled
+      aria-expanded="false"
+      aria-controls="instruments"
+      aria-label="顯示星空控制"
+      title="顯示星空控制"
+      className="grid size-11 place-items-center rounded-full text-horizon-light enabled:cursor-pointer enabled:hover:bg-white/10 aria-expanded:bg-white/10"
+    >
+      <svg aria-hidden="true" className="size-7.5 sm:size-10" viewBox="0 0 40 40" fill="none" stroke="currentColor">
+        <ellipse cx="20" cy="20" rx="18" ry="9" transform="rotate(-35 20 20)" />
+        <ellipse cx="20" cy="20" rx="18" ry="9" transform="rotate(35 20 20)" />
+        <circle cx="20" cy="20" r="3" fill="currentColor" />
+      </svg>
+    </button>
+  )
+}
+
 export function SiteHeader() {
   return (
-    <header className="border-b border-line">
+    <header className="sky-header sticky top-0 z-50 bg-horizon px-2.5 pt-3 text-horizon-fg sm:px-4 sm:pt-6">
       <a
         className={`${link} absolute top-2 left-2 z-10 -translate-y-[200%] border border-line bg-surface px-3 py-2 focus:translate-y-0`}
         href="#main"
       >
         跳到主要內容
       </a>
-      <div className={`${container} flex flex-wrap items-center justify-between gap-x-6 gap-y-2 py-4`}>
-        <p className="font-bold">{site.name}</p>
-        <nav aria-label="頁內導覽">
-          <ul className="flex flex-wrap gap-x-4 gap-y-2">
-            {navItems.map((item) => (
-              <li key={item.href}>
-                <a href={item.href} className={link}>
+      <nav aria-label="頁內導覽">
+        <ul className="mx-auto grid max-w-160 grid-cols-[auto_auto_44px_auto_auto] items-center justify-between sm:grid-cols-[1fr_1fr_5rem_1fr_1fr] sm:gap-2">
+          {navItems.map((item, index) => (
+            <Fragment key={item.href}>
+              {index === 2 && (
+                <li className="justify-self-center">
+                  <SkyToggle />
+                </li>
+              )}
+              <li>
+                <a
+                  href={item.href}
+                  className="flex min-h-11 items-center justify-center text-xs font-medium hover:text-horizon-light hover:underline hover:underline-offset-6 sm:text-base"
+                >
                   {item.label}
                 </a>
               </li>
-            ))}
-          </ul>
-        </nav>
-      </div>
+            </Fragment>
+          ))}
+        </ul>
+      </nav>
     </header>
   )
 }

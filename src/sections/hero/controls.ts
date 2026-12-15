@@ -1,0 +1,367 @@
+import { Body, Observer, SearchRiseSet } from 'astronomy-engine'
+import { minute, passes, rad, scene, taichung, timeScale, viewport } from './sky'
+import { createSurface, globe, outline } from './render'
+
+const pad = (n: number) => String(n).padStart(2, '0')
+const taipei = (value: string) => new Date(value + '+08:00')
+const attribute = (node: Element, name: string, value: unknown) => node.setAttribute(name, String(value))
+
+export function start(root: HTMLElement) {
+  const get = <T extends Element = HTMLElement>(id: string) => root.querySelector<T>('#' + id)!
+  const button = (id: string) => get<HTMLButtonElement>(id)
+  const toggle = document.querySelector<HTMLButtonElement>('#profile-sky')!
+  const canvas = get<HTMLCanvasElement>('skySurface')
+  const sky = get('sky')
+  const range = get<HTMLInputElement>('timeRange')
+  const ticks = root.querySelectorAll<HTMLElement>('.slider span')
+  const date = get<HTMLInputElement>('when')
+  const time = get<HTMLInputElement>('at')
+  const preset = root.querySelectorAll<HTMLButtonElement>('[data-scene]')
+  const motion = matchMedia('(prefers-reduced-motion: reduce)')
+  const params = new URLSearchParams(location.search)
+  const at = params.get('at') ?? ''
+  let site = taichung
+  let live = !/^(19\d\d|20\d\d|2100)-\d\d-\d\dT\d\d:\d\d$/.test(at)
+    || !Number.isFinite(+taipei(at)) || local(taipei(at)) !== at
+  let instant = live ? new Date() : taipei(at)
+  let clock = params.get('clock') === '1', paths = params.get('paths') === '1'
+  let open = clock || paths, moving = !motion.matches, inView = true
+  let surface: Awaited<ReturnType<typeof createSurface>> | undefined
+  let frame = 0, seconds = 0, lastFrame = 0
+  let playFrame = 0, previous = 0, playEnd = 0
+  let gap = Infinity
+  let scale: ReturnType<typeof timeScale> | undefined
+  let scaleDay = ''
+  let view = viewport(sky.clientWidth)
+  let earth = globe(view, site)
+  let drawnDay = ''
+  const trails = new Map<string, ReturnType<typeof passes>>()
+  const drawn = new Map<string, number>()
+
+  function local(d: Date) {
+    const offset = site === taichung ? 480 : -d.getTimezoneOffset()
+    return new Date(+d + offset * minute).toISOString().slice(0, 16)
+  }
+  function midnight(day: string, minutes = 0) {
+    if (site === taichung) return +taipei(day + 'T00:00') + minutes * minute
+    return new Date(day + 'T00:00:00').setMinutes(minutes)
+  }
+  function updateSlider(day: string, reading: string) {
+    if (!scale || scaleDay !== day) {
+      scaleDay = day
+      const ruler = timeScale(midnight(day), midnight(day, 1440), site)
+      scale = ruler
+      range.max = String(ruler.max)
+      const percent = (ms: number) => 100 * ruler.position(ms) / ruler.max
+      ticks.forEach((tick, i) => {
+        tick.style.left = percent(midnight(day, i * 360)) + '%'
+      })
+      get('timeMarks').replaceChildren(...ruler.intervals.map(({ body, from, to }) => {
+        const mark = document.createElement('i')
+        mark.classList.toggle('lunar', body === Body.Moon)
+        mark.style.left = percent(from) + '%'
+        mark.style.width = percent(to) - percent(from) + '%'
+        return mark
+      }))
+    }
+    const position = Math.round(scale.position(+instant))
+    if (range.valueAsNumber !== position) range.valueAsNumber = position
+    attribute(range, 'aria-valuetext', reading)
+  }
+  function drawPaths(day: string) {
+    if (drawnDay !== day) {
+      drawnDay = day
+      drawn.clear()
+      const start = midnight(day), end = midnight(day, 1440)
+      trails.set('sun', passes(Body.Sun, start, end, site))
+      trails.set('moon', passes(Body.Moon, start, end, site))
+      drawBearings()
+    }
+    for (const [name, groups] of trails) {
+      // 午夜前後可能是兩次不同的月升。地平線下時顯示時間最近的那一次。
+      const index = groups.findIndex((group, i) => !groups[i + 1]
+        || +instant < (group[group.length - 1].ms + groups[i + 1][0].ms) / 2)
+      if (index === drawn.get(name)) continue
+      drawn.set(name, index)
+      let d = '', ticks = ''
+      for (const point of groups[index] ?? []) {
+        const { x, y } = view.disk(point.observation)
+        const xy = x.toFixed(2) + ' ' + y.toFixed(2)
+        d += (point.move ? 'M' : 'L') + xy
+        if (point.hour) ticks += 'M' + xy + 'h.01'
+      }
+      attribute(get(name + 'Path'), 'd', d)
+      attribute(get(name + 'Ticks'), 'd', ticks)
+    }
+  }
+  function drawBearings() {
+    let marks = ''
+    for (let az = 50; az <= 310; az += 5) {
+      const { x, y } = view.bearing(az)
+      marks += 'M' + x + ' ' + (y + 4) + 'v' + (az % 45 ? 3 : 8)
+      if (az === 90 || az === 270) {
+        const label = get(az === 90 ? 'east' : 'west')
+        attribute(label, 'x', x)
+        attribute(label, 'y', y + 30)
+      }
+    }
+    attribute(get('bearings'), 'd', marks)
+  }
+
+  function paint(updateControls = true) {
+    if (!surface || !view.width) return
+    const data = scene(instant, site, view)
+    // 最近的圓盤邊緣與地平線相隔幾度，負值代表正在穿越。
+    gap = Math.min(...[data.sun, data.moon].map(o => Math.abs(o.level) - o.angularRadius))
+    surface.update(view, earth, data, instant)
+    surface.draw(view, seconds)
+    if (!open || !updateControls) return
+    const stamp = local(instant), day = stamp.slice(0, 10), hhmm = stamp.slice(11)
+    const city = site === taichung ? '台中' : '所在地'
+    const offset = site === taichung ? 480 : -instant.getTimezoneOffset()
+    get('zone').textContent = (site === taichung ? city : '裝置時區') + ' UTC' + (offset < 0 ? '−' : '+')
+      + pad(Math.floor(Math.abs(offset) / 60)) + ':' + pad(Math.abs(offset) % 60)
+    get('location').textContent = city
+    get('shortTime').textContent = hhmm
+    attribute(button('clockTrigger'), 'aria-label', city + ' ' + day + ' ' + hhmm + '，調整時間')
+    attribute(button('live'), 'aria-pressed', live)
+    const reading = hhmm + ':' + pad(instant.getSeconds())
+    if (clock) updateSlider(day, reading)
+    if (document.activeElement !== date) date.value = day
+    if (document.activeElement !== time && time.value !== reading) time.value = reading
+    preset.forEach(b => attribute(b, 'aria-pressed', !live && !instant.getSeconds() && b.dataset.scene === stamp))
+    if (!paths) return
+    drawPaths(day)
+    for (const name of ['sun', 'moon'] as const) {
+      const body = data[name], gap = get(name + 'Gap')
+      attribute(gap, 'cx', body.x)
+      attribute(gap, 'cy', body.y)
+      attribute(gap, 'r', body.visible ? body.radius + 2 : 0)
+      get(name + 'Status').textContent = !body.above ? '地平線下' : !body.visible ? '視野外'
+        : body.partial ? '部分露出' : body.apparent >= 80 ? '接近天頂' : '地平線上'
+      const precision = body.partial ? 2 : 1
+      const degrees = (body.above ? body.apparent : body.alt).toFixed(precision)
+      const altitude = (body.above ? '中心視高度 ' : '幾何高度 ') + (Number(degrees) === 0 ? '0' : degrees)
+      get(name + 'Position').textContent = '方位 ' + body.az.toFixed(1) + '°　' + altitude + '°'
+        + (name === 'moon' ? '　受光 ' + (100 * data.phase).toFixed(1) + '%' : '')
+    }
+  }
+
+  function magnify(on: boolean) {
+    get('islandDetail').hidden = !on
+    attribute(button('mapPin'), 'aria-expanded', on)
+  }
+  attribute(get('islandShape'), 'd', outline((lon, lat) => [86 + (lon - 120.68) * 35 * Math.cos(23.5 * rad), 64 - (lat - 24.15) * 35]))
+  button('mapPin').onclick = () => magnify(get('islandDetail').hasAttribute('hidden'))
+  button('hideMap').onclick = () => { magnify(false); button('mapPin').focus({ preventScroll: true }) }
+
+  function playback(on: boolean) {
+    if (Boolean(playFrame) === on) return
+    if (on) {
+      const day = local(instant).slice(0, 10)
+      live = false
+      instant = new Date(midnight(day))
+      paint()
+      playEnd = midnight(day, 1440) - minute
+      previous = performance.now()
+      playFrame = requestAnimationFrame(advance)
+    } else {
+      cancelAnimationFrame(playFrame)
+      playFrame = 0
+    }
+    attribute(button('play'), 'aria-pressed', on)
+    attribute(button('play'), 'aria-label', on ? '暫停' : '播放一天')
+    attribute(get('playerIcon'), 'd', on ? 'M6 5h4v14H6ZM14 5h4v14h-4Z' : 'M7 4 20 12 7 20Z')
+  }
+  function advance(t: number) {
+    if (t - previous < (gap > 1 ? 32 : 14)) {
+      playFrame = requestAnimationFrame(advance)
+      return
+    }
+    const elapsed = Math.min(75, t - previous)
+    previous = t
+    // 只在播放一天時放慢升落。以每分鐘 0.28° 保守估計接觸前可跳過的時間。
+    const clear = Math.max(0, gap) * minute / .28
+    const step = Math.min(elapsed * 2400, clear + Math.min(3200, elapsed * 100))
+    instant = new Date(Math.min(playEnd, +instant + step))
+    paint()
+    if (+instant >= playEnd) playback(false)
+    else playFrame = requestAnimationFrame(advance)
+  }
+  function display() {
+    if (!open) {
+      clock = paths = false
+      magnify(false)
+    }
+    if (!clock) playback(false)
+    toggle.title = open ? '收起星空控制' : '顯示星空控制'
+    attribute(toggle, 'aria-label', toggle.title)
+    attribute(toggle, 'aria-expanded', open)
+    get('instruments').hidden = !open
+    get('mapOverlay').hidden = !open || site !== taichung
+    get('cosmos').toggleAttribute('hidden', !open)
+    for (const id of ['paths', 'marks']) get(id).toggleAttribute('hidden', !paths)
+    root.querySelector<HTMLElement>('.inset')!.hidden = !clock && !paths
+    get('clockPanel').hidden = !clock
+    get('readout').hidden = !paths
+    get('events').hidden = site !== taichung
+    attribute(button('clockTrigger'), 'aria-expanded', clock)
+    attribute(button('arcTrigger'), 'aria-expanded', paths)
+    button('arcTrigger').querySelector('span')!.textContent = paths ? '收起軌跡' : '探索軌跡'
+    if (live) instant = new Date()
+    paint()
+  }
+  function resize() {
+    view = viewport(sky.clientWidth)
+    earth = globe(view, site)
+    drawnDay = ''
+    // 上緣已可見時圓心可能還在地平線下，軌跡與地球共用同一條邊界。
+    const { width, radius } = view
+    const edge = view.bearing(310).y
+    attribute(get('skyEdge'), 'd', `M0 0H${width}V${edge}A${radius} ${radius} 0 0 0 0 ${edge}Z`)
+    attribute(get('shoreline'), 'd', earth.path ?? '')
+    if (earth.path) {
+      button('mapPin').style.left = earth.x + 'px'
+      button('mapPin').style.top = earth.y + 'px'
+    }
+    paint()
+  }
+  toggle.onclick = () => { open = !open; display() }
+  button('clockTrigger').onclick = () => { clock = !clock; display() }
+  button('arcTrigger').onclick = () => { paths = !paths; display() }
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape' || !open) return
+    if (!get('islandDetail').hidden) return button('hideMap').click()
+    open = false
+    display()
+    toggle.focus({ preventScroll: true })
+  })
+
+  function seek(d: Date, now = false) {
+    playback(false)
+    live = now
+    instant = d
+    paint()
+  }
+  button('live').onclick = () => seek(new Date(), true)
+  // 按下滑桿就交回控制權，手動操作直接顯示所選時間，不排入播放序列。
+  range.onpointerdown = () => playback(false)
+  range.oninput = () => {
+    if (scale) seek(new Date(scale.instant(range.valueAsNumber)))
+  }
+  time.onchange = date.onchange = () => {
+    const stamp = date.value + 'T' + time.value
+    const selected = site === taichung ? taipei(stamp) : new Date(stamp)
+    if (date.validity.valid && time.validity.valid && Number.isFinite(+selected) && local(selected) === stamp.slice(0, 16)) {
+      seek(selected)
+    } else {
+      date.value = local(instant).slice(0, 10)
+      time.value = local(instant).slice(11) + ':' + pad(instant.getSeconds())
+    }
+  }
+  preset.forEach(b => { b.onclick = () => seek(taipei(b.dataset.scene!)) })
+  function seekSun(direction: 1 | -1) {
+    const start = midnight(local(instant).slice(0, 10))
+    const event = SearchRiseSet(Body.Sun, site, direction, new Date(start), 1)
+    if (!event) return
+    // 日出、日落捷徑取上緣仍可見的那個整分。
+    const round = direction === 1 ? Math.ceil : Math.floor
+    seek(new Date(round(+event.date / minute) * minute))
+  }
+  button('sunrise').onclick = () => seekSun(1)
+  button('sunset').onclick = () => seekSun(-1)
+  button('play').onclick = () => playback(!playFrame)
+
+  const locate = button('locate')
+  function relocate(observer: Observer, message: string) {
+    site = observer
+    scale = undefined
+    locate.disabled = false
+    locate.querySelector('span')!.textContent = site === taichung ? '使用所在地' : '回到台中'
+    get('message').textContent = message
+    magnify(false)
+    resize()
+    display()
+  }
+  locate.onclick = () => {
+    playback(false)
+    if (site !== taichung) return relocate(taichung, '')
+    if (!navigator.geolocation) return relocate(taichung, '瀏覽器不支援定位，仍使用台中。')
+    locate.disabled = true
+    locate.querySelector('span')!.textContent = '定位中…'
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => relocate(new Observer(coords.latitude, coords.longitude, 0), '已依所在地重新計算，時間採用裝置時區。'),
+      () => relocate(taichung, '無法取得位置，仍使用台中。'),
+      { timeout: 10000, maximumAge: 60000 },
+    )
+  }
+
+  function animate(t: number) {
+    if (t - lastFrame >= 40) {
+      seconds += Math.min(.16, (t - (lastFrame || t)) / 1000)
+      lastFrame = t
+      if (live) {
+        // 直接讀取裝置時間，掉幀或切回分頁時不累積誤差。升落沿用背景的
+        // 繪製頻率，其餘時段每秒重算一次。讀數只在整秒改變時更新。
+        const now = Date.now()
+        const newSecond = Math.floor(now / 1000) !== Math.floor(+instant / 1000)
+        if (newSecond || gap < .05) {
+          instant = new Date(now)
+          paint(newSecond)
+        } else surface?.draw(view, seconds)
+      } else if (!playFrame) surface?.draw(view, seconds)
+    }
+    frame = requestAnimationFrame(animate)
+  }
+  function schedule() {
+    cancelAnimationFrame(frame)
+    lastFrame = 0
+    button('motion').hidden = motion.matches
+    attribute(button('motion'), 'aria-pressed', moving)
+    button('motion').querySelector('span')!.textContent = moving ? '暫停背景' : '播放背景'
+    attribute(get('motionIcon'), 'd', moving ? 'M6 5h4v14H6ZM14 5h4v14h-4Z' : 'M7 4 20 12 7 20Z')
+    if (surface && moving && !motion.matches && !document.hidden && inView) frame = requestAnimationFrame(animate)
+  }
+  function tick() {
+    if (live && !document.hidden && inView) {
+      instant = new Date()
+      paint()
+    }
+  }
+  button('motion').onclick = () => { moving = !moving; schedule() }
+  motion.addEventListener('change', () => {
+    moving = !motion.matches
+    schedule()
+  })
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) playback(false)
+    tick()
+    schedule()
+  })
+  new IntersectionObserver(([entry]) => { inView = entry.isIntersecting; tick(); schedule() }).observe(root)
+  new ResizeObserver(resize).observe(sky)
+  // 暫停背景或偏好減少動態效果時沒有動畫迴圈，仍保留時鐘更新。
+  window.setInterval(() => { if (!moving) tick() }, 1000)
+
+  function fallback() {
+    surface = undefined
+    toggle.disabled = canvas.hidden = true
+    open = false
+    display()
+    schedule()
+  }
+  async function init() {
+    try {
+      surface = await createSurface(canvas)
+      toggle.disabled = canvas.hidden = false
+      resize()
+      display()
+      schedule()
+    } catch {
+      fallback()
+    }
+  }
+  canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); fallback() })
+  canvas.addEventListener('webglcontextrestored', init)
+  void init()
+}

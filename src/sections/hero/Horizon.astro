@@ -1,0 +1,259 @@
+---
+import { site } from '../../data'
+import { Ghost, Intro, ProfileActions, Tagline } from '../Hero'
+import credits from './assets/credits.txt?url&no-inline'
+import './scroll.css'
+---
+
+<section id="horizon" aria-labelledby="hero-title" class="relative isolate overflow-clip bg-horizon text-center text-horizon-fg">
+  <h1 id="hero-title" class="relative z-10 font-display text-horizon-name leading-none tracking-[-0.035em]">{site.name}</h1>
+  <p class="relative z-10 mt-4 font-medium tracking-wide text-horizon-light sm:text-lg">{site.role}</p>
+  <div class="stage relative">
+    <div id="sky">
+      <canvas id="skySurface" aria-hidden="true" hidden></canvas>
+      <svg id="cosmos" aria-hidden="true" fill="none">
+        <defs>
+          <clipPath id="skyClip"><path id="skyEdge" /></clipPath>
+          <mask id="pathGaps" maskUnits="userSpaceOnUse" x="0" y="0" width="100%" height="100%">
+            <rect width="100%" height="100%" fill="white" />
+            <circle id="sunGap" fill="black" />
+            <circle id="moonGap" fill="black" />
+          </mask>
+        </defs>
+        <g id="paths" clip-path="url(#skyClip)" mask="url(#pathGaps)" opacity=".85">
+          <path id="sunPath" stroke="#ffbb80" stroke-width="1.25" />
+          <path id="moonPath" stroke="#edeae3" stroke-width="1.3" stroke-dasharray="3 6" />
+          <path id="sunTicks" stroke="#ffba7d" stroke-linecap="round" stroke-width="3.6" />
+          <path id="moonTicks" stroke="#e7e6e4" stroke-linecap="round" stroke-width="3.6" />
+        </g>
+        <g id="marks">
+          <path id="bearings" stroke="#dfddd8" opacity=".5" />
+          <text id="east" text-anchor="middle" fill="currentColor">東</text>
+          <text id="west" text-anchor="middle" fill="currentColor">西</text>
+        </g>
+        <path id="shoreline" stroke="#ffe0ac" stroke-opacity=".86" fill="#6cb5c7" fill-opacity=".12" stroke-linejoin="round" />
+      </svg>
+      <div id="mapOverlay" hidden>
+        <button id="mapPin" aria-controls="islandDetail" aria-expanded="false" aria-label="台中觀測點，切換台灣位置圖" type="button">
+          <span class="locatorDot"></span><span class="locatorTag">台中</span>
+        </button>
+        <figure id="islandDetail" hidden>
+          <figcaption>台灣 <span>北 ↑</span><button type="button" id="hideMap" aria-label="收起台灣位置圖">×</button></figcaption>
+          <svg viewBox="0 0 188 158" role="img" aria-label="北朝上的台灣海岸線，圓點是台中觀測點">
+            <defs>
+             <linearGradient id="coastal" x1="0" x2=".88" y1=".17" y2="1"><stop stop-color="#578f8e"/><stop offset="1" stop-color="#182e44"/></linearGradient>
+             <pattern id="geoGrid" width="32.05" height="35" x="34" y="26" patternUnits="userSpaceOnUse"><path d="M0 35V0H32.05" fill="none" stroke="#93b6ce" stroke-opacity=".3"/></pattern>
+            </defs>
+            <rect width="188" height="158" fill="url(#geoGrid)"/>
+            <path id="islandShape" stroke="#9bdad8" stroke-width=".87" fill="url(#coastal)" stroke-linejoin="round"/>
+            <path d="M86 64H45l-12 -11H6" stroke="#ffd59f" stroke-width="1.1" fill="none"/>
+            <circle cx="86" cy="64" r="6.5" stroke="#ffcd99" fill="#ffd799" fill-opacity=".2"/><circle cx="86" cy="64" r="3" fill="#ffe3af"/>
+            <text x="7" y="46" font-size="14" font-weight="600" fill="#ffe6bd">台中</text>
+          </svg>
+          <div>24.15° N　120.68° E</div>
+        </figure>
+      </div>
+    </div>
+    <Ghost />
+  </div>
+  <div id="instruments" hidden>
+    <div class="toggles">
+      <button id="clockTrigger" aria-controls="clockPanel" aria-expanded="false" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.4"/><path d="M12 6v6l4 2.5"/></svg>
+        <span id="location">台中</span><span class="time" id="shortTime"></span>
+        <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg>
+      </button>
+      <button id="arcTrigger" aria-controls="readout" aria-expanded="false" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M2 18h20M3 15a9.4 9.4 0 0 1 13-8.7M20.1 10.5c.6 1.2.9 2.8.9 4.5"/><circle cx="18" cy="7.5" r="2.7"/>
+        </svg><span>探索軌跡</span>
+      </button>
+    </div>
+    <div class="inset" hidden>
+      <div id="clockPanel" hidden>
+        <div class="rangeRow">
+          <button type="button" id="play" aria-label="播放一天" aria-pressed="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path id="playerIcon" d="M7 4 20 12 7 20Z" fill="currentColor" stroke="none"/></svg>
+          </button>
+          <div class="slider">
+            <input type="range" aria-label="調整觀測時間" id="timeRange" min="0" max="1440" step="1" />
+            <div id="timeMarks" aria-hidden="true"></div>
+            <div aria-hidden="true"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div>
+          </div>
+        </div>
+        <div id="timeLine">
+          <div class="calendar">
+            <input id="when" aria-label="觀測日期" type="date" min="1900-01-01" max="2100-12-31" />
+            <input id="at" aria-label="觀測時間" type="time" step="1" />
+          </div>
+          <div class="placeButtons">
+            <button id="live" type="button" aria-pressed="false"><span></span>現在</button>
+            <button type="button" id="motion" aria-pressed="true" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path id="motionIcon" fill="currentColor" stroke="none"/></svg><span>暫停背景</span></button>
+            <button id="locate" type="button">
+              <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="2.5"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/></svg>
+              <span>使用所在地</span>
+            </button>
+          </div>
+        </div>
+        <div id="events">
+          <button type="button" id="sunrise" title="所選日期日出後的第一個整分">日出</button>
+          <button type="button" data-scene="2026-12-14T16:50">日月同框</button>
+          <button type="button" id="sunset" title="所選日期日落前的最後一個整分">日落</button>
+          <button type="button" data-scene="2026-12-24T20:50">近滿月</button>
+          <button type="button" data-scene="2026-12-22T22:35">月亮 22:35</button>
+          <button type="button" data-scene="2026-06-21T16:50">夏季午後</button>
+        </div>
+        <div id="statusBar"><span id="zone"></span><span>朝南 · 地平線 260°</span></div>
+        <p role="status" id="message"></p>
+      </div>
+      <div id="readout" hidden>
+        <div class="skydata">
+          <div class="data-head"><i></i>太陽<span id="sunStatus"></span></div>
+          <div class="values" id="sunPosition"></div>
+        </div>
+        <div class="skydata">
+          <div class="data-head"><i></i>月亮<span id="moonStatus"></span></div>
+          <div class="values" id="moonPosition"></div>
+        </div>
+      </div>
+      <div id="credits">
+        升落依標準大氣折射與日月上緣估算，軌跡可跨日。地球弧面、星空與日月大小為示意。
+        <a href={credits} rel="noreferrer">素材與授權</a>
+      </div>
+    </div>
+  </div>
+  <div class="sky-intro relative mx-auto px-4">
+    <p class="sky-tagline relative font-mono font-medium"><Tagline /></p>
+    <Intro />
+    <div class="actions flex flex-wrap items-center justify-center gap-2.5 sm:gap-3.5">
+      <a class="inline-flex items-center gap-2.5 bg-horizon-gold font-semibold text-horizon hover:bg-horizon-hover" href="#projects">
+        主要專案
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round">
+          <path d="M10 2v15M3 10l7 7 7-7" />
+        </svg>
+      </a>
+      <ProfileActions />
+    </div>
+  </div>
+</section>
+
+<script>
+  import { start } from './controls'
+  import { startScroll } from './scroll'
+  const hero = document.getElementById('horizon')
+  if (hero) {
+    start(hero)
+    startScroll(hero)
+  }
+</script>
+
+<style>
+  #horizon { padding-top: clamp(24px, 3vw, 38px) }
+  #horizon [hidden] { display: none }
+  .stage { margin-top: 164px }
+  #sky { position: absolute; inset: -216px 0 auto; height: 612px; pointer-events: none }
+  #skySurface { width: 100%; height: calc(100% + 230px); position: absolute; left: 0; top: -230px }
+  #cosmos { position: relative; width: 100%; height: 100%; display: block }
+  #sky:has(canvas[hidden])::before { content: ""; position: absolute; top: 53%; left: 50%; transform: translateX(-50%); width: 150%; height: 600px; border-radius: 50%; box-shadow: 0 -2px 8px #4f9fff,0 -9px 46px #1e4381; background: linear-gradient(#162743, var(--color-horizon) 23%); mask-image: linear-gradient(black 0%,transparent 42%) }
+  #marks text { font-size: 12px; paint-order: stroke; stroke-width: 3; stroke: #080d17 }
+  #paths,#shoreline { filter: drop-shadow(0 1px 1.2px #000c) }
+  #sky button { cursor: pointer; pointer-events: auto }
+  #sky #mapPin { transform: translate(-50%,-50%); width: 44px; height: 44px; border-radius: 50% }
+  .actions :global(a) { min-height: 46px; border-radius: 100px; padding: 9px 23px; line-height: 1.3 }
+  #instruments { position: relative; z-index: 3; font-size: var(--text-sm); margin: 0 auto; text-align: left; max-width: 1540px; font-variant-numeric: tabular-nums }
+  #instruments svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; flex: none }
+  #instruments button { cursor: pointer; display: inline-flex; align-items: center; justify-content: center; min-height: 40px; gap: 8px; line-height: 1.4; border-radius: var(--radius-md); white-space: nowrap; padding: 6px 10px; font-weight: 500 }
+  #instruments button:hover { color: #ffe2c1; background-color: #fcdfc211 }
+  #instruments button:disabled { opacity: .65 }
+  .toggles { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 18px }
+  #instruments .toggles button { border-radius: 24px; background: #0a0c0fe0; border: 1px solid #e3d6c137; padding-inline: 16px; min-height: 44px }
+  #instruments .toggles button:is([aria-expanded=true],:hover) { background: #231e19; border-color: #d3af87; color: #ffe6cf }
+  .toggles svg { color: var(--color-horizon-gold) }
+  #clockTrigger[aria-expanded=true] .arrow { transform: rotate(180deg) }
+  .inset { width: min(740px,calc(100% - 24px)); margin: 15px auto 0; background: var(--color-horizon-panel); border: 1px solid #333437; border-radius: 16px }
+  #readout { padding: 16px 22px; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 20px; font-size: 14px }
+  #clockPanel:not([hidden])+#readout { border-top: 1px solid #343434 }
+  .skydata .data-head { display: flex; align-items: center; gap: 8px; font-weight: 600 }
+  .skydata .data-head span { font-size: 13px; font-weight: 400; color: #d8c5af; margin-left: auto }
+  .skydata .data-head i { display: block; width: 20px; border-top: 2px solid #f9aa6e }
+  .skydata:last-child .data-head i { border-top: 2px dashed #dad6cf }
+  .skydata+.skydata { border-left: 1px solid #343434; padding-left: 20px }
+  .skydata .values { margin-top: 4px; font-size: 13px; color: #cecdd0; line-height: 1.7 }
+  #clockPanel { padding: 16px 22px }
+  #timeLine,.calendar,.placeButtons,.rangeRow,#statusBar,#events { display: flex; align-items: center; gap: 8px }
+  #timeLine,#statusBar { justify-content: space-between; flex-wrap: wrap }
+  #timeLine input { box-sizing: border-box; background: #1b1d22; border: 1px solid #3f4146; min-height: 40px; border-radius: 6px; font-weight: 500; color: #f3f1eb; padding: 5px 8px; min-width: 0 }
+  #live span { display: inline-block; border-radius: 50%; width: 7px; height: 7px; background: #929399 }
+  #live[aria-pressed=true] span { background: #8ce3b8; box-shadow: 0 0 9px #8ce3b860 }
+  #live[aria-pressed=true] { color: #acf6d2 }
+  #instruments #play { width: 42px; min-height: 42px; border-radius: 50%; color: #111317; background: #f7dfc1; flex: none }
+  #instruments #play:hover { background: #fff5e7 }
+  #instruments #play svg { height: 22px; width: 22px }
+  .rangeRow { margin: 0 0 12px; gap: 16px }
+  .slider { flex: auto; min-width: 0 }
+  .slider>div { position: relative; margin-inline: 8px; height: 18px; color: #b7b8bf; font-size: 12px }
+  .slider>div span { position: absolute; transform: translateX(-50%) }
+  #timeMarks { height: 7px; pointer-events: none }
+  #timeMarks :global(i) { position: absolute; top: 0; border-top: 2px solid var(--color-horizon-gold) }
+  #timeMarks :global(i.lunar) { top: 4px; border-top: 1px dashed var(--color-horizon-muted) }
+  #timeRange { display: block; accent-color: #f7ca98; width: 100%; margin: 0; height: 24px; cursor: ew-resize }
+  #timeRange:focus-visible { outline-offset: -2px }
+  #events { flex-wrap: wrap; gap: 7px; margin-top: 12px }
+  #instruments #events button { flex: auto; background: #1c1f24; border: 1px solid transparent; min-height: 35px; color: #dedee2 }
+  #instruments #events button:hover,#instruments #events button[aria-pressed=true] { color: #ffdbaf; background: #30251c; border-color: #926944 }
+  #statusBar { color: #acafb6; font-size: 12px; margin-top: 12px; gap: 5px }
+  #message:not(:empty) { color: #f9c891; font-size: 13px; margin-top: 8px }
+  #credits { color: var(--color-horizon-muted); font-size: 12px; line-height: 1.7; padding: 0 clamp(13px, 3vw, 22px) 16px }
+  #credits a { white-space: nowrap; text-decoration: underline; text-underline-offset: 3px; margin-left: 6px }
+  #instruments #motion { font-size: 13px; gap: 6px }
+  #mapOverlay { position: absolute; inset: 0; pointer-events: none }
+  #sky #mapPin { z-index: 2; display: grid; place-items: center; position: absolute; overflow: visible; border: none; color: #ffe2b7; font-size: 12px; font-weight: 500; cursor: pointer }
+  #sky #mapPin:hover { box-shadow: none }
+  .locatorDot { height: 8px; width: 8px; border: 1px solid #372214; border-radius: 100%; background: #ffcf88; box-shadow: 0 0 0 2px #23100596,0 0 0 3px #ffe7c9ba,0 0 13px 2px #ffa35580 }
+  .locatorTag { display: inline-block; white-space: nowrap; position: absolute; right: calc(50% + 51px); top: 50%; transform: translateY(-50%); background: #090e17ef; border: 1px solid #ffda9e78; border-radius: 6px; padding: 2px 7px; line-height: 18px; letter-spacing: .06em }
+  .locatorTag:after { content: ""; position: absolute; left: 100%; top: 50%; width: 42px; height: 1px; background: #ffdb9eac }
+  #sky #mapPin:hover .locatorTag,#sky #mapPin[aria-expanded=true] .locatorTag { background: #38291e }
+  #islandDetail { width: 208px; padding: 8px 11px 11px; border-radius: 14px; position: absolute; z-index: 4; pointer-events: auto; left: clamp(15px,6vw,112px); bottom: auto; top: 80px; background: linear-gradient(140deg,#14232ded,#070d14f5); border: 1px solid #a7c7cf55; box-shadow: 0 10px 34px #0005; color: #f3f7fb; font-size: 14px }
+  #islandDetail figcaption { display: flex; align-items: center; gap: 8px; height: 30px; padding-left: 5px; text-align: left; letter-spacing: .05em }
+  #islandDetail figcaption span { color: #aec7cd; font-size: 12px; margin-left: auto }
+  #islandDetail #hideMap { position: static; transform: none; display: block; color: #e4e6eb; font-size: 21px; line-height: 30px; width: 32px; height: 32px; border-radius: 6px }
+  #islandDetail>div { font-size: 12px; color: #a6bdcc; text-align: center; font-variant-numeric: tabular-nums }
+  #islandDetail>svg { display: block; width: 100%; margin: 3px auto 7px }
+  @media(min-width:981px){
+  .toggles { position: absolute; top: 12px; left: 4%; right: 4%; justify-content: space-between; margin-top: 0 }
+  #instruments:has(.inset:not([hidden])) { padding-top: 54px }
+  }
+  @media(max-width:840px){
+  .locatorTag { right: calc(50% + 26px) }
+  .locatorTag:after { width: 18px }
+  #islandDetail { width: 176px }
+  }
+  @media(max-width:716px){
+  #instruments .toggles button { gap: 5px; padding-inline: 12px; font-size: 13px }
+  #clockPanel,#readout { padding: 13px }
+  #readout { grid-template-columns: 1fr; gap: 10px }
+  .skydata+.skydata { border-left: 0; border-top: 1px solid #343434; padding: 10px 0 0 }
+  .calendar,.placeButtons { width: 100%; justify-content: space-between }
+  .calendar input { font-size: 14px; flex: 1; width: 0 }
+  #timeLine input { padding-inline: 4px }
+  #at::-webkit-calendar-picker-indicator { padding: 0; margin: 0 }
+  .placeButtons { gap: 2px }
+  #instruments .placeButtons button { padding-inline: 3px; font-size: 12px; gap: 3px }
+  .rangeRow { margin: 0 0 8px }
+  #instruments #events button { font-size: 13px; min-height: 40px; padding-inline: 2px }
+  #events { display: grid; grid-template-columns: 1fr 1.2fr 1fr; gap: 5px }
+  .actions :global(a) { font-size: 15px; padding-inline: 17px }
+  }
+  @media(max-width:560px){
+  .locatorTag { right: auto; left: 50%; top: calc(50% + 23px); transform: translateX(-50%); font-size: 11px; line-height: 15px }
+  .locatorTag:after { width: 1px; left: 50%; height: 14px; top: -15px }
+  #islandDetail { left: 7px; top: 54px; width: 145px; padding: 6px 8px 9px }
+  #islandDetail>div { font-size: 10px }
+  #islandDetail figcaption { font-size: 12px }
+  }
+  @media(max-width:475px){
+  .stage { margin-top: 153px }
+  #sky { top: -193px }
+  }
+  @media(pointer:coarse){#instruments button, #instruments #events button { min-height: 44px }}
+</style>

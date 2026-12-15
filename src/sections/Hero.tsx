@@ -1,23 +1,61 @@
-import { ProfileLinks } from '../components/ProfileLinks'
 import { site } from '../data'
-import { container, section } from '../styles/classes'
 
-export function Hero() {
+export function Ghost() {
   return (
-    <section className={section} aria-labelledby="hero-title">
-      <div className={container}>
-        <h1 id="hero-title" className="mb-3 text-3xl font-bold leading-tight">
-          {site.name}
-        </h1>
-        <p className="mb-2 text-lg text-muted">{site.role}</p>
-        <p className="mb-4 text-lg">{site.tagline}</p>
-        {site.intro.map((paragraph) => (
-          <p key={paragraph} className="mb-4 max-w-160">
-            {paragraph}
-          </p>
-        ))}
-        <ProfileLinks label="個人頁面" className="mb-4" />
-      </div>
-    </section>
+    <img
+      className="pointer-events-none relative mx-auto w-50 select-none"
+      src="/images/ghost-hello.webp"
+      width={640}
+      height={669}
+      alt="揮手打招呼的白色幽靈"
+      loading="eager"
+    />
   )
+}
+
+export function Intro() {
+  // 建置時依詞分段，窄欄也能避免把中文詞彙拆到兩行。
+  const words = new Intl.Segmenter(site.lang, { granularity: 'word' })
+  return (
+    <div className="sky-copy mx-auto space-y-1 text-balance leading-loose text-horizon-copy">
+      {site.intro.map((paragraph) => (
+        <p key={paragraph}>
+          {Array.from(words.segment(paragraph), ({ segment, index }) =>
+            /\p{Script=Han}{2}/u.test(segment) ? (
+              <span key={index} className="whitespace-nowrap">{segment}</span>
+            ) : segment,
+          )}
+        </p>
+      ))}
+    </div>
+  )
+}
+
+/** 讓兩個並列的形容詞留在同一行，文案變動時回到自然換行。 */
+export function Tagline() {
+  const split = site.tagline.indexOf('可驗證')
+  if (split <= 0) return site.tagline
+  return (
+    <>
+      {site.tagline.slice(0, split)}
+      <span className="max-[720px]:block">{site.tagline.slice(split)}</span>
+    </>
+  )
+}
+
+export function ProfileActions() {
+  return site.profiles.map(({ href, label }) => (
+    <a
+      key={href}
+      className="inline-flex items-center justify-center gap-3 font-semibold border border-horizon-gold/60 hover:bg-horizon-gold hover:text-horizon"
+      href={href}
+      aria-label={`${site.name} 的 ${label}`}
+      rel="noreferrer"
+    >
+      {label}
+      <svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none">
+        <path d="M4 16 16 4M5 4h11v11" stroke="currentColor" strokeWidth="1.8" />
+      </svg>
+    </a>
+  ))
 }

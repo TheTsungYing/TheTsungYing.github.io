@@ -55,6 +55,24 @@
 
   /* 版面：內容最大寬度，以 `max-w-content` 取用 */
   --container-content: 60rem;
+
+  /* 首頁導覽與主視覺 */
+  --font-display: Georgia, "Times New Roman", serif;
+  --color-horizon-hover: #ffe3be;
+  --color-horizon-panel: #111419;
+  --color-horizon-gold: #ffd4a2;
+  --color-horizon-muted: #c6cbd2;
+  --color-horizon: #0a0c0f;
+  --color-horizon-fg: #f9f8f4;
+  --color-horizon-light: #f2cbab;
+  --color-horizon-copy: #c1c2c5;
+  --text-horizon-name: clamp(3.6rem, 11vw, 6.65rem);
+  --text-horizon-tagline: clamp(1.4375rem, 3.16vw, 2.75rem);
+  --text-horizon-tagline-mobile: clamp(1.4375rem, 5.6vw, 2rem);
+  --text-horizon-intro: clamp(0.9375rem, 1.37vw, 1.0625rem);
+  --container-sky-nav: 43.125rem;
+  --container-sky-nav-compact: 33.4375rem;
+  --container-sky-intro: 58.125rem;
 }
 
 @layer base {
