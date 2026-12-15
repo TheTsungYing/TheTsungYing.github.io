@@ -105,7 +105,7 @@ src/sections/                 頁面區塊（React 元件，只在建置時渲�
 src/components/               共用元件（React 元件，只在建置時渲染）
 src/seo/                      head 標籤、JSON-LD 與 robots.txt 內容
 src/styles/                   Tailwind 進入點與設計值（global.css）、共用 class 組合（classes.ts）
-public/                       原樣複製到輸出目錄的靜態檔（favicon.svg）
+public/                       原樣複製到輸出目錄的靜態檔（圖示與圖片）
 .github/workflows/deploy.yml  部署
 ```
 
