@@ -1,17 +1,26 @@
+import { collection } from '../data/exhibits'
 import { ProjectCard } from '../components/ProjectCard'
 import { featuredProjects } from '../data'
-import { container, heading2, section } from '../styles/classes'
+import { Pillars } from './Pillars'
+import { Exhibit } from './projects/Exhibit'
+import './projects/projects.css'
 
 export function FeaturedProjects() {
   return (
-    <section id="projects" className={section} aria-labelledby="projects-title">
-      <div className={container}>
-        <h2 id="projects-title" className={`mb-3 ${heading2}`}>
-          主要專案
+    <section id="projects" aria-labelledby="projects-title" className="border-b border-line">
+      <div className="mx-auto grid w-full min-w-0 grid-cols-[1fr_auto]">
+        <h2
+          id="projects-title"
+          className="col-start-1 row-start-1 self-start font-semibold text-horizon-fg"
+        >
+          {collection.title}
         </h2>
-        <div className="mb-4 grid gap-6">
+        <Pillars />
+        <div className="project-list col-span-full min-w-0">
           {featuredProjects.map((project) => (
-            <ProjectCard key={project.slug} project={project} />
+            <ProjectCard key={project.slug} project={project}>
+              <Exhibit project={project} />
+            </ProjectCard>
           ))}
         </div>
       </div>

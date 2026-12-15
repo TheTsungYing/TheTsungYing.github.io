@@ -73,6 +73,12 @@
   --container-sky-nav: 43.125rem;
   --container-sky-nav-compact: 33.4375rem;
   --container-sky-intro: 58.125rem;
+
+  /* 主要專案 */
+  --color-project-accent: #ffd5a5;
+  --color-project-panel: #13181e;
+  --color-project-line: #34373b;
+  --text-project-name: clamp(1.625rem, 2.7vw, 2.25rem);
 }
 
 @layer base {

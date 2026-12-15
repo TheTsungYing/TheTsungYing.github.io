@@ -1,0 +1,166 @@
+import { cacheResult } from '../../data/exhibits'
+import { buttonsIn, element, motion, pressed } from './dom'
+
+// 固定兩組模擬請求，依外掛 core.ts 的預設倒數與 15 秒緩衝推估。
+// 範例的前一筆為高命中，下筆完全未命中時符合外掛預設的失效條件。
+const initialLifetime = 300
+const margin = 15
+const presets: [number, boolean][] = [
+  [180, true],
+  [360, true],
+  [360, false],
+]
+const labels = cacheResult.labels
+
+function format(seconds: number) {
+  return Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0')
+}
+export function trace(seconds: number, hit: boolean) {
+  const left = Math.max(0, initialLifetime - seconds)
+  const portion = left / initialLifetime
+  const phase: keyof typeof labels =
+    left === 0 ? 'expired' : portion <= 0.1 ? 'alert' : portion <= 0.2 ? 'warn' : 'fresh'
+  return {
+    seconds,
+    phase,
+    portion,
+    time: format(left),
+    stop: format(seconds),
+    hadBreak: !hit,
+    idle: seconds > initialLifetime,
+    ttl: hit && seconds > initialLifetime + margin ? '1h' : '5m',
+    read: hit ? 50000 : 0,
+    written: hit ? 500 : 50000,
+  }
+}
+export function mount(box: HTMLElement) {
+  const range = element<HTMLInputElement>(box, 'input')
+  const response = element(box, '.cache-response')
+  const choices = buttonsIn(box, '.cache-choice button'),
+    buttons = buttonsIn(box, '.scenarios button')
+  const time = element(box, '.clock-num'),
+    note = element(box, '.phase-note'),
+    hand = element<SVGCircleElement>(box, '.clock-hand'),
+    end = element<SVGCircleElement>(box, '.hand-end'),
+    away = element(box, '.away-time')
+  let seconds = 180,
+    hit = true,
+    frame = 0,
+    first = true
+  const draw = (x: ReturnType<typeof trace>) => {
+    box.dataset.phase = x.phase
+    time.textContent = x.time
+    note.textContent = labels[x.phase]
+    hand.setAttribute('stroke-dashoffset', String(1 - x.portion))
+    end.setAttribute('transform', 'rotate(' + x.portion * 360 + ')')
+    away.textContent = cacheResult.duration(x.seconds)
+  }
+  function present(animate = false) {
+    cancelAnimationFrame(frame)
+    frame = 0
+    const x = trace(seconds, hit)
+    draw(x)
+    const line = x.hadBreak
+      ? cacheResult.rewrite
+      : x.ttl === '1h'
+        ? cacheResult.extended
+        : cacheResult.hit
+    const detail = x.hadBreak
+      ? seconds === 360
+        ? cacheResult.missAfterSix
+        : x.idle
+          ? cacheResult.missAfterTimeout
+          : cacheResult.miss
+      : x.ttl === '1h'
+        ? cacheResult.extendedNote
+        : seconds >= initialLifetime
+          ? cacheResult.boundary
+          : cacheResult.hitNote
+    element(response, 'strong').textContent = line
+    element(response, 'p').textContent = detail
+    response.classList.toggle('rewrite', x.hadBreak)
+    response.setAttribute('aria-busy', 'false')
+    if (animate && !motion.matches)
+      response.animate(
+        [
+          { opacity: 0.35, transform: 'translateY(4px)' },
+          { opacity: 1, transform: 'none' },
+        ],
+        { duration: 175, easing: 'ease-out' },
+      )
+  }
+  function choose(animate = true) {
+    cancelAnimationFrame(frame)
+    const x = trace(seconds, hit)
+    buttons.forEach((b, i) =>
+      b.setAttribute('aria-pressed', String(presets[i][0] === seconds && presets[i][1] === hit)),
+    )
+    pressed(choices, Number(!hit))
+    range.value = String(seconds)
+    range.setAttribute('aria-valuetext', cacheResult.duration(seconds))
+    element(box, 'output').textContent = x.stop
+    range.style.setProperty('--filled', seconds / 3.6 + '%')
+    element(box, '.life').textContent = x.ttl === '1h' ? cacheResult.hour : cacheResult.defaultTtl
+    element(box, '.reads').textContent = x.read.toLocaleString('en-US') + ' tokens'
+    element(box, '.writes').textContent = x.written.toLocaleString('en-US') + ' tokens'
+    if (!animate || motion.matches || document.hidden) {
+      present()
+      return
+    }
+    response.setAttribute('aria-busy', 'true')
+    response.classList.remove('rewrite')
+    element(response, 'strong').textContent = cacheResult.running
+    element(response, 'p').textContent = cacheResult.intro
+    const begin = performance.now()
+    const tick = (now: number) => {
+      const t = Math.max(0, Math.min(1, (now - begin) / 1200))
+      if (t >= 1) {
+        present(true)
+        return
+      }
+      draw(trace(Math.floor(t * seconds), hit))
+      frame = requestAnimationFrame(tick)
+    }
+    tick(begin)
+  }
+  buttons.forEach(
+    (b, i) =>
+      (b.onclick = () => {
+        ;[seconds, hit] = presets[i]
+        choose()
+      }),
+  )
+  element(box, '.again').onclick = () => choose()
+  choices.forEach(
+    (b, i) =>
+      (b.onclick = () => {
+        hit = i === 0
+        choose(false)
+      }),
+  )
+  range.oninput = () => {
+    seconds = +range.value
+    choose(false)
+  }
+  element(box, '.tune').ontoggle = () => {
+    if (frame) present()
+  }
+  motion.addEventListener('change', () => {
+    if (frame && motion.matches) present()
+  })
+  document.addEventListener('visibilitychange', () => {
+    if (frame && document.hidden) present()
+  })
+  choose(false)
+  return {
+    open() {
+      if (first) {
+        first = false
+        choose()
+      }
+    },
+    close() {
+      if (frame) present()
+    },
+  }
+}

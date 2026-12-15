@@ -1,6 +1,5 @@
 export { SiteHeader } from './SiteHeader'
 export { default as Hero } from './hero/Horizon.astro'
-export { Pillars } from './Pillars'
 export { FeaturedProjects } from './FeaturedProjects'
 export { Approach } from './Approach'
 export { Capabilities } from './Capabilities'
