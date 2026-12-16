@@ -101,7 +101,7 @@ export function mount(box: HTMLElement) {
     }
 
     art.innerHTML = `<svg width="100%" height="100%" viewBox="0 0 ${w} ${h}" role="img" aria-label="${routeResults.describe(row.route, row.legs, row.total)}" dominant-baseline="central" text-anchor="middle">
-    <g fill="none" stroke-linecap="round"><path d="${conns.map((x) => wire(x[0], x[1])).join('')}" stroke="#81929f" stroke-opacity=".63" stroke-width="1.1" stroke-dasharray="3 6"/>${glow}${lines}</g>${labels}${dots}
+    <g fill="none" stroke-linecap="round"><path d="${conns.map((x) => wire(x[0], x[1])).join('')}" stroke="#81929f" stroke-opacity=".8" stroke-width="1.1" stroke-dasharray="3 6"/>${glow}${lines}</g>${labels}${dots}
     <circle class="route-cursor" r="4" fill="white" opacity="0"/>
    </svg>`
 
