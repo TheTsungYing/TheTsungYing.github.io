@@ -3,11 +3,21 @@
 }
 
 .side-project {
+  --side-glyph: clamp(2.5rem, 5vw, 3.8125rem);
   display: grid;
-  align-items: center;
-  gap: 1rem;
+  grid-template-columns: var(--side-glyph) minmax(0, 1fr);
+  column-gap: clamp(1rem, 2.65vw, 2.25rem);
+  row-gap: 0.375rem;
   padding-block: 1.25rem 2.25rem;
   border-top: 1px solid var(--color-line);
+}
+
+.side-mark {
+  grid-row: span 2;
+  width: 100%;
+  height: auto;
+  margin-top: 0.25rem;
+  color: var(--color-accent);
 }
 
 .side-heading {
@@ -21,6 +31,7 @@
 
 .side-heading h3 {
   font-size: clamp(1.25rem, 3vw, 1.625rem);
+  overflow-wrap: anywhere;
 }
 
 .side-links a {
@@ -30,12 +41,24 @@
   min-height: 2.75rem;
   font-size: var(--text-sm);
   font-weight: 600;
-  color: var(--color-cap-cad);
-  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+  color: var(--color-fg);
+  text-decoration-color: var(--color-line);
 }
 
 .side-links a:hover {
-  color: var(--color-horizon-fg);
+  color: var(--color-accent);
+  text-decoration-color: currentColor;
+}
+
+/* 對外連結的細線箭頭，與頁尾連結相同。 */
+.side-links a::after {
+  content: '';
+  width: 0.8125rem;
+  height: 0.8125rem;
+  background: currentColor;
+  color: var(--color-accent);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 11.5l7-7M6 4.5h5.5V10'/%3E%3C/svg%3E")
+    center / contain no-repeat;
 }
 
 .side-stack {
@@ -47,10 +70,10 @@
   align-items: center;
   gap: 0.5rem;
   padding: 0;
-  color: var(--color-cap-label);
+  color: var(--color-muted);
   background: transparent;
   border: none;
-  font: 500 var(--text-sm) / 1.65 var(--font-sans);
+  font: 500 var(--text-xs) / 1.65 var(--font-mono);
 }
 
 .side-stack li + li::before {
@@ -58,35 +81,12 @@
   border-radius: 50%;
   width: 3px;
   height: 3px;
-  background: var(--color-cap-cad);
-}
-
-.notebook {
-  width: min(55%, 10.25rem);
-  justify-self: center;
-  margin-bottom: -0.5rem;
+  background: var(--color-line);
 }
 
 @media (min-width: 36rem) {
   .side-project {
-    column-gap: clamp(1.25rem, 3vw, 2.5rem);
-    row-gap: 0.375rem;
     padding-block: 2rem;
-  }
-
-  .side-project:has(.notebook) {
-    grid-template-columns: 23% 1fr;
-  }
-  .notebook {
-    grid-row: span 2;
-    width: 100%;
-    margin-bottom: 0;
-  }
-  .side-heading {
-    align-self: end;
-  }
-  .side-description {
-    align-self: start;
   }
   .side-links a {
     font-size: var(--text-base);
@@ -94,17 +94,10 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .note-key,
-  .note-book {
-    transition: transform 0.4s cubic-bezier(0.2, 0.75, 0.3, 1.25);
+  .side-links a::after {
+    transition: transform 0.22s;
   }
-  .note-key {
-    transform-origin: 171px 103px;
-  }
-  .side-project:is(:hover, :focus-within) .note-book {
-    transform: translateY(-5px);
-  }
-  .side-project:is(:hover, :focus-within) .note-key {
-    transform: translate(3px, -4px) rotate(13deg);
+  .side-links a:is(:hover, :focus-visible)::after {
+    transform: translate(2px, -2px);
   }
 }

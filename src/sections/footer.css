@@ -1,6 +1,30 @@
 .site-ending {
-  padding-top: clamp(2.75rem, 5vw, 4.5rem);
-  padding-bottom: calc(var(--spacing-ending-land) * 0.54);
+  padding-block: 2rem;
+}
+
+/* 768px 以下：靠左的單欄堆疊。 */
+.ending-layout {
+  display: grid;
+  gap: 1.25rem;
+  justify-items: start;
+}
+
+.ending-identity {
+  min-width: 0;
+}
+
+.ending-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.5rem;
+}
+
+.ending-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 1.5rem;
 }
 
 .ending-links a {
@@ -8,204 +32,78 @@
   align-items: center;
   gap: 0.5rem;
   min-height: 2.75rem;
-  color: var(--color-horizon-fg);
-  font-size: var(--text-sm);
-  font-weight: 550;
-  text-decoration-color: #ffcf914d;
+  color: var(--color-fg);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  text-decoration-color: var(--color-line);
   text-underline-offset: 0.35rem;
 }
 
 .ending-links a:hover {
-  color: var(--color-ending-light);
+  color: var(--color-accent);
   text-decoration-color: currentColor;
 }
 
-.ending-links a::after,
-.side-links a::after {
-  content: '';
-  width: 0.8125rem;
-  height: 0.8125rem;
-  background: currentColor;
-  clip-path: polygon(15% 5%, 95% 5%, 95% 85%, 83% 85%, 83% 25%, 10% 98%, 2% 90%, 75% 17%, 15% 17%);
-}
-
+/* 對外連結的細線箭頭，與全站細線圖形同樣是圓頭線端、以 currentColor 上色。 */
 .ending-links a::after {
-  color: var(--color-horizon-gold);
+  content: '';
+  width: 0.75rem;
+  height: 0.75rem;
+  background: currentColor;
+  color: var(--color-accent);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 11.5l7-7M6 4.5h5.5V10'/%3E%3C/svg%3E")
+    center / contain no-repeat;
 }
 
 .ending-up {
-  position: relative;
   display: grid;
+  flex: none;
   place-items: center;
-  width: 3rem;
-  height: 3rem;
-  margin-top: clamp(1.5rem, 3.5vw, 3.375rem);
-  background: var(--color-ending-sky);
-  border: 1px solid var(--color-ending-light);
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 1px solid var(--color-line);
   border-radius: 50%;
-  color: var(--color-ending-light);
-  box-shadow: 0 0 24px #ffb56e24;
+  color: var(--color-fg);
 }
 
 .ending-up:is(:hover, :focus-visible) {
-  background-color: var(--color-ending-light);
-  color: var(--color-ending-ink);
+  border-color: var(--color-accent);
+  color: var(--color-accent);
   border-radius: 50%;
 }
 
-.dusk,
-.dusk-sky,
-.dusk-shore,
-.dusk-shore svg,
-.dusk-moon,
-.dusk-meteor {
-  position: absolute;
-  pointer-events: none;
-}
-
-.dusk {
-  inset: 0;
-  z-index: -1;
-  background: linear-gradient(
-    var(--color-canvas),
-    var(--color-ending-sky) 70%,
-    var(--color-ending-ink)
-  );
-}
-
-.dusk-sky {
-  inset: 0;
-  mask-image: linear-gradient(transparent, black 29%, #000a 62%, transparent 90%);
-}
-
-.dusk-shore {
-  inset: auto 0 -1px;
-  height: var(--spacing-ending-land);
-  background: radial-gradient(
-    ellipse 52% 82% at 50% 78%,
-    #ffcd8d 8%,
-    #feab76 18%,
-    #ac6b64 34%,
-    #4a465e 55%,
-    transparent 98%
-  );
-}
-
-.dusk-land {
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-.dusk-dome {
-  bottom: 41%;
-  left: 79%;
-  transform: translateX(-50%);
-  width: clamp(4.5rem, 13.2%, 13.5rem);
-}
-
-.dusk-pines {
-  fill: var(--color-ending-ink);
-  width: 22%;
-  height: 74%;
-  bottom: 15%;
-}
-
-.dusk-left {
-  left: 0;
-}
-.dusk-right {
-  right: 0;
-  transform: scaleX(-1);
-}
-.dusk-moon {
-  width: clamp(1.625rem, 3.5vw, 3.25rem);
-  right: 17%;
-  top: 24%;
-  filter: drop-shadow(0 0 12px #ffcb8059);
-}
-
-.dusk-meteor {
-  display: block;
-  top: 30%;
-  left: 18%;
-  width: clamp(3.5rem, 10vw, 9rem);
-  height: 1.5px;
-  transform: rotate(-28deg);
-  background: linear-gradient(to right, var(--color-ending-light), transparent);
-  opacity: 0.75;
-}
-
-.dusk-meteor::before {
-  content: '';
-  position: absolute;
-  width: 4px;
-  height: 4px;
-  background: #fff4d9;
-  box-shadow: 0 0 10px var(--color-ending-light);
-  border-radius: 50%;
-  top: -1px;
-  left: 0;
-}
-
-@media (width < 40rem) {
-  .dusk-moon {
-    right: 7%;
-    top: 10%;
+/* 768px 以上：左右兩欄，名字與連結對齊同一條基線（各欄的第一條基線）。 */
+@media (min-width: 48rem) {
+  .site-ending {
+    padding-block: 2.5rem;
   }
-  .dusk-meteor {
-    left: 4%;
-    top: 15%;
-    width: 12%;
+  .ending-layout {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+    column-gap: 2rem;
   }
-  .dusk-pines {
-    width: 25%;
-    height: 67%;
+  .ending-actions {
+    justify-content: flex-end;
+    justify-self: end;
   }
-  .dusk-shore {
-    width: 118%;
-    left: -9%;
+  .ending-links {
+    justify-content: flex-end;
   }
 }
 
 @media (prefers-reduced-motion: no-preference) {
   .ending-links a::after,
-  .side-links a::after,
   .ending-up,
   .ending-up svg {
     transition:
       color 0.22s,
-      background-color 0.22s,
+      border-color 0.22s,
       transform 0.22s;
   }
-  .ending-links a:is(:hover, :focus-visible)::after,
-  .side-links a:is(:hover, :focus-visible)::after {
+  .ending-links a:is(:hover, :focus-visible)::after {
     transform: translate(2px, -2px);
   }
   .ending-up:is(:hover, :focus-visible) svg {
     transform: translateY(-3px);
-  }
-  .site-ending:has(a:is(:hover, :focus-visible)) .dusk-meteor {
-    animation: dusk-pass 1.1s ease-out both;
-  }
-  .site-ending:has(a:is(:hover, :focus-visible)) .dusk-lamps {
-    opacity: 1;
-  }
-  .dusk-lamps {
-    opacity: 0.6;
-    transition: opacity 0.5s;
-  }
-}
-
-@keyframes dusk-pass {
-  35% {
-    opacity: 1;
-  }
-  88% {
-    opacity: 0;
-    transform: translate(-70%, 40px) rotate(-28deg) scaleX(0.5);
-  }
-  89% {
-    opacity: 0;
-    transform: rotate(-28deg);
   }
 }
