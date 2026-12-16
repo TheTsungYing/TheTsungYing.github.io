@@ -1,8 +1,9 @@
 import { ProjectAnchor } from '../components/ProjectAnchor'
+import { ProjectMark } from '../components/ProjectMark'
 import { capabilities, findProject, projectAnchorId, projects, techIndex } from '../data'
 import type { Project } from '../data'
 import { container, heading2, inlineList, metaText, section } from '../styles/classes'
-import { CapabilityIcon, ProjectArt } from './CapabilityArt'
+import { CapabilityIcon } from './CapabilityArt'
 import './capabilities.css'
 
 const evidenceSlugs = new Set<string>(capabilities.flatMap((work) => work.evidence))
@@ -12,8 +13,50 @@ const workId = (id: string) => `cap-work-${id}`
 const techId = (index: number) => `cap-tech-${index}`
 const choiceId = (project: Project, compact = false) =>
   `cap-${compact ? 'stack' : 'proof'}-${project.slug}`
+const nameId = (id: string) => `${id}-name`
 
-function ProjectChoice({ project, compact = false }: { project: Project; compact?: boolean }) {
+// 兩側各自等分高度，SVG 與格線共用百分比座標，文字換行也能對準連接點。
+const wires = capabilities.flatMap((work, i) => {
+  const start = ((i + 0.5) * 100) / capabilities.length
+  return work.evidence.map((slug) => {
+    const j = evidence.findIndex((project) => project.slug === slug)
+    const end = ((j + 0.5) * 100) / evidence.length
+    return {
+      key: `${work.id}-${slug}`,
+      from: workId(work.id),
+      to: choiceId(evidence[j]),
+      d: `M0 ${start}C48 ${start} 52 ${end} 100 ${end}`,
+    }
+  })
+})
+
+function Thumbnail({ project }: { readonly project: Project }) {
+  const image = project.thumbnail
+  return (
+    <span className="cap-thumb">
+      {image ? (
+        <img
+          src={image.src}
+          alt={image.alt}
+          width={image.width}
+          height={image.height}
+          loading="lazy"
+          decoding="async"
+        />
+      ) : (
+        <ProjectMark slug={project.slug} />
+      )}
+    </span>
+  )
+}
+
+function ProjectChoice({
+  project,
+  compact = false,
+}: {
+  readonly project: Project
+  readonly compact?: boolean
+}) {
   const { name, slug } = project
   const related = compact
     ? techIndex.flatMap((tech, i) => (tech.projects.includes(project) ? [techId(i)] : []))
@@ -22,23 +65,27 @@ function ProjectChoice({ project, compact = false }: { project: Project; compact
         .map(({ id }) => workId(id))
   const id = choiceId(project, compact)
   return (
-    <div className="cap-project" data-slug={slug}>
+    <div className="cap-project">
       <button
         type="button"
         id={id}
-        data-slug={slug}
-        aria-describedby={[...related, ...(compact ? [] : [`${id}-copy`])].join(' ')}
+        data-links={related.join(' ')}
+        aria-describedby={
+          compact ? related.join(' ') : [...related.map(nameId), `${id}-copy`].join(' ')
+        }
       >
         {!compact && <span className="cap-port" aria-hidden="true" />}
-        <ProjectArt slug={slug} compact={compact} />
-        <span>{name}</span>
+        <span id={nameId(id)} className="cap-name">
+          {name}
+        </span>
+        {compact ? <ProjectMark slug={slug} /> : <Thumbnail project={project} />}
       </button>
       <a href={`#${projectAnchorId(slug)}`} aria-label={name} title={name}>
         <svg
           viewBox="0 0 20 20"
           fill="none"
           stroke="currentColor"
-          strokeWidth="1.8"
+          strokeWidth="1.5"
           strokeLinecap="round"
           strokeLinejoin="round"
           aria-hidden="true"
@@ -50,44 +97,20 @@ function ProjectChoice({ project, compact = false }: { project: Project; compact
   )
 }
 
-// 兩側各自等分高度，SVG 與格線共用百分比座標，文字換行也能對準連接點。
+/** 全部連線常駐顯示；選取時以上層的強調色連線疊在原線上。 */
 function Connections() {
   return (
     <svg className="cap-wires" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-      <defs>
-        {evidence.map(({ slug }) => (
-          <linearGradient
-            id={`cap-wire-${slug}`}
-            key={slug}
-            data-slug={slug}
-            gradientUnits="userSpaceOnUse"
-            x2="100"
-          >
-            <stop stopColor="var(--color-cap-gold)" />
-            <stop offset="1" stopColor="var(--cap-project)" />
-          </linearGradient>
+      <g className="cap-base">
+        {wires.map(({ key, d }) => (
+          <path key={key} d={d} />
         ))}
-      </defs>
-      {capabilities.map((work, i) => {
-        const y = ((i + 0.5) * 100) / capabilities.length
-        return work.evidence.map((slug) => {
-          const j = evidence.findIndex((project) => project.slug === slug)
-          const end = ((j + 0.5) * 100) / evidence.length
-          const curve = `M0 ${y}C48 ${y} 52 ${end} 100 ${end}`
-          return (
-            <g
-              key={slug}
-              data-from={workId(work.id)}
-              data-to={choiceId(evidence[j])}
-              data-slug={slug}
-              stroke={`url(#cap-wire-${slug})`}
-            >
-              <path d={curve} />
-              <path d={curve} className="cap-pulse" pathLength="100" />
-            </g>
-          )
-        })
-      })}
+      </g>
+      <g className="cap-traces">
+        {wires.map(({ key, d, from, to }) => (
+          <path key={key} d={d} data-from={from} data-to={to} pathLength="100" />
+        ))}
+      </g>
     </svg>
   )
 }
@@ -103,22 +126,24 @@ function WorkMap() {
       </div>
       <div className="cap-circuit cap-enhanced">
         <div className="cap-jobs">
-          {capabilities.map((work) => (
-            <button
-              key={work.id}
-              type="button"
-              id={workId(work.id)}
-              data-initial={work.id === 'verification-gates' || undefined}
-              aria-describedby={[
-                `${workId(work.id)}-copy`,
-                ...work.evidence.map((slug) => choiceId(findProject(slug))),
-              ].join(' ')}
-            >
-              <CapabilityIcon id={work.id} />
-              <span>{work.title}</span>
-              <span className="cap-port" aria-hidden="true" />
-            </button>
-          ))}
+          {capabilities.map((work) => {
+            const id = workId(work.id)
+            const linked = work.evidence.map((slug) => choiceId(findProject(slug)))
+            return (
+              <button
+                key={work.id}
+                type="button"
+                id={id}
+                data-initial={work.id === 'verification-gates' || undefined}
+                data-links={linked.join(' ')}
+                aria-describedby={[`${id}-copy`, ...linked.map(nameId)].join(' ')}
+              >
+                <CapabilityIcon id={work.id} />
+                <span id={nameId(id)}>{work.title}</span>
+                <span className="cap-port" aria-hidden="true" />
+              </button>
+            )
+          })}
         </div>
         <Connections />
         <div className="cap-projects">
@@ -133,7 +158,7 @@ function WorkMap() {
             <h3>{work.title}</h3>
             <p id={`${workId(work.id)}-copy`}>{work.description}</p>
             <div className="cap-static">
-              <p className={metaText} id={`capability-${work.id}-evidence`}>
+              <p className="cap-label-text" id={`capability-${work.id}-evidence`}>
                 佐證專案
               </p>
               <ul className={inlineList} aria-labelledby={`capability-${work.id}-evidence`}>
@@ -167,8 +192,10 @@ function Technologies() {
             width="20"
             height="20"
             viewBox="0 0 20 20"
+            fill="none"
             stroke="currentColor"
-            strokeWidth="1.6"
+            strokeWidth="1.5"
+            strokeLinecap="round"
             aria-hidden="true"
           >
             <path d="M3 10h14M10 3v14" />
@@ -184,7 +211,8 @@ function Technologies() {
                 type="button"
                 className="cap-enhanced"
                 id={techId(i)}
-                aria-describedby={tech.projects.map((p) => choiceId(p, true)).join(' ')}
+                data-links={tech.projects.map((p) => choiceId(p, true)).join(' ')}
+                aria-describedby={tech.projects.map((p) => nameId(choiceId(p, true))).join(' ')}
               >
                 {tech.name}
               </button>

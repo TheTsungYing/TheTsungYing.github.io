@@ -1,8 +1,9 @@
-// 兩組選擇器都用建置時寫入的 aria-describedby 找關聯，避免另送一份資料。
+// 兩組選擇器都用建置時寫入的 data-links 找關聯，避免另送一份資料。
+// 全部連線由 HTML 直接顯示；這裡只負責加強選取項目的連線、相連項目與說明。
 function connect(root: HTMLElement) {
-  const choices = Array.from(root.querySelectorAll<HTMLButtonElement>('button'))
+  const choices = Array.from(root.querySelectorAll<HTMLButtonElement>('button[data-links]'))
   const notes = root.querySelectorAll<HTMLElement>('[data-note]')
-  const wires = root.querySelectorAll<SVGGElement>('[data-from]')
+  const traces = root.querySelectorAll<SVGPathElement>('[data-from]')
   let pinned = choices.find((button) => button.hasAttribute('data-initial')) ?? choices[0]
   if (!pinned) return
 
@@ -10,18 +11,16 @@ function connect(root: HTMLElement) {
   function show(button: HTMLButtonElement) {
     if (button === current) return
     current = button
-    const linked = button.getAttribute('aria-describedby')?.split(' ') ?? []
-    if (button.dataset.slug) root.dataset.slug = button.dataset.slug
-    else delete root.dataset.slug
+    const linked = button.dataset.links?.split(' ') ?? []
     for (const choice of choices) {
       choice.toggleAttribute('data-lit', choice === button || linked.includes(choice.id))
       choice.toggleAttribute('data-current', choice === button)
     }
     for (const note of notes) note.toggleAttribute('data-visible', note.dataset.note === button.id)
-    for (const wire of wires) {
-      wire.toggleAttribute(
+    for (const trace of traces) {
+      trace.toggleAttribute(
         'data-lit',
-        wire.dataset.from === button.id || wire.dataset.to === button.id,
+        trace.dataset.from === button.id || trace.dataset.to === button.id,
       )
     }
   }
@@ -39,18 +38,7 @@ function connect(root: HTMLElement) {
     button.addEventListener('focus', () => {
       if (button.matches(':focus-visible')) show(button)
     })
-    button.addEventListener('click', () => {
-      // 同一項再按一次，讓光線沿原方向重播。
-      if (current === button) {
-        for (const pulse of root.querySelectorAll('[data-lit] .cap-pulse')) {
-          for (const animation of pulse.getAnimations()) {
-            animation.currentTime = 0
-            animation.play()
-          }
-        }
-      }
-      pin(button)
-    })
+    button.addEventListener('click', () => pin(button))
   }
   root.addEventListener('pointerleave', (event) => {
     if (event.pointerType === 'mouse') show(pinned)
@@ -64,19 +52,6 @@ function connect(root: HTMLElement) {
 
   pin(pinned)
   root.toggleAttribute('data-ready', true)
-  if (!wires.length) return
-  // 首次捲到圖表才播放，避免訪客讀到這裡之前就結束。
-  if ('IntersectionObserver' in window) {
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (!entry.isIntersecting) return
-        root.toggleAttribute('data-awake', true)
-        observer.disconnect()
-      },
-      { threshold: 0.2 },
-    )
-    observer.observe(root)
-  } else root.toggleAttribute('data-awake', true)
 }
 
 export function startCapabilities(section: HTMLElement) {
