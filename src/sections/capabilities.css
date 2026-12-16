@@ -1,0 +1,347 @@
+/* 沒有腳本時直接閱讀說明與專案連結。 */
+#capabilities [data-explorer]:not([data-ready]) .cap-enhanced,
+#capabilities [data-ready] .cap-static { display: none; }
+
+#capabilities {
+  --cap-project: var(--color-link);
+  --cap-accent: var(--color-cap-gold);
+  scroll-margin-top: -3.25rem;
+}
+
+#capabilities [data-slug="annealbridge"] { --cap-project: var(--color-cap-anneal); }
+#capabilities [data-slug="ai-cad-workshop"] { --cap-project: var(--color-cap-cad); }
+#capabilities [data-slug="claude-cache-bar"] { --cap-project: var(--color-cap-cache); }
+#capabilities [data-slug="bettabyte"] { --cap-project: var(--color-cap-betta); }
+
+.cap-map {
+  --jobs: 40%;
+  --proof: 42.5%;
+  --gutter: .5rem;
+}
+
+.cap-map[data-slug] { --cap-accent: var(--cap-project); }
+#capabilities :is(button, summary) { cursor: pointer; touch-action: manipulation; }
+#capabilities button { text-align: left; border-radius: var(--radius-md); }
+#capabilities :is(a, button, summary):focus-visible { outline-offset: 2px; }
+
+#capabilities-title { font-size: clamp(1.4375rem, 3.6vw, var(--text-2xl)); }
+.cap-label {
+  width: var(--proof);
+  padding-left: var(--gutter);
+  color: var(--color-cap-label);
+  text-align: center;
+  font-weight: 600;
+  font-size: var(--text-sm);
+}
+
+.cap-circuit {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--jobs) minmax(0,1fr) var(--proof);
+  min-height: 22.5rem;
+  margin: 1.125rem 0;
+  color: var(--color-cap-label);
+  font-weight: 600;
+  line-height: 1.4;
+  font-size: var(--text-sm);
+}
+
+.cap-circuit::before {
+  content: "";
+  position: absolute;
+  inset: 0 22%;
+  background: radial-gradient(circle, var(--color-cap-grid) .8px, transparent 1px) center / 20px 20px;
+  mask-image: radial-gradient(ellipse at center, black, transparent 74%);
+  opacity: .36;
+  pointer-events: none;
+}
+
+.cap-jobs,
+.cap-projects {
+  display: grid;
+  grid-auto-rows: 1fr;
+  position: relative;
+  z-index: 1;
+}
+
+.cap-jobs button,
+.cap-project,
+.cap-project button,
+.cap-project a {
+  display: flex;
+  align-items: center;
+}
+
+.cap-jobs button,
+.cap-projects .cap-project {
+  position: relative;
+  margin: .3125rem 0;
+  border-radius: var(--radius-cap-scene);
+}
+
+.cap-jobs button {
+  flex-direction: column;
+  align-items: start;
+  justify-content: center;
+  gap: .25rem;
+  padding: .25rem .625rem .25rem 0;
+  word-break: keep-all;
+  text-wrap: balance;
+}
+
+.cap-jobs svg {
+  width: 1.1875rem;
+  height: auto;
+  flex: none;
+  color: var(--color-muted);
+}
+
+.cap-jobs [data-lit] {
+  color: var(--cap-accent);
+  background: linear-gradient(to right, transparent, color-mix(in srgb, currentColor 12%, transparent));
+}
+
+.cap-jobs [data-lit] svg { color: inherit; }
+
+.cap-project button {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--text-xs);
+}
+
+.cap-projects button {
+  flex-direction: column;
+  justify-content: center;
+  padding-left: var(--gutter);
+  text-align: center;
+  gap: .375rem;
+}
+
+.cap-project [data-lit] { color: var(--cap-project); }
+
+.cap-project a {
+  min-width: 1.875rem;
+  min-height: 1.875rem;
+  justify-content: center;
+  color: var(--color-muted);
+  border-radius: 50%;
+}
+
+.cap-project a svg { width: .875rem; }
+.cap-project a:hover { background: #ffffff12; color: var(--cap-project); }
+.cap-projects a { position: absolute; right: -.375rem; top: 0; }
+
+.cap-scene {
+  display: block;
+  flex: none;
+  width: min(calc(100% - 2.125rem), 6.625rem);
+  margin-right: .375rem;
+  border-radius: var(--radius-cap-scene);
+  overflow: hidden;
+  color: var(--cap-project);
+  opacity: .83;
+  background-color: color-mix(in srgb, currentColor 6%, var(--color-canvas));
+  box-shadow: inset 0 0 0 1px #ffffff12;
+}
+
+.cap-scene svg { width: 100%; aspect-ratio: 240 / 138; overflow: visible; }
+
+[data-lit] > .cap-scene {
+  background-color: color-mix(in srgb, currentColor 12%, var(--color-canvas));
+  box-shadow: inset 0 0 0 1.5px currentColor, 0 3px 25px -14px currentColor;
+  opacity: 1;
+}
+
+/* 連接點位在左右兩欄的內緣。 */
+.cap-port {
+  position: absolute;
+  width: .5rem;
+  height: .5rem;
+  top: 50%;
+  right: 0;
+  transform: translate(50%, -50%);
+  border-radius: 50%;
+  background: var(--color-cap-track);
+  box-shadow: 0 0 0 4px var(--color-canvas);
+  pointer-events: none;
+}
+
+.cap-project .cap-port { left: 0; transform: translate(-50%, -50%); }
+[data-lit] > .cap-port {
+  background: currentColor;
+  box-shadow: 0 0 0 3px var(--color-canvas), 0 0 0 4px currentColor, 0 0 14px currentColor;
+}
+
+[data-current] > .cap-port {
+  background: white;
+  box-shadow: 0 0 0 2px currentColor, 0 0 0 4px var(--color-canvas), 0 0 0 5px currentColor;
+}
+
+.cap-wires {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: none;
+  pointer-events: none;
+  stroke-linecap: round;
+}
+
+.cap-wires path:first-child { vector-effect: non-scaling-stroke; stroke-width: 2px; }
+.cap-wires g:not([data-lit]) { visibility: hidden; }
+.cap-wires [data-lit] { filter: drop-shadow(0 0 1.7px color-mix(in srgb, var(--cap-project) 60%, transparent)); }
+.cap-map[data-slug] .cap-wires [data-lit] { stroke: var(--cap-accent); }
+.cap-pulse { display: none; }
+
+.cap-notes {
+  margin-top: 1.375rem;
+  text-wrap: pretty;
+  font-size: .9375rem;
+}
+
+.cap-map[data-ready] .cap-notes {
+  min-height: 8.75rem;
+  align-items: center;
+  padding: .875rem .5rem .875rem 1rem;
+  border-left: 3px solid var(--cap-accent);
+  background: linear-gradient(105deg, color-mix(in srgb, var(--cap-accent) 8%, transparent), transparent 90%);
+}
+
+/* 共用同一格，以最長說明決定高度，切換時下方內容不會跳動。 */
+.cap-map[data-ready] [data-note] { grid-area: 1 / 1; visibility: hidden; }
+.cap-map[data-ready] [data-note][data-visible] { visibility: visible; }
+
+.cap-notes h3 {
+  margin-bottom: .25rem;
+  font-size: var(--text-lg);
+  line-height: 1.45;
+  color: var(--cap-accent);
+  font-weight: 700;
+}
+
+.cap-tools summary { list-style: none; }
+.cap-tools summary::-webkit-details-marker { display: none; }
+.cap-tools summary svg { color: var(--color-muted); }
+.cap-tools[open] summary svg { transform: rotate(45deg); }
+
+.cap-finder {
+  display: grid;
+  align-items: start;
+  gap: 1rem 2rem;
+}
+
+.cap-tools[data-ready] .cap-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+}
+
+.cap-tags button {
+  min-height: 2.25rem;
+  padding: .3125rem .625rem;
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  color: var(--color-cap-label);
+  font-size: var(--text-sm);
+  line-height: 1.4;
+}
+
+.cap-tags [data-lit] {
+  color: var(--cap-accent);
+  border-color: color-mix(in srgb, currentColor 45%, transparent);
+  background: color-mix(in srgb, currentColor 8%, transparent);
+}
+
+.cap-tools .cap-project button {
+  min-height: 2.75rem;
+  gap: .6875rem;
+  font-size: .9375rem;
+  font-weight: 550;
+}
+
+.cap-tools .cap-project button svg { width: 1.75rem; height: 1.75rem; color: var(--cap-project); }
+.cap-tools .cap-project [data-lit] { text-decoration: underline; text-underline-offset: .3em; }
+
+@media (min-width: 35rem) {
+  .cap-jobs button { flex-direction: row; align-items: center; justify-content: start; gap: .625rem; }
+  .cap-jobs svg { width: 1.375rem; }
+  .cap-finder { grid-template-columns: 1fr 13rem; }
+}
+
+@media (min-width: 39rem) {
+  #capabilities { scroll-margin-top: -1.5rem; }
+  .cap-map { --jobs: 36%; --proof: 45%; --gutter: .75rem; }
+  .cap-label { text-align: left; font-size: var(--text-base); }
+  .cap-projects button { flex-direction: row; justify-content: start; text-align: left; gap: .5rem; }
+  .cap-projects a { position: static; }
+  .cap-projects .cap-project { padding-block: .25rem; }
+  .cap-projects .cap-project:has([data-lit]) {
+    background: linear-gradient(to right, color-mix(in srgb, var(--cap-project) 10%, transparent), transparent);
+  }
+  .cap-scene { width: clamp(4.5rem, 11.75vw, 7.4375rem); margin: 0; }
+  .cap-wires g:not([data-lit]) { visibility: visible; stroke: var(--color-cap-track); opacity: .3; }
+  .cap-wires g:not([data-lit]) path { stroke-width: 1.35px; }
+  .cap-map[data-ready] .cap-notes { min-height: 6.875rem; padding-inline: 1.5rem; }
+  .cap-notes { font-size: var(--text-base); }
+  .cap-notes h3 { font-size: 1.3125rem; }
+}
+
+@media (min-width: 45rem) {
+  .cap-map { --jobs: 35%; --proof: 44%; --gutter: .875rem; }
+  .cap-circuit { margin-block: 1.3125rem; }
+  .cap-jobs button { padding-left: .375rem; font-size: var(--text-base); }
+  .cap-jobs svg { width: 1.5625rem; }
+  .cap-project button { font-size: .9375rem; }
+  .cap-project a svg { width: 1.0625rem; }
+  .cap-port { width: .625rem; height: .625rem; }
+  [data-current] > .cap-port {
+    box-shadow: 0 0 0 3px currentColor, 0 0 0 6px var(--color-canvas), 0 0 0 7px currentColor, 0 0 18px currentColor;
+  }
+  .cap-finder { grid-template-columns: 1fr 14.6875rem; }
+}
+
+@media (min-width: 58.75rem) {
+  .cap-map { --jobs: 32%; --proof: 40%; --gutter: 1.25rem; }
+  .cap-circuit { min-height: 23rem; }
+  .cap-label, .cap-projects button { font-size: 1.0625rem; gap: .9375rem; }
+  .cap-jobs button { font-size: 1.03125rem; gap: .9375rem; }
+  .cap-project a { min-width: 2.25rem; min-height: 2.25rem; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cap-scene, .cap-scene svg, .cap-project a, .cap-tools summary svg, #capabilities button {
+    transition: color .18s, background-color .2s, box-shadow .2s, transform .25s, opacity .22s;
+  }
+  .cap-project a:hover { transform: translate(2px, -2px); }
+  [data-lit] > .cap-scene svg { transform: scale(1.08); }
+  .cap-map[data-awake] [data-lit] .cap-pulse {
+    display: inline;
+    stroke: white;
+    stroke-width: 1.1;
+    stroke-dasharray: 5 105;
+    animation: cap-travel .85s ease-in-out both;
+  }
+  /* 從工作切換到相連的專案時，同一條線要重新從另一端出發。 */
+  .cap-map[data-awake][data-slug] [data-lit] .cap-pulse { animation-name: cap-return; }
+  .cap-map[data-awake] [data-visible] { animation: cap-show .2s ease-out; }
+  .cap-map[data-awake] [data-lit] .cap-symbol { animation: cap-lift .48s .2s ease-out; }
+  .cap-map[data-awake] [data-lit] .cap-tracer {
+    stroke-dasharray: 25 300;
+    animation: cap-trace 1.1s ease-out both;
+  }
+  .cap-map[data-awake] [data-lit] .cap-tail {
+    transform-origin: 135px 60px;
+    animation: cap-swish .94s ease-in-out;
+  }
+  .cap-map[data-awake] [data-lit] .cap-bolt { animation: cap-flash .6s ease-out; }
+}
+
+@keyframes cap-travel { from { stroke-dashoffset: 6; } to { stroke-dashoffset: -101; } }
+@keyframes cap-return { from { stroke-dashoffset: -101; } to { stroke-dashoffset: 6; } }
+@keyframes cap-show { from { transform: translateY(3px); opacity: .45; } }
+@keyframes cap-lift { 36% { transform: translateY(-4px); } }
+@keyframes cap-trace { from { stroke-dashoffset: 25; } to { stroke-dashoffset: -250; } }
+@keyframes cap-swish {
+  24% { transform: rotate(9deg) scaleX(.92); }
+  60% { transform: rotate(-8deg); }
+}
+@keyframes cap-flash { 35% { filter: drop-shadow(0 0 8px white); } }

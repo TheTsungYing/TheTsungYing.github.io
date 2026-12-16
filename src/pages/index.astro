@@ -27,8 +27,12 @@ import {
 </BaseLayout>
 
 <script>
+  import { startCapabilities } from '../sections/capabilityControls'
   import { startProjects } from '../sections/projects/controller'
 
   const projects = document.getElementById('projects')
   if (projects) startProjects(projects)
+
+  const capabilities = document.getElementById('capabilities')
+  if (capabilities) startCapabilities(capabilities)
 </script>

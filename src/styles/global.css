@@ -79,6 +79,17 @@
   --color-project-panel: #13181e;
   --color-project-line: #34373b;
   --text-project-name: clamp(1.625rem, 2.7vw, 2.25rem);
+
+  /* 我負責的工作 */
+  --color-cap-gold: #ffd18a;
+  --color-cap-anneal: #ffcd7d;
+  --color-cap-cad: #6be0d0;
+  --color-cap-cache: #ff9e82;
+  --color-cap-betta: #a2b7ff;
+  --color-cap-label: #c6d1df;
+  --color-cap-track: #556375;
+  --color-cap-grid: #738094;
+  --radius-cap-scene: .5625rem;
 }
 
 @layer base {
