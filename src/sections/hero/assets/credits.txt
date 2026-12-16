@@ -4,16 +4,19 @@
 Solar System Scope · Earth Day Map, Earth Clouds, Milky Way, Sun
 https://www.solarsystemscope.com/textures/
 CC BY 4.0 · https://creativecommons.org/licenses/by/4.0/
-地表與雲層使用 day.jpg、clouds.jpg，星空與日面使用 milky.jpg、sun.jpg。著色器會調整色彩與亮度。
+地表與雲層使用 day.webp、clouds.webp，星空與日面使用 milky.webp、sun.webp。著色器會調整色彩與亮度。
+已修改：四張皆由先前收錄的 JPEG 重新編碼為有損 WebP；clouds.webp 轉為灰階；sun.webp 由 2048×1024 縮小為 512×256。
 
-夜間燈光（night.jpg）
+夜間燈光（night.webp）
 NASA Earth Observatory · Black Marble 2016 Color, 0.1°
 https://science.nasa.gov/earth/earth-observatory/earth-at-night/maps/
+已修改：由先前收錄的 JPEG 重新編碼為有損 WebP，尺寸不變。
 
-月面與地形（moon.jpg、bump.jpg）
+月面與地形（moon.webp、bump.webp）
 NASA’s Scientific Visualization Studio · CGI Moon Kit
 NASA/GSFC/Arizona State University
 https://svs.gsfc.nasa.gov/4720/
+已修改：兩張皆由先前收錄的 JPEG 重新編碼為有損 WebP；moon.webp 由 2048×1024 縮小為 1024×512；bump.webp 為灰階，尺寸不變。
 
 台灣海岸線
 Natural Earth · 1:10m Admin 0, Taiwan

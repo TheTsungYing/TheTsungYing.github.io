@@ -116,7 +116,7 @@ vec3 sunDisk(vec3 bg,vec2 p,float radius,float warmth){
   if(d<1.06){
     float z=sqrt(max(0.,1.-d*d));
     vec2 pos=vec2(.5+atan(v.x,z)/(2.*pi)+cloudDrift,.5+asin(clamp(v.y,-1.,1.))/pi);
-    vec3 flame=textureLod(sunmap,pos,2.).rgb;
+    vec3 flame=textureLod(sunmap,pos,0.).rgb;
     float spot=dot(flame,vec3(.31,.59,.1))-.63;
     vec3 hot=mix(vec3(1.,.805,.455),vec3(1.,.545,.135),warmth);
     vec3 face=mix(hot,vec3(1.06,1.,.874),sat(.185+.77*pow(z,.76)+spot*.75));
