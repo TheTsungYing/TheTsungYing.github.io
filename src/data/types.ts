@@ -88,12 +88,41 @@ export interface Capability<Slug extends string = string> {
   readonly evidence: readonly Slug[]
 }
 
+export type WorkflowActor = 'human' | 'agent'
+
 /** 開發流程中的一個步驟。`actor` 標示該步驟由誰執行。 */
 export interface WorkflowStep {
   readonly id: string
   readonly title: string
   readonly detail: string
-  readonly actor: 'human' | 'agent'
+  readonly actor: WorkflowActor
+  /** `trunk` 是整個工作只經過一次的主幹步驟，`batch` 是每一批各自經過的步驟。 */
+  readonly scope: 'trunk' | 'batch'
+  /** 流程在此停下，作者決定後才繼續。 */
+  readonly gate?: boolean
+  /** 視情況才進行的步驟。 */
+  readonly optional?: boolean
+}
+
+/** 流程退回先前步驟的情況。`from` 與 `to` 是步驟的 id。 */
+export interface WorkflowLoop<Id extends string = string> {
+  readonly id: string
+  readonly from: readonly Id[]
+  readonly to: Id
+  readonly reason: string
+}
+
+/** 流程圖與文字版共用的標示文字。 */
+export interface WorkflowLabels {
+  readonly human: string
+  readonly agent: string
+  readonly gate: string
+  readonly optional: string
+  /** 批次步驟群組的標題。 */
+  readonly batch: string
+  readonly viewFullWorkflow: string
+  /** 重播流程動畫按鈕的無障礙名稱。 */
+  readonly replay: string
 }
 
 export interface SiteProfileLink {
@@ -121,6 +150,10 @@ export interface Site {
     readonly responsibilities: readonly string[]
     /** 開發流程的步驟，依序排列。流程圖與文字版共用這份資料。 */
     readonly workflow: readonly WorkflowStep[]
+    readonly workflowLoops: readonly WorkflowLoop[]
+    readonly workflowLabels: WorkflowLabels
+    /** 流程圖下方的補充說明。 */
+    readonly workflowNote: string
   }
   readonly profiles: readonly SiteProfileLink[]
   /** 分享預覽圖，設計完成前可省略。 */
