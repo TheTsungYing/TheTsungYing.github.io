@@ -1,0 +1,30 @@
+/*
+ * 天空原型的延續層。固定在畫面後方，不接收指標事件，對輔助技術隱藏。
+ * 只有延續層建立成功（html.sky-night）時，首頁底部、主要專案與頁尾才讓出背景；
+ * 沒有 WebGL 2 或 ?sky=off 時維持原本的純色底。
+ */
+.night-sky {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: -1;
+  display: block;
+  width: 100%;
+  height: 100lvh;
+  pointer-events: none;
+}
+
+.sky-night {
+  /* 首頁最後一段漸漸透出後方的夜空，不再以一條直線切開。 */
+  #horizon {
+    background: linear-gradient(var(--color-horizon) calc(100% - 15rem), transparent);
+  }
+  #projects {
+    background: transparent;
+  }
+  /* 頁尾下方留給地平線與曙光。 */
+  .site-ending {
+    background: transparent;
+    padding-bottom: clamp(6.5rem, 14vw, 9rem);
+  }
+}

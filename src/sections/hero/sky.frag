@@ -10,6 +10,7 @@ uniform vec4 rot;     // longitude, latitude, pole, light fraction
 uniform vec3 sunlight;
 uniform float spin, cloudDrift;
 uniform vec2 solarGlow; // scale, in field
+uniform float terminatorSoftness; // widens the lunar terminator; the hero leaves it at 0
 uniform vec4 globeAngles; // observer longitude, latitude, subsolar longitude, latitude (radians)
 uniform sampler2D albedo, terrain, clouds, nightmap, worldmap, stars, sunmap;
 const float pi=3.14159265359;
@@ -91,7 +92,7 @@ vec3 moonDisk(vec3 bg,vec2 p,float radius,float h,float pixel,vec3 haze){
   float diff=max(0.,mu);
   float ls=diff/(diff+normal.z+.025);
   float lambert=.27*diff+.73*ls*1.86;
-  float direct=smoothstep(-.017,.064,mu)*pow(max(0.,lambert),.53);
+  float direct=smoothstep(-.017-terminatorSoftness,.064+terminatorSoftness,mu)*pow(max(0.,lambert),.53);
   vec3 rock=mix(vec3(gray),stone,.28);
   vec3 r=max(vec3(.06),pow(rock,vec3(1.53))*1.39);
   vec3 earthshine=(.039+.145*(1.-rot.w))*vec3(.84,.92,1.1)*r;

@@ -1,3 +1,8 @@
+import type { Sky } from './controls'
+
+/** 天空原型：on 捲動時推向入夜並載入延續層；off 回到原本的放大淡出，方便對照。 */
+export type SkyMode = 'on' | 'off'
+
 const clamp = (value: number) => Math.min(1, Math.max(0, value))
 function ease(value: number) {
   const x = clamp(value)
@@ -24,7 +29,7 @@ function measureTagline(line: HTMLElement) {
   return stops
 }
 
-export function startScroll(root: HTMLElement) {
+export function startScroll(root: HTMLElement, skyState: Sky, mode: SkyMode) {
   const header = document.querySelector<HTMLElement>('.sky-header')!
   const toggle = header.querySelector<HTMLButtonElement>('#profile-sky')!
   const sections = Array.from(
@@ -55,6 +60,26 @@ export function startScroll(root: HTMLElement) {
   let readProgress = 0
   let idle = 0
   let typingFrame = 0
+  // 入夜進度：每一幀只逼近目標一段，太陽沿軌跡滑落而不是跳到位。
+  let duskTarget = 0,
+    duskShown = 0,
+    duskFrame = 0,
+    duskTime = 0
+  const canvas = root.querySelector<HTMLCanvasElement>('#skySurface')!
+
+  function glide(now: number) {
+    const k = skyState.still() ? 1 : 1 - Math.exp(-(now - (duskTime || now - 16)) / 200)
+    duskTime = now
+    duskShown += (duskTarget - duskShown) * k
+    if (Math.abs(duskTarget - duskShown) < 5e-4) duskShown = duskTarget
+    skyState.dusk(duskShown)
+    duskFrame = duskShown === duskTarget ? 0 : requestAnimationFrame(glide)
+    if (!duskFrame) duskTime = 0
+  }
+  function setDusk(progress: number) {
+    duskTarget = progress
+    if (!duskFrame && duskShown !== duskTarget) duskFrame = requestAnimationFrame(glide)
+  }
 
   function updateNavigation(y: number, active: HTMLAnchorElement | undefined, atCard: boolean) {
     const delta = y - lastY
@@ -136,7 +161,11 @@ export function startScroll(root: HTMLElement) {
     updateNavigation(y, active, atCard)
 
     // 只推進背景層。觀測模式保留原投影，讓日月、標記和操作位置一致。
-    const zoom = instruments.hidden && !reduced.matches ? ease(y / (end * 0.9)) : 0
+    const progress = instruments.hidden && !reduced.matches ? ease(y / (end * 0.9)) : 0
+    // 天空原型：有 WebGL 時把時間推向入夜，取代放大淡出。沒有 WebGL 的備援維持原本的效果。
+    const pushing = mode !== 'off' && skyState.ready()
+    setDusk(pushing ? progress : 0)
+    const zoom = pushing ? 0 : progress
     if (zoom !== previousZoom) {
       previousZoom = zoom
       sky.style.transform = zoom ? `scale(${1 + zoom * 1.28})` : ''
@@ -171,5 +200,21 @@ export function startScroll(root: HTMLElement) {
     attributes: true,
     attributeFilter: ['hidden'],
   })
+  // 天空建立完成（或改用備援）時重新判斷。
+  new MutationObserver(queue).observe(canvas, { attributes: true, attributeFilter: ['hidden'] })
   update()
+
+  // 延續層只在訪客開始往下捲、且下一個區塊接近或已越過畫面時才載入；停在首頁不載入。
+  // 以位置判斷而不用 IntersectionObserver：從導覽直接跳到頁尾時，下一個區塊不會出現在畫面中。
+  const next = document.querySelector('#horizon ~ section')
+  if (mode !== 'off' && next) {
+    const arm = () => {
+      // 首頁天空沒有建立成功（沒有 WebGL 2）時不載入，延續層同樣無法建立。
+      if (!skyState.ready() || window.scrollY <= 0 || next.getBoundingClientRect().top > window.innerHeight * 1.35) return
+      window.removeEventListener('scroll', arm)
+      void import('./night').then(({ startNight }) => startNight(skyState, root))
+    }
+    window.addEventListener('scroll', arm, { passive: true })
+    arm()
+  }
 }

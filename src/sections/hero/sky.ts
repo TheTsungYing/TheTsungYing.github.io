@@ -43,6 +43,58 @@ function measure(body: Target, date: Date, site: Observer) {
   }
 }
 
+// 天空原型：月面亮側的方向。把太陽的方向投影到月球所在位置的天球切平面，以該處的
+// 天頂方向為上、觀測者的右手（朝南時的西方）為右，回傳由右起算、逆時針的角度。
+// 全程在三維計算，不經畫面投影，太陽在地平線下繞過天底時角度也連續。月球位置接近
+// 天頂或天底時「上」沒有定義；呼叫端應避開這兩處，這裡只做退而求其次的處理。
+export function terminator(sun: { az: number, alt: number }, moon: { az: number, alt: number }) {
+  const s = direction(sun.az, sun.alt), m = direction(moon.az, moon.alt)
+  const dot = (a: Direction, b: Direction) => a.west * b.west + a.up * b.up + a.south * b.south
+  const reject = (a: Direction, n: Direction) => {
+    const k = dot(a, n)
+    return { west: a.west - k * n.west, up: a.up - k * n.up, south: a.south - k * n.south }
+  }
+  let up = reject({ west: 0, up: 1, south: 0 }, m)
+  const length = Math.hypot(up.west, up.up, up.south)
+  if (length < .05) {
+    const away = direction(moon.az + 180, 0)
+    up = reject(away, m)
+  }
+  const norm = Math.hypot(up.west, up.up, up.south)
+  up = { west: up.west / norm, up: up.up / norm, south: up.south / norm }
+  // right = up × m；以 (west, up, south) 為右手座標，朝南時得到西方。
+  const right = {
+    west: up.up * m.south - up.south * m.up,
+    up: up.south * m.west - up.west * m.south,
+    south: up.west * m.up - up.up * m.west,
+  }
+  const t = reject(s, m)
+  return Math.atan2(dot(t, up), dot(t, right))
+}
+
+// 天空原型：一頁讀完是一個夜晚。入夜取太陽中心低於地平線 12°，黎明取升到 -3.5°，
+// 約日出前一刻鐘，東方地平線已有第一道曙光。白天到達的訪客先經過日落；入夜後到達的直接從當下開始。
+export function nightSpan(date: Date, site: Observer) {
+  const start = +date
+  const dusk = SearchAltitude(Body.Sun, site, -1, date, 1.2, -12)
+  const nextDawn = SearchAltitude(Body.Sun, site, 1, date, 1.2, -3.5)
+  if (!dusk || !nextDawn) return undefined
+  const dark = +nextDawn.date < +dusk.date
+  const nightfall = dark ? start : +dusk.date
+  const dawnEvent = dark ? nextDawn : SearchAltitude(Body.Sun, site, 1, dusk.date, 1.2, -3.5)
+  if (!dawnEvent) return undefined
+  const dawn = +dawnEvent.date
+  // 首頁那一屏的前 45% 走到太陽剩 3° 高，其餘留給日落與暮光。
+  const low = dark ? undefined : SearchAltitude(Body.Sun, site, -1, date, 1.2, 3)
+  const sunset = low && +low.date > start && +low.date < nightfall ? +low.date : undefined
+  function evening(progress: number) {
+    const p = Math.min(1, Math.max(0, progress))
+    if (sunset === undefined) return start + (nightfall - start) * p
+    return p < .45 ? start + (sunset - start) * p / .45 : sunset + (nightfall - sunset) * (p - .45) / .55
+  }
+  return { start, nightfall, dawn, evening, night: (progress: number) => nightfall + (dawn - nightfall) * progress }
+}
+
 // 時間尺只隨日期與觀測點改變。先找上緣接觸地平線的時刻，再往可見的一側
 // 找下緣接觸的時刻。前後多查半小時，涵蓋跨午夜的升落。
 export function timeScale(start: number, end: number, site: Observer) {

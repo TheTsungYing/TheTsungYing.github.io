@@ -1,5 +1,5 @@
 import { Body, Observer, SearchRiseSet } from 'astronomy-engine'
-import { minute, passes, rad, scene, taichung, timeScale, viewport } from './sky'
+import { minute, nightSpan, passes, rad, scene, taichung, timeScale, viewport } from './sky'
 import { createSurface, globe, outline } from './render'
 
 const pad = (n: number) => String(n).padStart(2, '0')
@@ -37,6 +37,23 @@ export function start(root: HTMLElement) {
   let drawnDay = ''
   const trails = new Map<string, ReturnType<typeof passes>>()
   const drawn = new Map<string, number>()
+  // 天空原型：捲過首頁時把畫面上的時間推向入夜。觀測模式一律顯示所選的時間。
+  let dusk = 0
+  let span: ReturnType<typeof nightSpan>
+  let spanKey = ''
+  function night() {
+    const key = site.latitude + ',' + site.longitude + ',' + Math.floor(+instant / minute)
+    if (key !== spanKey) {
+      spanKey = key
+      span = nightSpan(instant, site)
+    }
+    return span
+  }
+  function shown() {
+    if (!dusk || open) return instant
+    const s = night()
+    return s ? new Date(s.evening(dusk)) : instant
+  }
 
   function local(d: Date) {
     const offset = site === taichung ? 480 : -d.getTimezoneOffset()
@@ -110,10 +127,11 @@ export function start(root: HTMLElement) {
 
   function paint(updateControls = true) {
     if (!surface || !view.width) return
-    const data = scene(instant, site, view)
+    const moment = shown()
+    const data = scene(moment, site, view)
     // 最近的圓盤邊緣與地平線相隔幾度，負值代表正在穿越。
     gap = Math.min(...[data.sun, data.moon].map(o => Math.abs(o.level) - o.angularRadius))
-    surface.update(view, earth, data, instant)
+    surface.update(view, earth, data, moment)
     surface.draw(view, seconds)
     if (!open || !updateControls) return
     const stamp = local(instant), day = stamp.slice(0, 10), hhmm = stamp.slice(11)
@@ -364,4 +382,20 @@ export function start(root: HTMLElement) {
   canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); fallback() })
   canvas.addEventListener('webglcontextrestored', init)
   void init()
+
+  return {
+    ready: () => Boolean(surface),
+    observing: () => open,
+    still: () => !moving || motion.matches,
+    instant: () => instant,
+    site: () => site,
+    night,
+    dusk(progress: number) {
+      if (progress === dusk) return
+      dusk = progress
+      if (!open) paint(false)
+    },
+  }
 }
+
+export type Sky = ReturnType<typeof start>

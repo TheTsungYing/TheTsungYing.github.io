@@ -45,36 +45,62 @@ export function globe(view: View, site: Observer) {
   return { lon: theta, lat: phi, path, x, y: base + radius * (1 - limb) + depth }
 }
 
-export async function createSurface(canvas: HTMLCanvasElement) {
+type Maps = Record<string, string>
+
+const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve))
+
+// 編譯全螢幕三角形與指定的片段著色器，載入貼圖並產生 mipmap。
+// limits 依貼圖名稱限制上傳寬度：延續層只看得到地球邊緣，地表、夜燈與雲 1024 寬已足夠，上傳時間約為原尺寸的四分之一。
+// gentle 用於捲動途中才建立的延續層：等待著色器在背景編譯完成，貼圖每一幀只上傳一張，避免捲動卡頓。
+async function build(canvas: HTMLCanvasElement, source: string, maps: Maps, limits: Record<string, number> = {}, gentle = false) {
   const context = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, powerPreference: 'low-power' })
   if (!context) throw new Error('WebGL 2')
   const gl = context
   const program = gl.createProgram()!
-  for (const [type, source] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]] as const) {
+  for (const [type, code] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, source]] as const) {
     const shader = gl.createShader(type)!
-    gl.shaderSource(shader, source)
+    gl.shaderSource(shader, code)
     gl.compileShader(shader)
     if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(shader) ?? '')
     gl.attachShader(program, shader)
     gl.deleteShader(shader)
   }
   gl.linkProgram(program)
+  const parallel = gentle && gl.getExtension('KHR_parallel_shader_compile')
+  if (parallel) while (!gl.getProgramParameter(program, parallel.COMPLETION_STATUS_KHR)) await nextFrame()
   if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program) ?? '')
   gl.useProgram(program)
   const uniform = (name: string) => gl.getUniformLocation(program, name)
-  const maps = { albedo, terrain, worldmap, nightmap, clouds, stars, sunmap }
-  await Promise.all(Object.entries(maps).map(async ([name, url], i) => {
+  const images = Object.entries(maps).map(async ([name, url]) => {
     const img = new Image()
     img.src = url
     await img.decode()
+    const maxWidth = limits[name] ?? Infinity
+    const image = img.naturalWidth > maxWidth
+      ? await createImageBitmap(img, { resizeWidth: maxWidth, resizeHeight: Math.round(img.naturalHeight * maxWidth / img.naturalWidth), resizeQuality: 'high' })
+      : img
+    return { name, image }
+  })
+  function upload({ name, image }: Awaited<typeof images[number]>, i: number) {
     gl.activeTexture(gl.TEXTURE0 + i)
     gl.bindTexture(gl.TEXTURE_2D, gl.createTexture())
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR)
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img)
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image)
     gl.generateMipmap(gl.TEXTURE_2D)
     gl.uniform1i(uniform(name), i)
-  }))
+  }
+  if (gentle) {
+    for (const [i, image] of images.entries()) {
+      upload(await image, i)
+      await nextFrame()
+    }
+  } else await Promise.all(images.map(async (image, i) => upload(await image, i)))
   if (gl.isContextLost() || gl.getError() !== gl.NO_ERROR) throw new Error('WebGL texture')
+  return { gl, uniform }
+}
+
+export async function createSurface(canvas: HTMLCanvasElement) {
+  const { gl, uniform } = await build(canvas, fragment, { albedo, terrain, worldmap, nightmap, clouds, stars, sunmap })
   const ground = uniform('ground')
   const bleed = 230
   function draw(view: View, seconds: number) {
@@ -106,3 +132,81 @@ export async function createSurface(canvas: HTMLCanvasElement) {
   }
   return { update, draw }
 }
+
+/** 天空原型的延續層所需的畫面參數，座標以 CSS 像素、y 向下計。 */
+export type NightFrame = {
+  width: number
+  height: number
+  ground: [radius: number, centerY: number]
+  sol: [x: number, y: number, altitude: number]
+  inField: boolean
+  scale: number
+  luna: [x: number, y: number, altitude: number, radius: number]
+  rot: [longitude: number, latitude: number, roll: number, phase: number]
+  light: number
+  globe: [number, number, number, number]
+  spin: number
+  drift: number
+  band: [strength: number, angle: number]
+  /** 畫面上各區塊的文字範圍，最多 8 個：left, right, top, bottom。 */
+  veils: [left: number, right: number, top: number, bottom: number][]
+  lunar: [fade: number, brightness: number, cap: number, dawn: number]
+}
+
+// 延續層沿用首頁著色器的月球、地球與銀河函式，只替換 main。main 由呼叫端傳入，留在延後載入的模組裡。
+export async function createNightSurface(canvas: HTMLCanvasElement, night: string) {
+  const library = fragment.slice(0, fragment.indexOf('void main()'))
+  const { gl, uniform } = await build(canvas, library + night, { albedo, terrain, worldmap, nightmap, clouds, stars }, { worldmap: 1024, nightmap: 1024, clouds: 1024 }, true)
+  const names = ['size', 'ground', 'sol', 'solarGlow', 'luna', 'rot', 'sunlight', 'globeAngles', 'spin', 'cloudDrift', 'band', 'veils', 'veilCount', 'lunar', 'terminatorSoftness'] as const
+  const at = Object.fromEntries(names.map(name => [name, uniform(name)])) as Record<typeof names[number], WebGLUniformLocation | null>
+  return {
+    canvas,
+    draw(f: NightFrame) {
+      // 月面在高解析螢幕上需要接近原生的密度，否則明暗交界會出現階梯；整片只在捲動時重畫。
+      const density = Math.min(devicePixelRatio || 1, 1.5, 2400 / f.width)
+      const w = Math.round(f.width * density), h = Math.round(f.height * density)
+      if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w
+        canvas.height = h
+        gl.viewport(0, 0, w, h)
+      }
+      const depth = f.rot[3] * 2 - 1
+      const planar = Math.sqrt(Math.max(0, 1 - depth * depth))
+      gl.uniform2f(at.size, f.width, f.height)
+      gl.uniform4f(at.ground, f.ground[0], f.ground[1], 0, 0)
+      gl.uniform4f(at.sol, f.sol[0], f.sol[1], f.sol[2], 0)
+      gl.uniform2f(at.solarGlow, f.scale, Number(f.inField))
+      gl.uniform4f(at.luna, ...f.luna)
+      gl.uniform4f(at.rot, ...f.rot)
+      gl.uniform3f(at.sunlight, planar * Math.cos(f.light), planar * Math.sin(f.light), depth)
+      gl.uniform4f(at.globeAngles, ...f.globe)
+      gl.uniform1f(at.spin, f.spin)
+      gl.uniform1f(at.cloudDrift, f.drift)
+      gl.uniform2f(at.band, ...f.band)
+      const veils = new Float32Array(32)
+      f.veils.slice(0, 8).forEach((veil, i) => veils.set(veil, i * 4))
+      gl.uniform4fv(at.veils, veils)
+      gl.uniform1i(at.veilCount, Math.min(8, f.veils.length))
+      gl.uniform1f(at.terminatorSoftness, .08)
+      gl.uniform4f(at.lunar, ...f.lunar)
+      gl.drawArrays(gl.TRIANGLES, 0, 3)
+    },
+    /** 讀回指定區域（CSS 像素）最亮的相對亮度，用來量測文字對比。必須在 draw 之後同一個工作內呼叫。 */
+    brightest(x0: number, y0: number, x1: number, y1: number) {
+      const k = canvas.width / canvas.clientWidth
+      const x = Math.max(0, Math.floor(x0 * k)), y = Math.max(0, Math.floor(canvas.height - y1 * k))
+      const w = Math.min(canvas.width - x, Math.ceil((x1 - x0) * k)), h = Math.min(canvas.height - y, Math.ceil((y1 - y0) * k))
+      if (w <= 0 || h <= 0) return 0
+      const pixels = new Uint8Array(w * h * 4)
+      gl.readPixels(x, y, w, h, gl.RGBA, gl.UNSIGNED_BYTE, pixels)
+      const lin = (v: number) => { const c = v / 255; return c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4 }
+      let max = 0
+      for (let i = 0; i < pixels.length; i += 4) {
+        max = Math.max(max, .2126 * lin(pixels[i]) + .7152 * lin(pixels[i + 1]) + .0722 * lin(pixels[i + 2]))
+      }
+      return max
+    },
+  }
+}
+
+export type NightSurface = Awaited<ReturnType<typeof createNightSurface>>

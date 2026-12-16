@@ -3,6 +3,7 @@ import { site } from '../../data'
 import { Ghost, Intro, ProfileActions, Tagline } from '../Hero'
 import credits from './assets/credits.txt?url&no-inline'
 import './scroll.css'
+import './night.css'
 ---
 
 <section id="horizon" aria-labelledby="hero-title" class="relative isolate overflow-clip bg-horizon text-center text-horizon-fg">
@@ -140,11 +141,11 @@ import './scroll.css'
 <script>
   import { start } from './controls'
   import { startScroll } from './scroll'
+  import type { SkyMode } from './scroll'
+  // 天空原型：?sky=off 回到原本的行為，方便對照。
+  const mode: SkyMode = new URLSearchParams(location.search).get('sky') === 'off' ? 'off' : 'on'
   const hero = document.getElementById('horizon')
-  if (hero) {
-    start(hero)
-    startScroll(hero)
-  }
+  if (hero) startScroll(hero, start(hero), mode)
 </script>
 
 <style>
