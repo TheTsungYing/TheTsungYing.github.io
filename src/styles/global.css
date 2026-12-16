@@ -21,6 +21,10 @@
   --color-focus: #f2cc60;
   --color-tag: #1f2630;
   --color-tag-fg: #d0d7de;
+  /* 全站唯一的強調色；agent 只標示流程圖中由 AI agent 執行的步驟 */
+  --color-accent: #ffd4a2;
+  --color-accent-hover: #ffe3be;
+  --color-agent: #80e1dc;
 
   /* 字型：系統字型堆疊，不載入 webfont */
   --font-*: initial;
@@ -79,6 +83,12 @@
   --color-project-panel: #13181e;
   --color-project-line: #34373b;
   --text-project-name: clamp(1.625rem, 2.7vw, 2.25rem);
+
+  /* 開發方式 */
+  --container-approach: 71rem;
+  --spacing-approach-gutter: clamp(1.125rem, 5.5vw, 4.625rem);
+  --text-approach-title: clamp(1.5625rem, 3.1vw, 2.5rem);
+  --color-workflow-track: #738094;
 
   /* 我負責的工作 */
   --color-cap-gold: #ffd18a;

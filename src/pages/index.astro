@@ -35,4 +35,83 @@ import {
 
   const capabilities = document.getElementById('capabilities')
   if (capabilities) startCapabilities(capabilities)
+
+  const flow = document.querySelector('.flow-map')
+  const replay = document.querySelector<HTMLButtonElement>('#workflow-replay')
+  const motion = matchMedia('(prefers-reduced-motion: no-preference)')
+  if (flow && replay) {
+    let observer: IntersectionObserver | undefined
+    let run = 0
+    const stop = () => {
+      flow.classList.remove('tracing')
+      flow.querySelector('.returning, .reacting')?.classList.remove('returning', 'reacting')
+    }
+    // 自動播放只發生一次；播放前滑過或聚焦站點只預覽該站，不取消之後的自動播放。
+    const play = () => {
+      observer?.disconnect()
+      stop()
+      if (!motion.matches) return
+      const current = ++run
+      // 播放中再次按下也能從頭開始，先前的動畫結束時不影響新的一輪。
+      void flow.clientHeight
+      flow.classList.add('tracing')
+      const animations = flow.getAnimations({ subtree: true })
+      void Promise.allSettled(animations.map((animation) => animation.finished)).then(() => {
+        if (run === current) flow.classList.remove('tracing')
+      })
+    }
+    replay.hidden = !motion.matches
+    for (const input of flow.querySelectorAll('input')) {
+      const route = input.closest('.flow-return')
+      const step = input.closest('.flow-hit')
+      const preview = () => {
+        stop()
+        if (!motion.matches) return
+        void flow.clientHeight
+        route?.classList.add('returning')
+        step?.classList.add('reacting')
+      }
+      input.addEventListener('pointerenter', (event) => {
+        // 自動播放期間滑過站點只切換說明，避免游標路過就中斷主線。
+        if (event.pointerType === 'mouse' && (route || !flow.classList.contains('tracing'))) preview()
+      })
+      if (route) {
+        input.addEventListener('keydown', (event) => {
+          if (event.key !== ' ' && event.key !== 'Enter') return
+          event.preventDefault()
+          if (!event.repeat) input.click()
+        })
+      }
+      input.addEventListener('focus', () => {
+        if (input.matches(':focus-visible')) preview()
+      })
+      // 已選取的單選鈕再次點擊時不會發生 change，仍要能重播同一路線。
+      input.addEventListener('click', (event) => {
+        preview()
+        if (!route || !(event instanceof PointerEvent) || event.pointerType !== 'touch') return
+        route.querySelectorAll('.flow-route').forEach((path) => {
+          if (path.clientHeight) path.scrollIntoView({
+            block: 'nearest',
+            behavior: motion.matches ? 'smooth' : 'instant',
+          })
+        })
+      })
+    }
+    replay.addEventListener('click', () => {
+      const initial = flow.querySelector<HTMLInputElement>('input[checked]')
+      if (initial) initial.checked = true
+      play()
+    })
+    motion.addEventListener('change', () => {
+      replay.hidden = !motion.matches
+      stop()
+    })
+    if (motion.matches && 'IntersectionObserver' in window) {
+      const threshold = Math.min(0.45, (window.innerHeight * 0.65) / flow.clientHeight)
+      observer = new IntersectionObserver((entries) => {
+        if (entries.some((entry) => entry.intersectionRatio >= threshold)) play()
+      }, { threshold })
+      observer.observe(flow)
+    }
+  }
 </script>
