@@ -90,6 +90,13 @@
   --color-cap-track: #556375;
   --color-cap-grid: #738094;
   --radius-cap-scene: .5625rem;
+
+  /* 頁尾 */
+  --text-ending-name: clamp(2.875rem, 5vw, 4rem);
+  --color-ending-sky: #172238;
+  --color-ending-light: #ffdb99;
+  --color-ending-ink: #080f19;
+  --spacing-ending-land: clamp(10.5rem, 19vw, 19rem);
 }
 
 @layer base {
