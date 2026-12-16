@@ -75,6 +75,8 @@ export interface Project {
   readonly links: readonly ExternalLink[]
   readonly license?: string
   readonly image?: ProjectImage
+  /** 專案列上的展示縮圖，取自該專案展示的實際畫面，640×400（16:10）。 */
+  readonly thumbnail?: ProjectImage
 }
 
 /**

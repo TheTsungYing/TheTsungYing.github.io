@@ -11,13 +11,22 @@ import { TagList } from './TagList'
 interface ProjectCardProps {
   readonly project: Project
   readonly children?: ReactNode
+  /** 收合時列上顯示的展示縮圖。 */
+  readonly thumbnail?: ReactNode
+  /** 載入時是否展開。 */
+  readonly defaultOpen?: boolean
 }
 
 const subsectionClass = 'mt-6 [&>:last-child]:mb-0'
 const subheadingClass = `mb-3 ${heading4}`
 
 /** 主要專案的完整卡片。卡片標題為 h3，小節標題為 h4。 */
-export function ProjectCard({ project, children }: ProjectCardProps) {
+export function ProjectCard({
+  project,
+  children,
+  thumbnail,
+  defaultOpen = false,
+}: ProjectCardProps) {
   const anchorId = projectAnchorId(project.slug)
   const headingId = `${anchorId}-title`
   const pillarTitles = project.pillars.flatMap((id) => {
@@ -30,7 +39,7 @@ export function ProjectCard({ project, children }: ProjectCardProps) {
 
   return (
     <article id={anchorId} aria-labelledby={headingId} data-project={project.slug}>
-      <details className="project-disclosure" name="featured-projects">
+      <details className="project-disclosure" name="featured-projects" open={defaultOpen}>
         <summary className="scan-title">
           <h3 className="scan-open">
             <ProjectMark slug={project.slug} />
@@ -38,6 +47,7 @@ export function ProjectCard({ project, children }: ProjectCardProps) {
               {project.name}
             </span>
             <span className="scan-use">{project.tagline}</span>
+            {thumbnail}
             <span className="plus-mark" aria-hidden="true" />
           </h3>
         </summary>

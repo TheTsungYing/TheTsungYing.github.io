@@ -51,13 +51,34 @@ export function startProjects(root: HTMLElement) {
       instance.open()
     }
 
+    // 預設展開的專案不在載入時下載展示程式，捲動到附近才載入。
+    let nearby: IntersectionObserver | undefined
+    if (group.open && box && loader) {
+      nearby = new IntersectionObserver(
+        (entries) => {
+          if (!entries.some((entry) => entry.isIntersecting)) return
+          nearby?.disconnect()
+          nearby = undefined
+          if (group.open) void show()
+        },
+        { rootMargin: '240px 0px' },
+      )
+      nearby.observe(body)
+    }
+
     close.hidden = false
     close.onclick = () => {
       group.open = false
       title.focus({ preventScroll: true })
       card.scrollIntoView({ block: 'start' })
     }
+    // 以 open 屬性預設展開時，瀏覽器也會送出 toggle；狀態沒有改變就不處理，避免載入時捲動或改寫網址。
+    let wasOpen = group.open
     group.ontoggle = () => {
+      if (group.open === wasOpen) return
+      wasOpen = group.open
+      nearby?.disconnect()
+      nearby = undefined
       if (!group.open) {
         instance?.close()
         if (location.hash === hashFor(card)) history.replaceState(null, '', hashFor(root))

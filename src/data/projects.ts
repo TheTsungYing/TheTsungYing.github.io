@@ -56,6 +56,12 @@ const projectData = [
       },
     ],
     license: 'MIT',
+    thumbnail: {
+      src: '/images/projects/thumb-annealbridge.webp',
+      alt: '四座城市的最佳路線示意，A、B、C、D 依序連線',
+      width: 640,
+      height: 400,
+    },
   },
   {
     slug: 'ai-cad-workshop',
@@ -116,6 +122,12 @@ const projectData = [
       },
     ],
     license: 'MIT',
+    thumbnail: {
+      src: '/images/projects/thumb-ai-cad-workshop.webp',
+      alt: '桌邊集線座的立體模型與外尺寸標示',
+      width: 640,
+      height: 400,
+    },
   },
   {
     slug: 'claude-cache-bar',
@@ -157,6 +169,12 @@ const projectData = [
       { kind: 'repo', label: 'GitHub', href: 'https://github.com/TheTsungYing/claude-cache-bar' },
     ],
     license: 'MIT',
+    thumbnail: {
+      src: '/images/projects/thumb-claude-cache-bar.webp',
+      alt: '快取剩餘時間的倒數錶盤',
+      width: 640,
+      height: 400,
+    },
   },
   {
     slug: 'bettabyte',
@@ -196,6 +214,12 @@ const projectData = [
       },
     ],
     license: 'MIT',
+    thumbnail: {
+      src: '/images/projects/thumb-bettabyte.webp',
+      alt: '藍色鬥魚游過沉木與水草',
+      width: 640,
+      height: 400,
+    },
   },
   {
     slug: 'fastapi-notebook',
