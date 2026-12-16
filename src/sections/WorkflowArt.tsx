@@ -6,21 +6,6 @@ import type { WorkflowStep } from '../data'
  * 執行者以外框形狀區分：我是圓形，AI agent 是圓角方形；停點另加暫停記號。
  */
 
-// 退回線的箭頭只定義一次，供各條退回路線引用。
-export function WorkflowPaint() {
-  return (
-    <svg aria-hidden="true" width="0" height="0" className="absolute">
-      <defs>
-        <marker id="wf-back" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14"
-          refX="10" refY="7" orient="auto">
-          <path d="M4 2.5 10 7l-6 4.5" fill="none" stroke="var(--color-fg)"
-            strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-        </marker>
-      </defs>
-    </svg>
-  )
-}
-
 /** 圖例、說明與文字版共用的執行者記號。`gate` 為真時改畫停點記號。 */
 export function WorkflowMark({ actor, gate }: Pick<WorkflowStep, 'actor' | 'gate'>) {
   return (

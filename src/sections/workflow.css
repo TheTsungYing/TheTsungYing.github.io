@@ -4,7 +4,14 @@
   padding-top: 1.25rem;
 }
 
-/* 本區塊所有圖形共用的細線：線寬不隨圖示大小縮放，節點內部以底色填平，遮住穿過的路線。 */
+/*
+ * 本區塊所有圖形共用的細線：線寬不隨圖示大小縮放，節點內部以底色填平，遮住穿過的路線。
+ * 流程圖內可見的線條（路線、節點、括號、外框、底線）一律使用 --wf-stroke；鍵盤焦點外框除外。
+ * CSS 的 border 寬度會對齊裝置像素（1 倍螢幕上 1.5px 畫成 1px），所以 HTML 元素上的線改用
+ * inset box-shadow 或不重複的漸層背景，與 SVG 線條一樣畫出 1.5px。
+ */
+.workflow { --wf-stroke: 1.5px; }
+
 .wf-line {
   fill: none;
   stroke: currentColor;
@@ -14,7 +21,7 @@
 }
 
 .wf-line :is(path, circle, rect) {
-  stroke-width: 1.5px;
+  stroke-width: var(--wf-stroke);
   vector-effect: non-scaling-stroke;
 }
 
@@ -47,13 +54,13 @@
   width: 2.75rem;
   height: 2.75rem;
   padding: .6rem;
-  border: 1px solid var(--color-line);
   border-radius: 50%;
+  box-shadow: inset 0 0 0 var(--wf-stroke) var(--wf-edge, var(--color-line));
   cursor: pointer;
   color: var(--color-accent);
 }
 
-#workflow-replay:hover { border-color: currentColor; color: var(--color-accent-hover); }
+#workflow-replay:hover { --wf-edge: currentColor; color: var(--color-accent-hover); }
 
 .flow-map {
   --height: clamp(21.75rem, 101vw, 26rem);
@@ -80,8 +87,14 @@
   width: 100%;
   height: 100%;
   pointer-events: none;
-  color: var(--color-workflow-track);
+  color: var(--color-track);
   scroll-margin-top: 5rem;
+}
+
+/* 路線的 viewBox 不維持比例，線寬改以螢幕像素計算，才不會隨寬高比變粗變細。 */
+.flow-route path {
+  stroke-width: var(--wf-stroke);
+  vector-effect: non-scaling-stroke;
 }
 
 .flow-wide, .flow-ghost { display: none; }
@@ -104,12 +117,14 @@
   content: '';
   height: .35rem;
   flex: 1;
-  border-top: 1px solid var(--color-workflow-track);
-  opacity: .7;
+  border-top-left-radius: 1rem;
+  box-shadow: inset var(--wf-stroke) var(--wf-stroke) var(--color-track);
 }
 
-.flow-batch::before { border-left: 1px solid var(--color-workflow-track); border-top-left-radius: 1rem; }
-.flow-batch::after { border-right: 1px solid var(--color-workflow-track); border-top-right-radius: 1rem; }
+.flow-batch::after {
+  border-radius: 0 1rem 0 0;
+  box-shadow: inset calc(-1 * var(--wf-stroke)) var(--wf-stroke) var(--color-track);
+}
 
 .flow-hit, .flow-destination {
   top: var(--v);
@@ -177,8 +192,9 @@
 }
 
 .flow-name {
-  border-bottom: 1px dotted var(--color-workflow-track);
-  padding-bottom: .12em;
+  padding-bottom: calc(.12em + var(--wf-stroke));
+  background: repeating-linear-gradient(90deg, var(--color-track) 0 var(--wf-stroke), transparent 0 calc(2 * var(--wf-stroke)))
+    left bottom / 100% var(--wf-stroke) no-repeat;
 }
 
 .flow-hint {
@@ -236,9 +252,13 @@
 .flow-detail > span { color: var(--color-muted); }
 .flow-return { color: var(--color-fg); }
 .flow-return .flow-route { color: inherit; visibility: hidden; }
-.flow-light, .flow-signal, .flow-trail { opacity: 0; }
-.flow-light { stroke-dasharray: .125 1.1; }
-.flow-signal { stroke-dasharray: .01 1; }
+.flow-light, .flow-trail { opacity: 0; }
+/*
+ * 亮線以描線呈現：dasharray 的間隔大於線長，起點前不會露出下一段。
+ * non-scaling-stroke 下 pathLength 依未縮放的長度換算，移動的短線會偏離位置；
+ * 描線的誤差只落在節點圖示底下，所以不用移動的短線。
+ */
+.flow-light { stroke-dasharray: 1 2; }
 .flow-trail { stroke-dasharray: 1; }
 
 .flow-destination {
@@ -246,10 +266,10 @@
   width: calc(var(--icon) + .9rem);
   aspect-ratio: 1;
   transform: translate(-50%, -50%);
-  border: 1.5px dashed currentColor;
-  border-radius: 50%;
   pointer-events: none;
 }
+
+.flow-destination svg { display: block; width: 100%; height: 100%; }
 
 .flow-return-hit {
   grid-area: 3 / 1 / 4 / -1;
@@ -260,8 +280,8 @@
   gap: .35rem .8rem;
   margin-top: .65rem;
   padding: .8rem .9rem;
-  border: 1px solid var(--color-line);
   border-radius: 1rem;
+  box-shadow: inset 0 0 0 var(--wf-stroke) var(--wf-edge, var(--color-line));
   cursor: pointer;
   font-size: .875rem;
 }
@@ -276,10 +296,11 @@
 .flow-return-name span + span::before {
   content: '';
   display: inline-block;
-  margin-right: .35rem;
+  width: .5em;
+  margin-right: calc(.35rem - .5em + var(--wf-stroke));
   height: .8em;
   transform: skew(-20deg);
-  border-left: 1px solid currentColor;
+  box-shadow: inset var(--wf-stroke) 0 currentColor;
 }
 
 .flow-preview { grid-area: 1 / 2; width: 100%; }
@@ -292,8 +313,8 @@
 .flow-map:not(:has(:focus-visible, .flow-target:hover)) .flow-option:has(:checked) {
   .flow-detail, .flow-route, .flow-destination { visibility: visible; }
   .flow-title { color: inherit; }
-  .flow-name { border-bottom: 2px solid currentColor; }
-  .flow-return-hit { border-color: currentColor; }
+  .flow-name { background-image: linear-gradient(currentColor, currentColor); }
+  .flow-return-hit { --wf-edge: currentColor; }
   .flow-reason { color: var(--color-fg); }
   .flow-icon .wf-node { fill: color-mix(in srgb, currentColor 14%, var(--color-canvas)); }
   &.returning {
@@ -444,12 +465,17 @@
   #workflow-replay:active svg { transform: scale(.85); }
   .flow-hit:is(:hover, :focus-within) .flow-art { transform: scale(1.07); }
 
-  /* 沿線的光抵達後，該站的節點才亮起。 */
+  /*
+   * 沿線的光抵達後，該站的節點才亮起。--pace 是動作長度的倍率：
+   * 進場自動播放加快到 4 秒內完成，單站互動維持原本的速度。
+   */
+  .flow-map { --pace: 1; }
+  .flow-map.tracing { --pace: .6; }
   .tracing .flow-light {
-    animation: flow-forward .62s linear calc(var(--arrival) - .53s);
+    animation: flow-forward calc(.62s * var(--pace)) linear calc(var(--arrival) - .434s * var(--pace));
   }
-  .tracing .flow-icon { animation: flow-land .8s ease-out var(--arrival) backwards; }
-  .tracing [data-gate] .flow-icon { animation-duration: 1.38s; }
+  .tracing .flow-icon { animation: flow-land calc(.8s * var(--pace)) ease-out var(--arrival) backwards; }
+  .tracing [data-gate] .flow-icon { animation-duration: calc(1.38s * var(--pace)); }
 
   /* 自動播放與單站互動共用圖示內的動作，文字版的插圖維持靜止。 */
   .tracing .flow-hit { --cue: var(--arrival); }
@@ -459,39 +485,45 @@
       transform-box: fill-box;
       transform-origin: center;
     }
-    .flow-rays { animation: flow-rays .84s ease-out var(--cue) backwards; }
+    .flow-rays { animation: flow-rays calc(.84s * var(--pace)) ease-out var(--cue) backwards; }
     &:has([value="direction"]) .flow-art {
       transform-origin: 50% 90%;
-      animation: flow-thought .76s ease-in-out var(--cue);
+      animation: flow-thought calc(.76s * var(--pace)) ease-in-out var(--cue);
     }
-    .flow-dot { animation: flow-speak .44s ease-in-out calc(var(--cue) + var(--offset)) backwards; }
+    .flow-dot {
+      animation: flow-speak calc(.44s * var(--pace)) ease-in-out
+        calc(var(--cue) + var(--offset) * var(--pace)) backwards;
+    }
     .flow-write {
       stroke-dasharray: 1;
-      animation: flow-write .37s ease-in-out calc(var(--cue) + var(--offset)) backwards;
+      animation: flow-write calc(.37s * var(--pace)) ease-in-out
+        calc(var(--cue) + var(--offset) * var(--pace)) backwards;
     }
-    .flow-art:has(.flow-check) { animation: flow-stamp .62s ease-out calc(var(--cue) + .46s); }
+    .flow-art:has(.flow-check) {
+      animation: flow-stamp calc(.62s * var(--pace)) ease-out calc(var(--cue) + .46s * var(--pace));
+    }
     .flow-check {
       stroke-dasharray: 1;
-      animation: flow-check .66s ease-in-out calc(var(--cue) + .34s) backwards;
+      animation: flow-check calc(.66s * var(--pace)) ease-in-out
+        calc(var(--cue) + .34s * var(--pace)) backwards;
     }
-    .flow-lens { animation: flow-scan .8s ease-in-out var(--cue); }
+    .flow-lens { animation: flow-scan calc(.8s * var(--pace)) ease-in-out var(--cue); }
     .flow-icon .flow-code {
       transform-origin: 50% 80%;
-      animation: flow-type .48s ease-out calc(var(--cue) + var(--offset)) backwards;
+      animation: flow-type calc(.48s * var(--pace)) ease-out
+        calc(var(--cue) + var(--offset) * var(--pace)) backwards;
     }
     .flow-icon .flow-flame {
       transform-origin: center top;
-      animation: flow-ignite 1.1s ease-in-out var(--cue);
+      animation: flow-ignite calc(1.1s * var(--pace)) ease-in-out var(--cue);
     }
   }
 
-  /* 光點描出退回線，落點亮起後停一拍，再提示一次。 */
+  /* 亮線描出退回線，落點亮起後停一拍，再提示一次。 */
   .returning .flow-trail,
-  .returning .flow-signal,
   .returning .flow-destination {
     animation: flow-back 1.9s ease-in-out 2;
   }
-  .returning .flow-signal { animation-name: flow-head; }
   .returning .flow-destination { animation-name: flow-reach; }
 }
 
@@ -500,9 +532,9 @@
 }
 
 @keyframes flow-forward {
-  from { stroke-dashoffset: 0; opacity: 0; }
-  15%, 80% { opacity: 1; }
-  to { stroke-dashoffset: -.92; opacity: 0; }
+  from { stroke-dashoffset: 1; opacity: 1; }
+  70% { stroke-dashoffset: 0; opacity: 1; }
+  to { stroke-dashoffset: 0; opacity: 0; }
 }
 
 @keyframes flow-land {
@@ -565,12 +597,6 @@
   from { stroke-dashoffset: 1; opacity: 1; }
   60% { stroke-dashoffset: 0; opacity: 1; }
   85%, 100% { stroke-dashoffset: 0; opacity: 0; }
-}
-
-@keyframes flow-head {
-  from { stroke-dashoffset: 0; opacity: 0; }
-  7%, 53% { opacity: 1; }
-  60%, 100% { stroke-dashoffset: -.99; opacity: 0; }
 }
 
 @keyframes flow-reach {

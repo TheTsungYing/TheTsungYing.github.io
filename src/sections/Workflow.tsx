@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react'
 import { site } from '../data'
 import type { WorkflowLoop, WorkflowStep } from '../data'
-import { StepArt, WorkflowMark, WorkflowPaint } from './WorkflowArt'
+import { StepArt, WorkflowMark } from './WorkflowArt'
 import './workflow.css'
 
 const { workflow, workflowLabels: labels, workflowLoops } = site.approach
@@ -33,30 +33,47 @@ function position(index: number) {
 }
 
 // 主線只往前走一次，停點多留一拍，批次內以併行的線表示可同時進行。
+// 依「主幹 → 停點 → 批次 → 停點 → 發佈」的順序，最後一站的動作在 4 秒內結束。
 const arrival = workflow.map((_, index) =>
-  140 + index * 975 + workflow.slice(0, index).filter((step) => step.gate).length * 645,
+  100 + index * 260 + workflow.slice(0, index).filter((step) => step.gate).length * 220,
 )
 
 function actorColor(actor: WorkflowStep['actor']) {
   return actor === 'human' ? 'text-accent' : 'text-agent'
 }
 
+/** 三次貝茲曲線的四個點：起點、兩個控制點、終點。 */
+type Curve = [number, number, number, number, number, number, number, number]
+
 // 退回線從圖示邊緣出發，箭頭停在目的地光圈外，短距離也看得見方向。
-function returnPath(layout: typeof wide, from: string, to: string) {
+function returnCurve(layout: typeof wide, from: string, to: string): Curve {
   const [sx, sy] = layout.stops[byId(from)]
   const [x, y] = layout.stops[byId(to)]
   if (workflow[byId(to)].scope === 'trunk') {
     return layout === small
-      ? `M${sx + 18} ${sy - 14}C${sx + 44} 96 ${x - 32} 95 ${x - 12} ${y - 30}`
-      : `M${sx - 7} ${sy - 25}C${sx - 17} 29 ${x + 9} 34 ${x + 6} ${y - 40}`
+      ? [sx + 18, sy - 14, sx + 44, 96, x - 32, 95, x - 12, y - 30]
+      : [sx - 7, sy - 25, sx - 17, 29, x + 9, 34, x + 6, y - 40]
   }
   if (layout === small) {
     const side = sx < x ? -1 : 1
-    return `M${sx} ${sy - 22}C${sx} ${sy - 50} ${x + side * 54} ${y + 76} ${x + side * 32} ${y + 14}`
+    return [sx, sy - 22, sx, sy - 50, x + side * 54, y + 76, x + side * 32, y + 14]
   }
   return workflow[byId(from)].scope === 'batch'
-    ? `M${sx - 12} ${sy - 25}C${sx - 37} 34 ${x + 74} 36 ${x + 28} ${y - 27}`
-    : `M${sx - 13} ${sy - 26}C${sx - 80} 15 ${x + 36} 8 ${x + 1} ${y - 40}`
+    ? [sx - 12, sy - 25, sx - 37, 34, x + 74, 36, x + 28, y - 27]
+    : [sx - 13, sy - 26, sx - 80, 15, x + 36, 8, x + 1, y - 40]
+}
+
+const fixed = (value: number) => Number(value.toFixed(2))
+
+/*
+ * 箭頭畫成路線的一部分，與路線共用 1.5px 的螢幕線寬；marker 會跟著不等比的 viewBox 縮放，線寬因此不一。
+ * 兩翼沿終點切線往回 6、往兩側 4.5 個單位。
+ */
+function arrowHead([, , , , cx, cy, x, y]: Curve) {
+  const length = Math.hypot(x - cx, y - cy)
+  const [ux, uy] = [(x - cx) / length, (y - cy) / length]
+  const wing = (side: number) => `${fixed(x - ux * 6 - uy * side)} ${fixed(y - uy * 6 + ux * side)}`
+  return `M${wing(-4.5)}L${x} ${y}L${wing(4.5)}`
 }
 
 function Route({ layout, loop }: { layout: typeof wide; loop?: WorkflowLoop }) {
@@ -64,15 +81,16 @@ function Route({ layout, loop }: { layout: typeof wide; loop?: WorkflowLoop }) {
   return (
     <svg aria-hidden="true" viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none"
       className={layout === small ? 'flow-route flow-small' : 'flow-route flow-wide'}
-      fill="none" stroke="currentColor" strokeLinecap="round">
+      fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
       {loop ? loop.from.map((id) => {
-        const d = returnPath(layout, id, loop.to)
+        const curve = returnCurve(layout, id, loop.to)
+        const [sx, sy, ...rest] = curve
+        const d = `M${sx} ${sy}C${rest.join(' ')}`
         return (
           <g key={id}>
-            <path d={d} strokeWidth="1.5" strokeDasharray="3 5" vectorEffect="non-scaling-stroke"
-              markerEnd="url(#wf-back)" />
-            <path className="flow-trail" d={d} pathLength="1" strokeWidth="2" />
-            <path className="flow-signal" d={d} pathLength="1" strokeWidth="5" />
+            <path d={d} strokeDasharray="3 5" />
+            <path d={arrowHead(curve)} />
+            <path className="flow-trail" d={d} pathLength="1" />
           </g>
         )
       }) : bends.map((bend, i) => {
@@ -81,10 +99,9 @@ function Route({ layout, loop }: { layout: typeof wide; loop?: WorkflowLoop }) {
         const turn = stops[i][0] === stops[i + 1][0]
         return (batch ? [-4, 4] : [0]).map((offset) => (
           <g key={`${i}-${offset}`} transform={turn ? `translate(${offset} 0)` : `translate(0 ${offset})`}>
-            <path d={d} strokeWidth="1.5" strokeDasharray="2 6" vectorEffect="non-scaling-stroke" />
+            <path d={d} strokeDasharray="2 6" />
             <path className={`flow-light ${actorColor(workflow[i + 1].actor)}`} stroke="currentColor"
-              d={d} pathLength="1" strokeWidth={batch ? 2 : 2.5}
-              style={{ '--arrival': `${arrival[i + 1]}ms` } as CSSProperties} />
+              d={d} pathLength="1" style={{ '--arrival': `${arrival[i + 1]}ms` } as CSSProperties} />
           </g>
         ))
       })}
@@ -163,7 +180,11 @@ function ReturnRoute({ loop }: { loop: WorkflowLoop }) {
       </span>
       <Route layout={wide} loop={loop} />
       <Route layout={small} loop={loop} />
-      <span className="flow-destination" aria-hidden="true" style={position(byId(loop.to)) as CSSProperties} />
+      <span className="flow-destination" aria-hidden="true" style={position(byId(loop.to)) as CSSProperties}>
+        <svg className="wf-line" viewBox="0 0 48 48">
+          <circle className="wf-dashed" cx="24" cy="24" r="23" />
+        </svg>
+      </span>
       <span className="flow-detail" aria-hidden="true">
         <strong>
           {target.title}
@@ -178,7 +199,6 @@ function ReturnRoute({ loop }: { loop: WorkflowLoop }) {
 export function Workflow() {
   return (
     <div className="workflow mt-10 md:mt-12">
-      <WorkflowPaint />
       <div className="flow-tools">
         <span><WorkflowMark actor="human" />{labels.human}</span>
         <span><WorkflowMark actor="agent" />{labels.agent}</span>

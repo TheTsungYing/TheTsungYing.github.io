@@ -176,7 +176,7 @@
 }
 
 .cap-wires path { vector-effect: non-scaling-stroke; stroke-width: 1.5px; }
-.cap-base { stroke: var(--color-line); }
+.cap-base { stroke: var(--color-track); }
 .cap-traces { stroke: var(--color-accent); }
 .cap-traces path { opacity: 0; }
 .cap-traces [data-lit] { opacity: 1; stroke-width: 2px; }

@@ -14,6 +14,8 @@
   --color-canvas: #0e1116;
   --color-surface: #161b22;
   --color-line: #30363d;
+  /* 平常狀態的線：流程圖路線、連線圖等理解內容必需的圖形線條，在 canvas 上達 3:1 以上 */
+  --color-track: #738094;
   --color-fg: #e6edf3;
   --color-muted: #9da7b3;
   --color-link: #79b8ff;
@@ -79,34 +81,13 @@
   --container-sky-intro: 58.125rem;
 
   /* 主要專案 */
-  --color-project-accent: #ffd5a5;
   --color-project-panel: #13181e;
-  --color-project-line: #34373b;
   --text-project-name: clamp(1.625rem, 2.7vw, 2.25rem);
 
   /* 開發方式 */
   --container-approach: 71rem;
   --spacing-approach-gutter: clamp(1.125rem, 5.5vw, 4.625rem);
   --text-approach-title: clamp(1.5625rem, 3.1vw, 2.5rem);
-  --color-workflow-track: #738094;
-
-  /* 我負責的工作 */
-  --color-cap-gold: #ffd18a;
-  --color-cap-anneal: #ffcd7d;
-  --color-cap-cad: #6be0d0;
-  --color-cap-cache: #ff9e82;
-  --color-cap-betta: #a2b7ff;
-  --color-cap-label: #c6d1df;
-  --color-cap-track: #556375;
-  --color-cap-grid: #738094;
-  --radius-cap-scene: .5625rem;
-
-  /* 頁尾 */
-  --text-ending-name: clamp(2.875rem, 5vw, 4rem);
-  --color-ending-sky: #172238;
-  --color-ending-light: #ffdb99;
-  --color-ending-ink: #080f19;
-  --spacing-ending-land: clamp(10.5rem, 19vw, 19rem);
 }
 
 @layer base {
