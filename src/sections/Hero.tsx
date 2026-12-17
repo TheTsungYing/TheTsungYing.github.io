@@ -9,6 +9,7 @@ export function Ghost() {
       height={669}
       alt="揮手打招呼的白色幽靈"
       loading="eager"
+      data-ghost=""
     />
   )
 }

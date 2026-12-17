@@ -150,6 +150,33 @@
   white-space: nowrap;
 }
 
+/*
+ * 游標回應（html.motion-pointer）：由 src/sections/pointer.ts 在有滑鼠（hover: hover、pointer: fine）且
+ * 未偏好減少動態效果時加上，條件不成立時移除。展示外框的傾斜、按鈕的磁吸與幽靈的轉身由程式逐幀寫入
+ * 元素的 transform（與進場與按下回饋使用的 translate 是不同屬性，可以同時成立）；這裡只放不隨游標變化的部分。
+ */
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  /* 磁吸：可點擊範圍向外多出最大位移，按鈕被吸走時，原本的範圍仍然點得到。 */
+  .motion-pointer [data-magnet] {
+    position: relative;
+  }
+  .motion-pointer [data-magnet]::before {
+    content: '';
+    position: absolute;
+    inset: calc(-1 * var(--motion-magnet-max));
+  }
+  /* 幽靈在畫面內時緩慢上下漂浮；離開畫面時由程式移除 data-float，停止動畫。 */
+  .motion-pointer [data-ghost][data-float] {
+    animation: ghost-float var(--motion-float-period) ease-in-out infinite;
+  }
+}
+
+@keyframes ghost-float {
+  50% {
+    translate: 0 calc(-1 * var(--motion-float-rise));
+  }
+}
+
 @keyframes reveal-char {
   from {
     opacity: 0;

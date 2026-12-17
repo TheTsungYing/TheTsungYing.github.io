@@ -46,6 +46,19 @@ import {
   }
   startSmoothScroll()
 
+  // 游標回應（展示外框傾斜、按鈕磁吸、幽靈漂浮與轉身）只在有滑鼠且未偏好減少動態效果時載入；
+  // 觸控裝置不下載這段程式。條件之後才成立時（例如接上滑鼠）再載入。
+  const pointer = matchMedia('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)')
+  const loadPointer = () => {
+    if (!pointer.matches) return
+    pointer.removeEventListener('change', loadPointer)
+    import('../sections/pointer')
+      .then(({ startPointer }) => startPointer(pointer))
+      .catch((error: unknown) => console.warn('無法啟動游標回應', error))
+  }
+  if (pointer.matches) loadPointer()
+  else pointer.addEventListener('change', loadPointer)
+
   const flow = document.querySelector('.flow-map')
   const replay = document.querySelector<HTMLButtonElement>('#workflow-replay')
   const motion = matchMedia('(prefers-reduced-motion: no-preference)')

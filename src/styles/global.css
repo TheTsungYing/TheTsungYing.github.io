@@ -123,6 +123,25 @@
   --motion-char-rise: 0.45em;
   /* 遠層裝飾細線隨捲動的位移。 */
   --motion-drift-far: 6rem;
+  /*
+   * 游標回應（src/sections/pointer.ts，規則在 motion.css）：只在有滑鼠的裝置且未偏好減少動態效果時執行。
+   * - follow：傾斜、磁吸與幽靈轉身每次改變目標後，以 --ease-draft 緩動到位的時間。
+   * - tilt：專案展示外框的最大傾斜角度與透視距離。
+   * - magnet：游標進到按鈕外緣 reach 以內開始吸引，位移最大 max（游標在範圍邊緣時）；
+   *   可點擊範圍同時向外多 max，位移中原本的範圍仍點得到。
+   * - ghost：幽靈朝游標轉身的最大左右角度、上下角度與透視距離。
+   * - float：幽靈在畫面內時上下漂浮的幅度與一次往返的週期。
+   */
+  --motion-follow: 520ms;
+  --motion-tilt: 2deg;
+  --motion-tilt-depth: 1400px;
+  --motion-magnet-reach: 24px;
+  --motion-magnet-max: 6px;
+  --motion-ghost-turn: 12deg;
+  --motion-ghost-lift: 7deg;
+  --motion-ghost-depth: 640px;
+  --motion-float-rise: 6px;
+  --motion-float-period: 6.4s;
 }
 
 @layer base {
