@@ -215,7 +215,7 @@ export function Workflow() {
         <Route layout={small} />
         <span className="flow-batch">{labels.batch}</span>
         {workflow.map((step, index) => <Stage key={step.id} step={step} index={index} />)}
-        <img className="flow-ghost" src="/images/ghost-coding.webp" alt="" width="720" height="491" loading="lazy" data-ghost="" />
+        <img className="flow-ghost" src="/images/ghost-coding.webp" alt="" width="720" height="491" loading="lazy" draggable={false} data-ghost="" data-poke="hop" />
         {workflowLoops.map((loop) => <ReturnRoute key={loop.id} loop={loop} />)}
       </div>
     </div>

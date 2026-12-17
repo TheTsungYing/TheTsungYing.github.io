@@ -127,6 +127,9 @@ export interface WorkflowLabels {
   readonly replay: string
 }
 
+/** 首頁以下有大標題的四個區塊。 */
+export type SectionId = 'projects' | 'approach' | 'capabilities' | 'more'
+
 export interface SiteProfileLink {
   readonly label: string
   readonly href: string
@@ -145,6 +148,19 @@ export interface Site {
   readonly description: string
   /** 首頁的簡短自我介紹段落。 */
   readonly intro: readonly string[]
+  /** 首頁幽靈旁的招呼。 */
+  readonly greeting: string
+  /** 頁尾名字下方的文字，寫成 commit 訊息結尾的 trailer，一個元素一行。 */
+  readonly footerNote: readonly string[]
+  /** 首頁以下四個區塊大標題上方的路徑（裝飾，對輔助技術隱藏）。 */
+  readonly sectionPaths: Readonly<Record<SectionId, string>>
+  /** 404 頁：標題上方的終端機輸出（一個元素一行）、標題、內文與回到首頁的連結文字。 */
+  readonly notFound: {
+    readonly terminal: readonly string[]
+    readonly title: string
+    readonly description: string
+    readonly home: string
+  }
   /** 開發方式的說明，包含 AI 協作的聲明。 */
   readonly approach: {
     readonly title: string

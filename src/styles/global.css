@@ -142,6 +142,12 @@
   --motion-ghost-depth: 640px;
   --motion-float-rise: 6px;
   --motion-float-period: 6.4s;
+  /*
+   * 幽靈（src/sections/poke.ts）：點或戳幽靈時的小反應播完的時間；首頁幽靈旁的招呼在頁面載入後多久出現。
+   * 偏好減少動態效果時都不執行，招呼直接顯示。
+   */
+  --motion-poke: 720ms;
+  --motion-hi-delay: 1.2s;
 }
 
 @layer base {

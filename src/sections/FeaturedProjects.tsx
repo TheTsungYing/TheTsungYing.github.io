@@ -1,7 +1,8 @@
 import { collection } from '../data/exhibits'
 import { ProjectCard } from '../components/ProjectCard'
+import { SectionPath } from '../components/SectionPath'
 import { SplitText } from '../components/SplitText'
-import { featuredProjects } from '../data'
+import { featuredProjects, site } from '../data'
 import { displayTitle } from '../styles/classes'
 import { Pillars } from './Pillars'
 import { Exhibit } from './projects/Exhibit'
@@ -17,6 +18,7 @@ export function FeaturedProjects() {
           className={`col-start-1 row-start-1 self-start ${displayTitle}`}
           data-reveal-item=""
         >
+          <SectionPath path={site.sectionPaths.projects} />
           <SplitText text={collection.title} />
         </h2>
         <Pillars />

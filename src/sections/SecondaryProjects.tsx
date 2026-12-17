@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import type { ProjectSlug } from '../data'
 import { ProjectLinks } from '../components/ProjectLinks'
+import { SectionPath } from '../components/SectionPath'
 import { SplitText } from '../components/SplitText'
 import { TagList } from '../components/TagList'
 import { projectAnchorId, secondaryProjects, site } from '../data'
@@ -43,6 +44,7 @@ export function SecondaryProjects() {
     <section id="more" className="pt-12" aria-labelledby="more-title">
       <div className={container}>
         <h2 id="more-title" className={displayTitle} aria-label="其他專案" data-reveal="" data-reveal-item="">
+          <SectionPath path={site.sectionPaths.more} />
           <SplitText text="其他專案" />
         </h2>
         <ul className="mt-6">

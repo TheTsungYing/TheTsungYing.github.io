@@ -99,22 +99,36 @@ export const site: Site = {
   name: 'TsungYing',
   handle: 'TheTsungYing',
   role: 'AI Agent / LLM 應用工程師',
-  tagline: '把 AI 能力做成可驗證、可交付的工具',
+  tagline: 'AI 寫程式，我負責對答案',
   description:
     'TsungYing 的個人作品集：給 AI agent 使用的最佳化中介層、繁體中文 AI CAD 工作流、Claude Code Prompt Cache 監控外掛。專案以 Python 為主、TypeScript 為輔。',
   intro: [
-    '我做的是讓 AI agent 可以放心使用的工具：輸入有明確的格式，輸出會回頭對照原始需求驗證，失敗時說清楚原因。',
-    '這裡收錄的都是個人專案，以 Python 為主、TypeScript 為輔。',
+    '我做的工具大多長這樣：AI 交出答案，工具再拿回原題檢查一次；錯了會講清楚錯在哪。',
+    '這裡都是個人專案，Python 為主、TypeScript 為輔。程式碼多數是 AI agent 寫的，規格和驗收是我的。',
   ],
+  greeting: '嗨，往下有魚可以餵。',
+  footerNote: ['Co-authored-by: Claude Code, Codex', 'Reviewed-by: TsungYing'],
+  sectionPaths: {
+    projects: '~/projects',
+    approach: '~/workflow',
+    capabilities: '~/role',
+    more: '~/archive',
+  },
+  notFound: {
+    terminal: ['$ cd /你要找的頁面', 'cd: no such file or directory'],
+    title: '這裡什麼都沒有，只有我',
+    description: '你要找的網址不存在，可能已經移除，或是打錯了。',
+    home: '回到首頁',
+  },
   approach: {
     title: '開發方式',
     statement:
-      '這些專案的程式碼多數由 Claude Code 與 Codex 依我的規格產出。我負責的是問題定義、架構決策、規格、驗收條件、審查與發佈。',
+      '先說清楚：這些專案的程式碼多數是 Claude Code 與 Codex 照我的規格寫的。我負責想清楚要做什麼、定規格與驗收條件、審查，還有按下發佈。',
     responsibilities: [
-      '規格與驗收條件由我定案後，才交給 AI agent 實作。',
-      '為每個專案設計獨立於生成過程的驗證關卡，不以生成結果自己回報的數字為準。',
-      '架構規則寫成測試與文件，讓 AI agent 與人都依同一套約束工作。',
-      '未經我核准不提交；合併、發佈與版本決定由我執行。',
+      '規格與驗收條件我定案了，AI agent 才動手。',
+      '每個專案都有一道不歸 AI 管的驗證關卡；AI 自己回報的數字不算數。',
+      '架構規則寫成測試與文件，AI agent 和我都照同一套來。',
+      '我沒點頭就不提交；合併、發佈與版本由我決定。',
     ],
     workflow: workflowSteps,
     workflowLoops,
@@ -135,17 +149,17 @@ export const site: Site = {
 export const pillars: readonly Pillar[] = [
   {
     id: 'tooling',
-    title: 'AI 工具產品化',
+    title: '讓 agent 叫得動',
     description: '把能力包裝成 AI agent 可以直接呼叫的工具：MCP server、Claude Code 外掛、命令列。',
   },
   {
     id: 'cross-domain',
-    title: '跨領域整合',
-    description: '把 AI agent 接上參數化 CAD 與 3D 列印這類有實體結果的流程。',
+    title: '不只待在終端機裡',
+    description: '把 AI agent 接上參數化 CAD 與 3D 列印，也養了一隻住在桌布裡的鬥魚。',
   },
   {
     id: 'verification',
-    title: '成本與正確性',
+    title: '錢花在哪、答案對不對',
     description: '量測實際的快取用量，並把每個結果拿回原始需求重新驗證。',
   },
 ]

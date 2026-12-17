@@ -1,7 +1,9 @@
 /** 主要專案的展示介面。專案介紹、決策與出處沿用 projects.ts。 */
 export const collection = {
   title: '主要專案',
-  focus: '工作重點',
+  focus: '我在意的三件事',
+  /** 「我在意的三件事」每一項前面的測試結果標記（裝飾，對輔助技術隱藏）。 */
+  pass: 'PASS',
   related: '相關專案',
   detail: '完整專案細節',
   collapse: '收合專案',
@@ -59,7 +61,7 @@ export const tankCopy = {
   posterAlt: 'BettaByte 的藍色鬥魚游過沉木與水草',
   videoAlt: '鬥魚在水族箱中游動的 8 秒無聲預覽',
   film: '實機錄影',
-  title: '試著和鬥魚互動',
+  title: '逗一下鬥魚',
   help: '在水面投下飼料，或輕敲玻璃。看看牠察覺了什麼，又決定往哪裡游。',
   enter: '進入互動水族箱',
   note: '按下後才會載入 3D 模型',

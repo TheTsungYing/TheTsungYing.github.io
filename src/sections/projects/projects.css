@@ -21,7 +21,7 @@
     margin: 0;
   }
   /*
-   * 「工作重點」：收合時與大標題同一列、靠右；展開的內容排在標題下方的第二列，不論標題多高，
+   * 「我在意的三件事」：收合時與大標題同一列、靠右；展開的內容排在標題下方的第二列，不論標題多高，
    * 都從標題下緣之下開始，展開或收合時標題不動。
    * details 跨第一、二列並沿用外層的格線（subgrid）：summary 在第一列右側，展開的內容區塊在第二列。
    * 不支援 subgrid 或 ::details-content 的瀏覽器把整個 details 排在標題下方一列。
@@ -98,6 +98,15 @@
     color: var(--color-fg);
     font-weight: 600;
     margin-bottom: 6px;
+  }
+  /* 每一項前面的 PASS，像測試結果的一行：等寬小字、強調色。 */
+  .area-pass {
+    margin-right: 10px;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: 0.05em;
+    color: var(--color-accent);
   }
   .area-list p[id] {
     margin: 12px 0 3px;
@@ -211,6 +220,22 @@
     font-weight: 600;
     line-height: 1.45;
     color: var(--color-fg);
+  }
+  /*
+   * 專案旁的幽靈：靠在第一則決定的標題右側，底部對齊標題，往上延伸到「我做的決定」那一列，
+   * 絕對定位、不佔版面。標題右側讓出幽靈的寬度，標題換行時也不會被蓋住。
+   */
+  .decision-title.has-ghost {
+    --case-ghost: 52px;
+    position: relative;
+    padding-right: calc(var(--case-ghost) + 12px);
+  }
+  .case-ghost {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: var(--case-ghost);
+    height: auto;
   }
   .decisions > ul {
     margin-top: 16px;
@@ -354,6 +379,9 @@
       padding-top: 14px;
       margin: 0;
       padding-bottom: 8px;
+    }
+    .case-sheet .decision-title.has-ghost {
+      --case-ghost: 66px;
     }
     .case-sheet .decisions > ul > li:first-child .decision-extra {
       border-top: none;

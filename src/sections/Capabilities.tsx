@@ -1,7 +1,8 @@
 import { ProjectAnchor } from '../components/ProjectAnchor'
 import { ProjectMark } from '../components/ProjectMark'
+import { SectionPath } from '../components/SectionPath'
 import { SplitText } from '../components/SplitText'
-import { capabilities, findProject, projectAnchorId, projects, techIndex } from '../data'
+import { capabilities, findProject, projectAnchorId, projects, site, techIndex } from '../data'
 import type { Project } from '../data'
 import { container, displayTitle, inlineList, metaText, section } from '../styles/classes'
 import { CapabilityIcon } from './CapabilityArt'
@@ -127,6 +128,7 @@ function WorkMap() {
     <div className="cap-map" data-explorer="">
       <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2" data-reveal-item="">
         <h2 id="capabilities-title" className={displayTitle} aria-label="我負責的工作">
+          <SectionPath path={site.sectionPaths.capabilities} />
           <SplitText text="我負責的工作" />
         </h2>
         <span className="cap-label cap-enhanced ml-auto">佐證專案</span>

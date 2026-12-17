@@ -13,7 +13,12 @@ export function Pillars() {
           const id = `pillar-${pillar.id}-projects`
           return (
             <li key={pillar.id}>
-              <h3 className="area-name">{pillar.title}</h3>
+              <h3 className="area-name">
+                <span className="area-pass" aria-hidden="true">
+                  {collection.pass}
+                </span>
+                {pillar.title}
+              </h3>
               <p>{pillar.description}</p>
               {related.length > 0 && (
                 <>

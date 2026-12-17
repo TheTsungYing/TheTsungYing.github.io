@@ -2,17 +2,57 @@
 /**
  * 404 頁。建置後輸出為 `dist/404.html`，GitHub Pages 找不到路徑時回傳此頁。
  * 不被索引，也不列入 sitemap（`@astrojs/sitemap` 會排除 404 頁）。
+ *
+ * 幽靈從畫面右下角探頭、指向左上方的文字。圖的右側與下方是裁切邊，貼齊畫面的右緣與下緣：
+ * 頁面至少一個畫面高，幽靈排在最後並推到底部。點或戳牠會縮回去再探出來（src/sections/poke.ts）。
  */
+import { Clauses } from '../components/Clauses'
 import BaseLayout from '../layouts/BaseLayout.astro'
+import { site } from '../data'
 import { container, heading2, link } from '../styles/classes'
 
-const title = '找不到這個頁面'
+const { terminal, title, description, home } = site.notFound
 ---
 
 <BaseLayout head="noindex" title={title}>
-  <main id="main" class={`${container} py-16`}>
-    <h1 class={`mb-3 ${heading2}`}>{title}</h1>
-    <p class="mb-6">您要找的網址不存在，可能已經移除或輸入有誤。</p>
-    <a class={link} href="/">回到首頁</a>
+  <main id="main" class="not-found">
+    <div class={`${container} py-16`}>
+      <p class="mb-4 font-mono text-sm text-muted">
+        {terminal.map((line) => <span class="block">{line}</span>)}
+      </p>
+      <h1 class={`mb-3 ${heading2}`}><Clauses text={title} /></h1>
+      <p class="mb-6"><Clauses text={description} /></p>
+      <a class={link} href="/">{home}</a>
+    </div>
+    <img
+      class="peek"
+      src="/images/ghost-peek.webp"
+      width="480"
+      height="500"
+      alt=""
+      draggable="false"
+      data-poke="duck"
+    />
   </main>
 </BaseLayout>
+
+<script>
+  import { startPoke } from '../sections/poke'
+
+  startPoke()
+</script>
+
+<style>
+  .not-found {
+    display: flex;
+    flex-direction: column;
+    min-height: 100svh;
+  }
+  .peek {
+    align-self: flex-end;
+    width: clamp(200px, 22vw, 260px);
+    height: auto;
+    margin-top: auto;
+    transform-origin: 100% 100%;
+  }
+</style>

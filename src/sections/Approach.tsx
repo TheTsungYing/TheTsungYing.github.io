@@ -1,3 +1,4 @@
+import { SectionPath } from '../components/SectionPath'
 import { SplitText } from '../components/SplitText'
 import { site } from '../data'
 import type { WorkflowStep } from '../data'
@@ -106,6 +107,7 @@ export function Approach() {
               className={displayTitle}
               data-reveal-item=""
             >
+              <SectionPath path={site.sectionPaths.approach} />
               <SplitText text={title} />
             </h2>
             <p className="mt-4 text-pretty leading-relaxed md:text-lg md:leading-loose" data-reveal-item="">

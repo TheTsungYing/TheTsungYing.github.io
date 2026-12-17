@@ -26,6 +26,14 @@ const layouts: Partial<Record<ProjectSlug, string>> = {
   bettabyte: 'window',
 }
 
+/**
+ * 專案旁的幽靈點綴，站在第一則決定的標題右側（樣式在 projects.css 的 `.case-ghost`）。
+ * 裝飾用，替代文字留空；可以點或戳（data-poke），有滑鼠時跟其他幽靈一樣漂浮與轉身（data-ghost）。
+ */
+const companions: Partial<Record<ProjectSlug, { src: string; width: number; height: number }>> = {
+  'ai-cad-workshop': { src: '/images/ghost-cad.webp', width: 560, height: 614 },
+}
+
 const subsectionClass = 'mt-6 [&>:last-child]:mb-0'
 const subheadingClass = `mb-3 ${heading4}`
 
@@ -41,6 +49,7 @@ export function ProjectCard({ project, children }: ProjectCardProps) {
   const credits = project.credits ?? []
   const repo = project.links.find((item) => item.kind === 'repo')
   const [lead, ...extra] = project.decisions
+  const companion = companions[project.slug as ProjectSlug]
 
   return (
     <article
@@ -64,7 +73,23 @@ export function ProjectCard({ project, children }: ProjectCardProps) {
         <section className="decisions">
           <h4>我做的決定</h4>
           <div className="decision-lead">
-            <p className="decision-title text-balance">{lead.title}</p>
+            <p className={`decision-title text-balance${companion ? ' has-ghost' : ''}`}>
+              {lead.title}
+              {companion && (
+                <img
+                  className="case-ghost"
+                  src={companion.src}
+                  width={companion.width}
+                  height={companion.height}
+                  alt=""
+                  loading="lazy"
+                  decoding="async"
+                  draggable={false}
+                  data-ghost=""
+                  data-poke="hop"
+                />
+              )}
+            </p>
             <p>{lead.detail}</p>
             {lead.source && (
               <ExternalLink href={lead.source} label={`「${lead.title}」的出處`}>

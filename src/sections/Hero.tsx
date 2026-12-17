@@ -1,16 +1,25 @@
+import { Clauses } from '../components/Clauses'
 import { site } from '../data'
 
+/** 首頁的幽靈與旁邊的招呼。招呼是一般段落，輔助技術讀到一次；樣式在 hero/ghost.css。 */
 export function Ghost() {
   return (
-    <img
-      className="pointer-events-none relative mx-auto w-50 select-none"
-      src="/images/ghost-hello.webp"
-      width={640}
-      height={669}
-      alt="揮手打招呼的白色幽靈"
-      loading="eager"
-      data-ghost=""
-    />
+    <div className="ghost-spot relative mx-auto w-50">
+      <img
+        className="relative w-full"
+        src="/images/ghost-hello.webp"
+        width={640}
+        height={669}
+        alt="揮手打招呼的白色幽靈"
+        loading="eager"
+        draggable={false}
+        data-ghost=""
+        data-poke="hop"
+      />
+      <p className="ghost-hi">
+        <Clauses text={site.greeting} />
+      </p>
+    </div>
   )
 }
 
@@ -32,16 +41,9 @@ export function Intro() {
   )
 }
 
-/** 讓兩個並列的形容詞留在同一行，文案變動時回到自然換行。 */
+/** 標語：欄寬不夠時只在逗號後換行。 */
 export function Tagline() {
-  const split = site.tagline.indexOf('可驗證')
-  if (split <= 0) return site.tagline
-  return (
-    <>
-      {site.tagline.slice(0, split)}
-      <span className="max-[720px]:block">{site.tagline.slice(split)}</span>
-    </>
-  )
+  return <Clauses text={site.tagline} />
 }
 
 export function ProfileActions() {

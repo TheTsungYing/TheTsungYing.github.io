@@ -101,7 +101,7 @@ export function startProjects(root: HTMLElement) {
   else window.addEventListener('scroll', arm, { passive: true })
   document.addEventListener('visibilitychange', () => slots.forEach(sync))
 
-  // 從「工作重點」的專案連結跳轉時先收起清單，再對齊專案，避免收起後目標往上移。
+  // 從「我在意的三件事」的專案連結跳轉時先收起清單，再對齊專案，避免收起後目標往上移。
   window.addEventListener('hashchange', () => {
     const card = cards.find((item) => '#' + item.id === location.hash)
     if (!card || !areas?.open) return

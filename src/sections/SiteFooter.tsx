@@ -6,9 +6,20 @@ import './footer.css'
 
 const sourceUrl = 'https://github.com/TheTsungYing/TheTsungYing.github.io'
 
+/** commit 結尾的一行 trailer。欄寬不夠時只在冒號後換行。 */
+function Trailer({ line }: { readonly line: string }) {
+  const split = line.indexOf(': ')
+  if (split < 0) return <span className="block whitespace-nowrap">{line}</span>
+  return (
+    <span className="block">
+      <span className="whitespace-nowrap">{line.slice(0, split + 1)}</span>{' '}
+      <span className="whitespace-nowrap">{line.slice(split + 2)}</span>
+    </span>
+  )
+}
+
 /**
- * 頁尾：左欄是名字，右欄是連結與回到頂端，兩欄對齊同一條基線。
- * 左欄名字下方預留給之後的一段文字，加入時右欄仍對齊名字的基線，版面不需要重排。
+ * 頁尾：左欄是名字與下方的一句話，右欄是連結與回到頂端，右欄對齊名字的基線。
  */
 export function SiteFooter() {
   return (
@@ -17,6 +28,11 @@ export function SiteFooter() {
         <div className="ending-identity" data-reveal-item="">
           <p className="font-display text-3xl leading-none tracking-[-0.03em] text-fg">
             {site.name}
+          </p>
+          <p className="ending-note">
+            {site.footerNote.map((line) => (
+              <Trailer key={line} line={line} />
+            ))}
           </p>
         </div>
         <div className="ending-actions" data-reveal-item="">

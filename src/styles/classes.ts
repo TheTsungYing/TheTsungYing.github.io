@@ -18,8 +18,11 @@ export const card = 'min-w-0 rounded-md border border-line bg-surface p-6 [&>:la
 export const link =
   'text-link underline underline-offset-[0.2em] wrap-anywhere hover:text-link-hover'
 
-/** 首頁以下各區塊的大標題（h2）：大字、系統無襯線字型，不含外距。內容以 SplitText 拆成逐字。 */
-export const displayTitle = 'text-display font-bold tracking-display text-fg'
+/**
+ * 首頁以下各區塊的大標題（h2）：大字、系統無襯線字型，不含外距。內容以 SplitText 拆成逐字。
+ * 是定位容器：標題上方的路徑（SectionPath）以它為基準放進上方的留白。
+ */
+export const displayTitle = 'relative text-display font-bold tracking-display text-fg'
 
 /** 區塊標題（h2）的字級，不含外距。 */
 export const heading2 = 'text-2xl font-bold leading-tight'

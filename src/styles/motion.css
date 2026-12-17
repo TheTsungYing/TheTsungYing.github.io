@@ -171,6 +171,17 @@
   }
 }
 
+/*
+ * 可以點或戳的幽靈（data-poke，反應由 src/sections/poke.ts 播放）：不被選取、不跳出長按選單、
+ * 觸控時不閃點擊底色。沒有游標或提示文字，維持是彩蛋。
+ */
+[data-poke] {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
 @keyframes ghost-float {
   50% {
     translate: 0 calc(-1 * var(--motion-float-rise));

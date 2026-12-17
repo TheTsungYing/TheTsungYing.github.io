@@ -29,6 +29,7 @@ import {
 <script>
   import { startCapabilities } from '../sections/capabilityControls'
   import { startProjects } from '../sections/projects/controller'
+  import { startPoke } from '../sections/poke'
   import { startMotion, startSmoothScroll } from '../sections/reveal'
 
   const projects = document.getElementById('projects')
@@ -58,6 +59,9 @@ import {
   }
   if (pointer.matches) loadPointer()
   else pointer.addEventListener('change', loadPointer)
+
+  // 點或戳幽靈的小反應，滑鼠與觸控都有效。
+  startPoke()
 
   const flow = document.querySelector('.flow-map')
   const replay = document.querySelector<HTMLButtonElement>('#workflow-replay')
