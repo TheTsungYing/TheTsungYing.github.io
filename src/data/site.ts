@@ -115,7 +115,7 @@ export const site: Site = {
     more: '~/archive',
   },
   notFound: {
-    terminal: ['$ cd /你要找的頁面', 'cd: no such file or directory'],
+    terminal: ['$ cd /this/page', 'cd: no such file or directory'],
     title: '這裡什麼都沒有，只有我',
     description: '你要找的網址不存在，可能已經移除，或是打錯了。',
     home: '回到首頁',
@@ -150,7 +150,7 @@ export const pillars: readonly Pillar[] = [
   {
     id: 'tooling',
     title: '讓 agent 叫得動',
-    description: '把能力包裝成 AI agent 可以直接呼叫的工具：MCP server、Claude Code 外掛、命令列。',
+    description: '把功能包成 AI agent 可以直接呼叫的工具：MCP server、Claude Code 外掛、命令列。',
   },
   {
     id: 'cross-domain',
@@ -160,6 +160,6 @@ export const pillars: readonly Pillar[] = [
   {
     id: 'verification',
     title: '錢花在哪、答案對不對',
-    description: '量測實際的快取用量，並把每個結果拿回原始需求重新驗證。',
+    description: '實際量快取用了多少，再把每個結果拿回原始需求驗一次。',
   },
 ]

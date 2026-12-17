@@ -108,6 +108,21 @@
     letter-spacing: 0.05em;
     color: var(--color-accent);
   }
+  /*
+   * 欄寬放不下「PASS 加上最長的一項標題」時（最長的「錢花在哪、答案對不對」連同 PASS 約 224px，
+   * 留一點系統字型差異的餘裕），PASS 改放在標題上方自成一行，標題本身一行排完。
+   * 三欄同寬，以每一欄自己的寬度判斷，同一個寬度下三欄的排法一致。標題文字改動時要重新量這個門檻。
+   */
+  .area-list > li {
+    container-type: inline-size;
+  }
+  @container (width < 232px) {
+    .area-pass {
+      display: block;
+      margin: 0 0 2px;
+      line-height: 1.4;
+    }
+  }
   .area-list p[id] {
     margin: 12px 0 3px;
     font-family: var(--font-mono);

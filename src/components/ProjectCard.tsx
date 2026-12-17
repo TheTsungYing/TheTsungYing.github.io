@@ -194,7 +194,7 @@ export function ProjectCard({ project, children }: ProjectCardProps) {
             </section>
           )}
           <p className="case-stage">{project.stage}</p>
-          {pillarTitles.length > 0 && <p className={metaText}>方向：{pillarTitles.join('、')}</p>}
+          {pillarTitles.length > 0 && <p className={metaText}>{collection.cares}{pillarTitles.join('／')}</p>}
         </details>
         {repo && (
           <p className="case-actions">
