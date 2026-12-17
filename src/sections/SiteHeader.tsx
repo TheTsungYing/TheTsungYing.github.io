@@ -59,6 +59,8 @@ export function SiteHeader() {
             </Fragment>
           ))}
         </ul>
+        {/* 目前區塊的標示：只有一個，換區時由 hero/scroll.ts 移到對應的連結下方。 */}
+        <span className="nav-marker" aria-hidden="true" />
       </nav>
     </header>
   )

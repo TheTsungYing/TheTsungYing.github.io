@@ -5,7 +5,7 @@ import { inlineList, metaText } from '../styles/classes'
 
 export function Pillars() {
   return (
-    <details className="focus-areas col-span-full row-start-1 self-start">
+    <details className="focus-areas col-span-full" data-reveal-item="">
       <summary className="ml-auto w-max">{collection.focus}</summary>
       <ul className="area-list">
         {pillars.map((pillar) => {

@@ -1,8 +1,9 @@
 import { ProjectAnchor } from '../components/ProjectAnchor'
 import { ProjectMark } from '../components/ProjectMark'
+import { SplitText } from '../components/SplitText'
 import { capabilities, findProject, projectAnchorId, projects, techIndex } from '../data'
 import type { Project } from '../data'
-import { container, heading2, inlineList, metaText, section } from '../styles/classes'
+import { container, displayTitle, inlineList, metaText, section } from '../styles/classes'
 import { CapabilityIcon } from './CapabilityArt'
 import './capabilities.css'
 
@@ -65,7 +66,7 @@ function ProjectChoice({
         .map(({ id }) => workId(id))
   const id = choiceId(project, compact)
   return (
-    <div className="cap-project">
+    <div className="cap-project" data-reveal-item="">
       <button
         type="button"
         id={id}
@@ -100,7 +101,13 @@ function ProjectChoice({
 /** 全部連線常駐顯示；選取時以上層的強調色連線疊在原線上。 */
 function Connections() {
   return (
-    <svg className="cap-wires" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+    <svg
+      className="cap-wires"
+      viewBox="0 0 100 100"
+      preserveAspectRatio="none"
+      aria-hidden="true"
+      data-reveal-item=""
+    >
       <g className="cap-base">
         {wires.map(({ key, d }) => (
           <path key={key} d={d} />
@@ -118,13 +125,13 @@ function Connections() {
 function WorkMap() {
   return (
     <div className="cap-map" data-explorer="">
-      <div className="flex items-center justify-between">
-        <h2 id="capabilities-title" className={heading2}>
-          我負責的工作
+      <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2" data-reveal-item="">
+        <h2 id="capabilities-title" className={displayTitle} aria-label="我負責的工作">
+          <SplitText text="我負責的工作" />
         </h2>
-        <span className="cap-label cap-enhanced">佐證專案</span>
+        <span className="cap-label cap-enhanced ml-auto">佐證專案</span>
       </div>
-      <div className="cap-circuit cap-enhanced">
+      <div className="cap-circuit cap-enhanced" data-reveal="">
         <div className="cap-jobs">
           {capabilities.map((work) => {
             const id = workId(work.id)
@@ -135,6 +142,7 @@ function WorkMap() {
                 type="button"
                 id={id}
                 data-initial={work.id === 'verification-gates' || undefined}
+                data-reveal-item=""
                 data-links={linked.join(' ')}
                 aria-describedby={[`${id}-copy`, ...linked.map(nameId)].join(' ')}
               >
@@ -152,7 +160,7 @@ function WorkMap() {
           ))}
         </div>
       </div>
-      <div className="cap-notes grid gap-6">
+      <div className="cap-notes grid gap-6" data-reveal="" data-reveal-item="">
         {capabilities.map((work) => (
           <div key={work.id} data-note={workId(work.id)}>
             <h3>{work.title}</h3>
@@ -184,7 +192,12 @@ function WorkMap() {
 
 function Technologies() {
   return (
-    <details className="cap-tools mt-6 border-t border-line" data-explorer="">
+    <details
+      className="cap-tools mt-6 border-t border-line"
+      data-explorer=""
+      data-reveal=""
+      data-reveal-item=""
+    >
       <summary>
         <h3 className="flex min-h-16 items-center justify-between text-lg font-semibold">
           專案使用的技術
@@ -241,7 +254,12 @@ function Technologies() {
 
 export function Capabilities() {
   return (
-    <section id="capabilities" className={section} aria-labelledby="capabilities-title">
+    <section
+      id="capabilities"
+      className={section}
+      aria-labelledby="capabilities-title"
+      data-reveal="pen"
+    >
       <div className={container}>
         <WorkMap />
         {techIndex.length > 0 && <Technologies />}

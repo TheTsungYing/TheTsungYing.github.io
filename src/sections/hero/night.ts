@@ -2,7 +2,8 @@
  * 天空原型的延續層：首頁以下固定在畫面後方的一片夜空。
  * 捲動位置對應入夜到黎明的時間；月亮帶著當下的月相待在右側留白，隨捲動緩慢西沉，
  * 頁尾的地平線出現第一道曙光。
- * 只在捲向首頁以下時才載入。建立失敗（沒有 WebGL 2）時維持原本的純色底。
+ * 停在首頁時於閒置時間預先建立（著色器編譯、貼圖上傳、量測版面、第一次繪製），先不顯示；
+ * 捲向首頁以下（shown 完成）時才接上，捲動途中不做初始化。建立失敗（沒有 WebGL 2）時維持原本的純色底。
  */
 import night from './night.frag?raw'
 import type { Sky } from './controls'
@@ -25,10 +26,11 @@ const cap = .033
 // 月亮與最寬內容欄、畫面右緣之間至少保留的距離。放不下時不顯示月亮，不放在文字後面。
 const clearance = 16
 
-export async function startNight(sky: Sky, hero: HTMLElement) {
+export async function startNight(sky: Sky, hero: HTMLElement, shown: Promise<void>) {
   const canvas = document.createElement('canvas')
   canvas.className = 'night-sky'
   canvas.setAttribute('aria-hidden', 'true')
+  canvas.dataset.pending = ''
   document.body.append(canvas)
   let surface: Awaited<ReturnType<typeof createNightSurface>>
   try {
@@ -38,7 +40,6 @@ export async function startNight(sky: Sky, hero: HTMLElement) {
     return
   }
   const root = document.documentElement
-  root.classList.add('sky-night')
   const stage = hero.querySelector<HTMLElement>('.stage')!
   const header = document.querySelector<HTMLElement>('.sky-header')
   const footer = document.querySelector<HTMLElement>('body > footer')
@@ -226,9 +227,17 @@ export async function startNight(sky: Sky, hero: HTMLElement) {
     },
   })
 
+  // 預先完成第一次繪製：部分驅動程式在第一次繪製時才真正編譯著色器，放在捲動途中會讓整個畫面停住一下。
+  measure()
+  const warm = compose(performance.now())
+  if (warm) surface.draw(warm.next)
+  state.q = -1
+  await shown
+  root.classList.add('sky-night')
+  delete canvas.dataset.pending
   new ResizeObserver(measure).observe(document.body)
   window.addEventListener('scroll', queue, { passive: true })
   window.addEventListener('resize', queue)
   reduced.addEventListener('change', queue)
-  measure()
+  queue()
 }

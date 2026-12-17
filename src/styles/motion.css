@@ -1,0 +1,266 @@
+/*
+ * 全站動態：捲動進場、平滑捲動、游標回饋。時間與曲線一律取自 global.css 的 @theme。
+ *
+ * 內容永遠讀得到：隱藏的起始狀態只在 html 帶有 .motion-replay（由 src/sections/reveal.ts 在確定
+ * 動畫會執行時加上）、媒體為螢幕、且未偏好減少動態效果時成立。沒有 JS、程式載入失敗、列印、
+ * 偏好減少動態效果時，下列規則都不成立，內容直接顯示。進場只改 opacity、translate 與 SVG 線段，
+ * 不影響排版。
+ */
+
+/*
+ * 點頁內連結時平滑捲動。由 reveal.ts 在頁面載入、瀏覽器完成網址錨點的定位之後才加上 class：
+ * 深連結開啟時直接到達，不會從頁首一路捲下去。
+ */
+@media (prefers-reduced-motion: no-preference) {
+  html.smooth-scroll {
+    scroll-behavior: smooth;
+  }
+}
+
+/*
+ * 捲動進場（html.motion-replay）。
+ *
+ * 項目進到畫面內（上緣越過畫面高度八成的位置）時，由 reveal.ts 設為 run，以固定時間與緩出曲線播完；
+ * 完全離開畫面後回到 hold，再進來時重播。播完後是 rest，沒有任何動畫或殘留樣式。
+ * 同一批開始的項目依 --reveal-k 錯開。動作只用 opacity 與小段的 translate，不縮放、不旋轉、不影響排版。
+ * - 區塊大標題與專案名稱：逐字從下方升起，整個標題合計 --motion-char + --motion-char-spread。
+ * - 內文：從下方升起一小段並淡入。
+ * - 清單：從左側滑入一小段並淡入。
+ * - 圖（專案展示、流程圖）：淡入並帶一小段上升，播完後沒有 transform。
+ * - 節點（連線圖兩側）：從連接點那一側靠攏一小段並淡入；連線與線條圖示一筆一筆畫出。
+ * - 區塊上緣的金線：區塊進到畫面內時描過分隔線後淡出。
+ */
+@media screen and (prefers-reduced-motion: no-preference) {
+  /*
+   * 等待中的項目以 filter 隱藏而不是 opacity：按鈕與連結的游標回饋會補間 opacity，
+   * 用 opacity 的話，等待中的按鈕被聚焦時會從透明慢慢淡入。
+   */
+  .motion-replay :is([data-reveal-item='hold'], [data-reveal-item='queued']):not(:focus-within) {
+    filter: opacity(0);
+  }
+  .motion-replay [data-reveal-item='run'] {
+    --reveal-delay: calc(var(--motion-lead) + var(--reveal-k, 0) * var(--motion-stagger));
+    animation: reveal-rise var(--motion-text) var(--ease-draft) var(--reveal-delay) backwards;
+  }
+  /* 清單 */
+  .motion-replay :is(#approach li, .case-more, .decisions, .side-heading, .flow-list, .focus-areas, .cap-tools)[data-reveal-item='run'] {
+    animation-name: reveal-slide;
+  }
+  /* 圖 */
+  .motion-replay :is(.exhibit, .workflow)[data-reveal-item='run'] {
+    animation-name: reveal-frame;
+    animation-duration: var(--motion-frame);
+  }
+  /* 節點與連線 */
+  .motion-replay .cap-jobs > button[data-reveal-item='run'] {
+    animation-name: reveal-from-left;
+  }
+  .motion-replay .cap-project[data-reveal-item='run'] {
+    animation-name: reveal-from-right;
+  }
+  .motion-replay .cap-wires[data-reveal-item='run'] {
+    animation-name: reveal-in;
+  }
+  /* 標題：標題本身不動，其中的字依序升起；專案名稱下方的一句話跟在字後面。 */
+  .motion-replay :is(#projects-title, #approach-title, #more-title, .case-head, .cap-map > :first-child)[data-reveal-item='run'] {
+    animation: none;
+  }
+  .motion-replay [data-reveal-item='run'] .split-char {
+    animation: reveal-char var(--motion-char) var(--ease-draft) backwards;
+    animation-delay: calc(var(--reveal-delay) + var(--c) / max(var(--n) - 1, 1) * var(--motion-char-spread));
+  }
+  .motion-replay .case-head[data-reveal-item='run'] .case-tagline {
+    animation: reveal-rise var(--motion-text) var(--ease-draft) calc(var(--reveal-delay) + var(--motion-char-spread) / 2) backwards;
+  }
+  /* 鍵盤聚焦的項目直接到最終狀態（reveal.ts 隨後把它設為 rest）。 */
+  .motion-replay [data-reveal-item='run']:focus-within,
+  .motion-replay [data-reveal-item='run']:focus-within * {
+    animation: none;
+  }
+  /* 線條：一筆一筆畫出。 */
+  .motion-replay [data-reveal-item='run'] [data-plot] {
+    animation: reveal-plot var(--motion-plot) var(--ease-draft) var(--reveal-delay) backwards;
+  }
+  /* 金線 */
+  .motion-replay [data-reveal~='pen'] {
+    position: relative;
+  }
+  .motion-replay [data-reveal~='pen'][data-pen='run']::after {
+    content: '';
+    position: absolute;
+    top: -1px;
+    left: 0;
+    width: 100%;
+    height: 1px;
+    background: var(--color-accent);
+    transform-origin: left;
+    pointer-events: none;
+    animation: reveal-pen var(--motion-pen) linear both;
+  }
+
+  /*
+   * 遠層裝飾細線：專案、開發方式、我負責的工作各一組，放在寬螢幕的左側留白（右側留給月亮）。
+   * 唯一隨捲動位置移動的內容：支援 scroll-driven animations 時比文字慢一些地移動，不支援時靜止。
+   * 不接收指標、對輔助技術隱藏；窄螢幕沒有留白，不顯示。
+   */
+  @media (width >= 75rem) {
+    .motion-replay :is(.case, #approach, #capabilities) {
+      position: relative;
+    }
+    .motion-replay :is(.case, #approach, #capabilities)::before {
+      content: '';
+      position: absolute;
+      top: 3rem;
+      width: 56px;
+      height: 480px;
+      background: var(--color-muted);
+      opacity: 0.4;
+      mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='480' fill='none' stroke='black' stroke-width='1'%3E%3Ccircle cx='28' cy='22' r='10'/%3E%3Cpath d='M28 4v36M10 22h36'/%3E%3Cpath d='M28 56v368M22 64l6-8 6 8M22 416l6 8 6-8'/%3E%3Cpath d='M14 72h8'/%3E%3Cpath d='M20 88h8'/%3E%3Cpath d='M20 104h8'/%3E%3Cpath d='M20 120h8'/%3E%3Cpath d='M20 136h8'/%3E%3Cpath d='M20 152h8'/%3E%3Cpath d='M14 168h8'/%3E%3Cpath d='M20 184h8'/%3E%3Cpath d='M20 200h8'/%3E%3Cpath d='M20 216h8'/%3E%3Cpath d='M20 232h8'/%3E%3Cpath d='M20 248h8'/%3E%3Cpath d='M14 264h8'/%3E%3Cpath d='M20 280h8'/%3E%3Cpath d='M20 296h8'/%3E%3Cpath d='M20 312h8'/%3E%3Cpath d='M20 328h8'/%3E%3Cpath d='M20 344h8'/%3E%3Cpath d='M14 360h8'/%3E%3Cpath d='M20 376h8'/%3E%3Cpath d='M20 392h8'/%3E%3Cpath d='M20 408h8'/%3E%3Cpath d='M44 96h8M44 384h8M48 96v288' stroke-dasharray='3 5'/%3E%3Ccircle cx='28' cy='456' r='14' stroke-dasharray='2 4'/%3E%3Cpath d='M18 456h20M28 446v20'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+      pointer-events: none;
+    }
+    .motion-replay .case::before {
+      right: calc(100% + clamp(1.5rem, 3vw, 3rem));
+    }
+    .motion-replay :is(#approach, #capabilities)::before {
+      left: max(0.5rem, calc(50% - var(--container-approach) / 2 + var(--spacing-approach-gutter) - 56px - 2.25rem));
+    }
+    @supports (animation-timeline: view()) {
+      .motion-replay :is(.case, #approach, #capabilities) {
+        view-timeline: --deco block;
+      }
+      .motion-replay :is(.case, #approach, #capabilities)::before {
+        animation-name: deco-drift;
+        animation-duration: auto;
+        animation-timing-function: linear;
+        animation-fill-mode: both;
+        animation-timeline: --deco;
+        animation-range: cover 0% cover 100%;
+      }
+    }
+  }
+}
+
+/*
+ * SplitText 拆開的字：在所有模式下都是 inline-block（有沒有動態時版面相同），英文詞內不斷行。
+ */
+.split-char {
+  display: inline-block;
+}
+.split-word {
+  white-space: nowrap;
+}
+
+@keyframes reveal-char {
+  from {
+    opacity: 0;
+    translate: 0 var(--motion-char-rise);
+  }
+}
+
+@keyframes reveal-rise {
+  from {
+    opacity: 0;
+    translate: 0 var(--motion-rise);
+  }
+}
+
+@keyframes reveal-frame {
+  from {
+    opacity: 0;
+    translate: 0 var(--motion-rise);
+  }
+}
+
+@keyframes reveal-slide {
+  from {
+    opacity: 0;
+    translate: calc(-1 * var(--motion-slide)) 0;
+  }
+}
+
+@keyframes reveal-from-left {
+  from {
+    opacity: 0;
+    translate: calc(-1 * var(--motion-slide)) 0;
+  }
+}
+
+@keyframes reveal-from-right {
+  from {
+    opacity: 0;
+    translate: var(--motion-slide) 0;
+  }
+}
+
+@keyframes deco-drift {
+  from {
+    transform: translateY(calc(-1 * var(--motion-drift-far)));
+  }
+  to {
+    transform: translateY(var(--motion-drift-far));
+  }
+}
+
+@keyframes reveal-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* 虛線與起始位移由 reveal.ts 依每條線的長度寫入，位移補間到 0，線段從起點長到終點。 */
+@keyframes reveal-plot {
+  from {
+    stroke-dasharray: var(--plot-dash);
+    stroke-dashoffset: var(--plot-from);
+  }
+  to {
+    stroke-dasharray: var(--plot-dash);
+    stroke-dashoffset: 0px;
+  }
+}
+
+@keyframes reveal-pen {
+  0% {
+    transform: scaleX(0);
+    opacity: 1;
+    animation-timing-function: var(--ease-draft);
+  }
+  60% {
+    transform: scaleX(1);
+    opacity: 1;
+    animation-timing-function: ease-out;
+  }
+  100% {
+    transform: scaleX(1);
+    opacity: 0;
+  }
+}
+
+/*
+ * 游標回饋：全站同一套。
+ * - 移入：顏色、底線、邊框在 --motion-hover 內轉換；細線箭頭與展開記號朝自己指向的方向移動
+ *   --motion-nudge（寫在各區塊的 css）。
+ * - 按下：往下沉 1px、稍微變淡，放開後回彈。
+ * 首頁第一屏與專案展示內部保留自己的操作回饋，不套用。放在 base 層：各區塊自己寫的
+ * transition 與 Tailwind utility 優先。
+ */
+@layer base {
+  :where(a[href], button, summary):not(:where(#horizon, .exhibit) *) {
+    transition-property: color, background-color, border-color, text-decoration-color, box-shadow,
+      opacity, translate;
+    transition-duration: var(--motion-hover), var(--motion-hover), var(--motion-hover),
+      var(--motion-hover), var(--motion-hover), var(--motion-press), var(--motion-press);
+    transition-timing-function: var(--ease-draft);
+  }
+
+  :where(a[href], button:enabled, summary):not(:where(#horizon, .exhibit) *):active {
+    translate: 0 1px;
+    opacity: 0.78;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :where(a[href], button, summary):not(:where(#horizon, .exhibit) *) {
+      transition: none;
+    }
+  }
+}

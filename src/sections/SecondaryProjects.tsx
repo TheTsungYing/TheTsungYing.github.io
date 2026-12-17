@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react'
 import type { ProjectSlug } from '../data'
 import { ProjectLinks } from '../components/ProjectLinks'
+import { SplitText } from '../components/SplitText'
 import { TagList } from '../components/TagList'
 import { projectAnchorId, secondaryProjects, site } from '../data'
-import { container, heading2, heading3, metaText } from '../styles/classes'
+import { container, displayTitle, heading3, metaText } from '../styles/classes'
 import './secondary.css'
 
 /** 其他專案的細線圖示，畫法與主要專案列的 ProjectMark 相同。 */
@@ -41,12 +42,17 @@ export function SecondaryProjects() {
   return (
     <section id="more" className="pt-12" aria-labelledby="more-title">
       <div className={container}>
-        <h2 id="more-title" className={heading2}>
-          其他專案
+        <h2 id="more-title" className={displayTitle} aria-label="其他專案" data-reveal="" data-reveal-item="">
+          <SplitText text="其他專案" />
         </h2>
         <ul className="mt-6">
           {secondaryProjects.map((project) => (
-            <li key={project.slug} id={projectAnchorId(project.slug)} className="side-project">
+            <li
+              key={project.slug}
+              id={projectAnchorId(project.slug)}
+              className="side-project"
+              data-reveal="pen"
+            >
               <SideMark slug={project.slug} />
               <div className="side-heading">
                 <h3 className={heading3}>{project.name}</h3>

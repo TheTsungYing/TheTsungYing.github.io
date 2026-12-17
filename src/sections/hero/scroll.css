@@ -15,6 +15,7 @@ html:has(.sky-header) {
     pointer-events: auto;
   }
   nav {
+    position: relative;
     max-width: var(--container-sky-nav);
     margin: auto;
     border: 1px solid transparent;
@@ -31,19 +32,37 @@ html:has(.sky-header) {
     font-size: clamp(12.5px, 3.2vw, 15px);
     transition:
       font-size 0.32s,
-      color 0.25s;
+      color var(--motion-hover) var(--ease-draft),
+      opacity var(--motion-press) var(--ease-draft),
+      translate var(--motion-press) var(--ease-draft);
   }
   nav a[aria-current] {
     color: var(--color-horizon-gold);
     text-decoration: none;
-    &::after {
-      content: '';
-      position: absolute;
-      bottom: 2px;
-      width: 18px;
-      height: 2px;
-      background: currentColor;
-      border-radius: 3px;
+  }
+  /*
+   * 目前區塊的標示：一條短橫線，位置由 scroll.ts 寫入 --marker-x、--marker-y（連結底部中央）。
+   * 換區時沿導覽列滑到下一個連結；第一次出現與版面改變時直接定位（data-snap）。
+   */
+  .nav-marker {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 18px;
+    height: 2px;
+    border-radius: 3px;
+    background: var(--color-horizon-gold);
+    opacity: 0;
+    pointer-events: none;
+    transform: translate(calc(var(--marker-x, 0px) - 50%), calc(var(--marker-y, 0px) - 4px));
+    transition:
+      transform var(--motion-glide) var(--ease-draft),
+      opacity var(--motion-hover) var(--ease-draft);
+    &[data-on] {
+      opacity: 1;
+    }
+    &[data-snap] {
+      transition: opacity var(--motion-hover) var(--ease-draft);
     }
   }
   nav svg {
@@ -182,7 +201,8 @@ html:has(.sky-header) {
   .sky-header,
   .sky-header nav,
   .sky-header nav a,
-  .sky-header nav svg {
+  .sky-header nav svg,
+  .sky-header .nav-marker {
     transition: none;
   }
 }

@@ -26,7 +26,8 @@ interface Slot {
 /**
  * 主要專案的展示不需展開，直接排在頁面上。
  *
- * 展示程式在舞台距離畫面 320px 時才載入；舞台的空間預先保留，載入前後版面不位移。
+ * 訪客開始捲動後，展示程式在舞台距離畫面一屏時於閒置時間載入並初始化，避開該專案在畫面底部進場的那段捲動；
+ * 停在首頁時不載入。舞台進入畫面時還沒載入就立刻載入。舞台的空間預先保留，載入前後版面不位移。
  * 只有在畫面內的展示會播放，離開畫面或分頁被隱藏就停止。
  * 沒有 JS 或載入失敗時，舞台上留著取自展示畫面的縮圖。
  */
@@ -64,15 +65,20 @@ export function startProjects(root: HTMLElement) {
     })()
   }
 
+  const idle = (task: () => void) => {
+    if ('requestIdleCallback' in window) requestIdleCallback(task, { timeout: 800 })
+    else setTimeout(task, 200)
+  }
   const nearby = new IntersectionObserver(
     (entries) => {
       for (const entry of entries) {
         if (!entry.isIntersecting) continue
         nearby.unobserve(entry.target)
-        prepare(slots.get(entry.target)!)
+        const slot = slots.get(entry.target)!
+        idle(() => prepare(slot))
       }
     },
-    { rootMargin: '320px 0px' },
+    { rootMargin: '100% 0px' },
   )
   // 舞台進入畫面中段才算在畫面內，兩個展示交界時不會同時播放太久。
   const visible = new IntersectionObserver(
@@ -86,10 +92,13 @@ export function startProjects(root: HTMLElement) {
     },
     { rootMargin: '-18% 0px' },
   )
-  for (const stage of slots.keys()) {
-    nearby.observe(stage)
-    visible.observe(stage)
+  for (const stage of slots.keys()) visible.observe(stage)
+  const arm = () => {
+    window.removeEventListener('scroll', arm)
+    for (const stage of slots.keys()) nearby.observe(stage)
   }
+  if (window.scrollY > 0) arm()
+  else window.addEventListener('scroll', arm, { passive: true })
   document.addEventListener('visibilitychange', () => slots.forEach(sync))
 
   // 從「工作重點」的專案連結跳轉時先收起清單，再對齊專案，避免收起後目標往上移。

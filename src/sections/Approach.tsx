@@ -1,5 +1,7 @@
+import { SplitText } from '../components/SplitText'
 import { site } from '../data'
 import type { WorkflowStep } from '../data'
+import { displayTitle } from '../styles/classes'
 import { ReturnMark, Workflow } from './Workflow'
 import { StepArt, WorkflowMark } from './WorkflowArt'
 
@@ -93,23 +95,29 @@ export function Approach() {
       id="approach"
       className="border-b border-line py-10 md:py-16"
       aria-labelledby="approach-title"
+      data-reveal="pen"
     >
       <div className="px-approach-gutter mx-auto max-w-approach">
         <div className="grid items-start gap-6 md:grid-cols-2 md:gap-10 lg:gap-20">
           <div>
             <h2
               id="approach-title"
-              className="text-approach-title leading-tight font-semibold text-fg"
+              aria-label={title}
+              className={displayTitle}
+              data-reveal-item=""
             >
-              {title}
+              <SplitText text={title} />
             </h2>
-            <p className="mt-4 text-pretty leading-relaxed md:text-lg md:leading-loose">{statement}</p>
+            <p className="mt-4 text-pretty leading-relaxed md:text-lg md:leading-loose" data-reveal-item="">
+              {statement}
+            </p>
           </div>
           {responsibilities.length > 0 && (
             <ul className="grid gap-3 text-sm text-pretty text-muted lg:text-base">
               {responsibilities.map((item) => (
                 <li
                   key={item}
+                  data-reveal-item=""
                   className="flex gap-3 before:mt-[0.85em] before:h-px before:w-3 before:shrink-0 before:bg-accent"
                 >
                   {item}
@@ -119,7 +127,7 @@ export function Approach() {
           )}
         </div>
         {workflow.length > 0 && (
-          <div>
+          <div data-reveal="">
             <Workflow />
             <p className="mt-3 text-sm text-pretty text-muted md:text-center">{workflowNote}</p>
             <WorkflowList />

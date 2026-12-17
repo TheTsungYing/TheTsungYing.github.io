@@ -32,6 +32,8 @@ function measureTagline(line: HTMLElement) {
 export function startScroll(root: HTMLElement, skyState: Sky, mode: SkyMode) {
   const header = document.querySelector<HTMLElement>('.sky-header')!
   const toggle = header.querySelector<HTMLButtonElement>('#profile-sky')!
+  const nav = header.querySelector<HTMLElement>('nav')!
+  const marker = nav.querySelector<HTMLElement>('.nav-marker')
   const sections = Array.from(
     header.querySelectorAll<HTMLAnchorElement>('nav a[href^="#"]'),
     (link) => ({
@@ -95,8 +97,46 @@ export function startScroll(root: HTMLElement, skyState: Sky, mode: SkyMode) {
     if (current !== active) {
       current?.removeAttribute('aria-current')
       active?.setAttribute('aria-current', 'location')
+      // 從一個連結換到另一個時滑過去；第一次出現時直接定位在連結下方再淡入。
+      const appearing = !current
       current = active
+      placeMarker(appearing)
     }
+  }
+
+  /** 把目前區塊的標示放到連結底部中央。snap 時不經過滑動，用於第一次出現與版面改變。 */
+  function placeMarker(snap: boolean, link = current) {
+    if (!marker) return
+    if (!link) {
+      marker.removeAttribute('data-on')
+      return
+    }
+    marker.toggleAttribute('data-snap', snap)
+    marker.style.setProperty('--marker-x', `${link.offsetLeft + link.offsetWidth / 2}px`)
+    marker.style.setProperty('--marker-y', `${link.offsetTop + link.offsetHeight}px`)
+    if (snap) {
+      void marker.offsetWidth
+      marker.removeAttribute('data-snap')
+    }
+    marker.toggleAttribute('data-on', true)
+  }
+
+  // 導覽列縮合時連結的位置與字級會在轉場中改變，標示逐幀跟著；標示自己正在滑動時讓滑動接手新目標。
+  let following = 0
+  function follow() {
+    following = 0
+    if (!marker || !current) return
+    const gliding = marker
+      .getAnimations()
+      .some((animation) => (animation as CSSTransition).transitionProperty === 'transform')
+    placeMarker(!gliding)
+    const moving = nav
+      .getAnimations({ subtree: true })
+      .some((animation) => (animation.effect as KeyframeEffect | null)?.target !== marker)
+    if (moving) following = requestAnimationFrame(follow)
+  }
+  const track = () => {
+    following ||= requestAnimationFrame(follow)
   }
 
   function updateIntro(progress: number) {
@@ -159,6 +199,11 @@ export function startScroll(root: HTMLElement, skyState: Sky, mode: SkyMode) {
     for (const { section, link } of sections) {
       if (section.getBoundingClientRect().top < threshold) active = link
     }
+    // 從連結前往最後一區時，平滑捲動途中頁尾的天空可能加高頁面，抵達時不一定在最底端。
+    // 網址指向最後一區、且它整個出現在畫面中時也算到達；只看是否完整出現，在較高的畫面上會搶走前一區。
+    const last = sections.at(-1)
+    if (last && location.hash === last.link.hash && last.section.getBoundingClientRect().bottom <= height)
+      active = last.link
     updateNavigation(y, active, atCard)
 
     // 只推進背景層。觀測模式保留原投影，讓日月、標記和操作位置一致。
@@ -188,6 +233,8 @@ export function startScroll(root: HTMLElement, skyState: Sky, mode: SkyMode) {
   resize.observe(root)
   const sectionsObserver = new ResizeObserver(queue)
   for (const { section } of sections) sectionsObserver.observe(section)
+  nav.addEventListener('transitionrun', track)
+  new ResizeObserver(track).observe(nav)
   window.addEventListener('resize', queue)
   window.addEventListener('scroll', queue, { passive: true })
   window.addEventListener('pageshow', queue)
@@ -205,17 +252,38 @@ export function startScroll(root: HTMLElement, skyState: Sky, mode: SkyMode) {
   new MutationObserver(queue).observe(canvas, { attributes: true, attributeFilter: ['hidden'] })
   update()
 
-  // 延續層只在訪客開始往下捲、且下一個區塊接近或已越過畫面時才載入；停在首頁不載入。
+  // 延續層在停留首頁的閒置時間預先建立、先不顯示；訪客開始往下捲、且下一個區塊接近或已越過畫面時才接上。
+  // 建立時有著色器編譯與貼圖上傳，放在捲動途中會和主要專案的進場搶同一段時間。
   // 以位置判斷而不用 IntersectionObserver：從導覽直接跳到頁尾時，下一個區塊不會出現在畫面中。
   const next = document.querySelector('#horizon ~ section')
   if (mode !== 'off' && next) {
+    let begun = false
+    let show = () => {}
+    const shown = new Promise<void>((resolve) => (show = resolve))
+    // 首頁天空沒有建立成功（沒有 WebGL 2）時不載入，延續層同樣無法建立。
+    const begin = () => {
+      if (begun || !skyState.ready()) return
+      begun = true
+      void import('./night').then(({ startNight }) => startNight(skyState, root, shown))
+    }
     const arm = () => {
-      // 首頁天空沒有建立成功（沒有 WebGL 2）時不載入，延續層同樣無法建立。
       if (!skyState.ready() || window.scrollY <= 0 || next.getBoundingClientRect().top > window.innerHeight * 1.35) return
       window.removeEventListener('scroll', arm)
-      void import('./night').then(({ startNight }) => startNight(skyState, root))
+      begin()
+      show()
     }
     window.addEventListener('scroll', arm, { passive: true })
     arm()
+    const idle = (task: () => void) => {
+      if ('requestIdleCallback' in window) requestIdleCallback(task, { timeout: 3000 })
+      else setTimeout(task, 1200)
+    }
+    // 首頁天空可能還在建立：每次閒置時檢查一次，最多等十次。
+    const early = (tries: number) => idle(() => {
+      begin()
+      if (!begun && tries > 0) setTimeout(() => early(tries - 1), 500)
+    })
+    if (document.readyState === 'complete') early(10)
+    else window.addEventListener('load', () => early(10), { once: true })
   }
 }

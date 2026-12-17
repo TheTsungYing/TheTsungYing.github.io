@@ -95,9 +95,9 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .side-links a::after {
-    transition: transform 0.22s;
+    transition: transform var(--motion-hover) var(--ease-draft);
   }
   .side-links a:is(:hover, :focus-visible)::after {
-    transform: translate(2px, -2px);
+    transform: translate(var(--motion-nudge), calc(-1 * var(--motion-nudge)));
   }
 }

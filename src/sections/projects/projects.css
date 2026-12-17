@@ -17,11 +17,32 @@
     --case-gap: clamp(28px, 4.6vw, 56px);
   }
   #projects-title {
-    font-size: clamp(26px, 3.1vw, 40px);
-    font-weight: 600;
+    grid-row: 1;
     margin: 0;
-    line-height: 1.25;
-    letter-spacing: 0.015em;
+  }
+  /*
+   * 「工作重點」：收合時與大標題同一列、靠右；展開的內容排在標題下方的第二列，不論標題多高，
+   * 都從標題下緣之下開始，展開或收合時標題不動。
+   * details 跨第一、二列並沿用外層的格線（subgrid）：summary 在第一列右側，展開的內容區塊在第二列。
+   * 不支援 subgrid 或 ::details-content 的瀏覽器把整個 details 排在標題下方一列。
+   */
+  .focus-areas {
+    grid-row: 2;
+  }
+  @supports (grid-template-rows: subgrid) and selector(::details-content) {
+    .focus-areas {
+      grid-row: 1 / span 2;
+      display: grid;
+      grid-template-columns: subgrid;
+      grid-template-rows: subgrid;
+    }
+    .focus-areas > summary {
+      grid-area: 1 / 2;
+      align-self: start;
+    }
+    .focus-areas::details-content {
+      grid-area: 2 / 1 / auto / -1;
+    }
   }
   .focus-areas summary {
     cursor: pointer;
@@ -32,7 +53,10 @@
     font-size: 15px;
     color: var(--color-muted);
     min-height: 46px;
-    transition: color 0.18s;
+    transition:
+      color var(--motion-hover) var(--ease-draft),
+      opacity var(--motion-press) var(--ease-draft),
+      translate var(--motion-press) var(--ease-draft);
   }
   .focus-areas summary::after {
     width: 7px;
@@ -42,10 +66,19 @@
     border-width: 0 1.5px 1.5px 0;
     transform: rotate(45deg) translateY(-2px);
     margin-right: 5px;
-    transition: transform 0.22s;
+    transition:
+      transform 0.22s,
+      translate var(--motion-hover) var(--ease-draft);
   }
   .focus-areas[open] summary::after {
     transform: rotate(225deg) translateY(-1px);
+  }
+  /* 展開記號朝自己指向的方向移動：收合時向下，展開時向上。 */
+  .focus-areas summary:hover::after {
+    translate: 0 var(--motion-nudge);
+  }
+  .focus-areas[open] summary:hover::after {
+    translate: 0 calc(-1 * var(--motion-nudge));
   }
   .focus-areas summary:is(:hover, :focus-visible),
   .focus-areas[open] summary {
@@ -403,9 +436,6 @@
       padding-inline: clamp(18px, 5.5vw, 36px);
       --glyph: 36px;
     }
-    #projects-title {
-      line-height: 46px;
-    }
     .area-list {
       grid-template-columns: 1fr;
       padding-top: 14px;
@@ -433,11 +463,6 @@
     }
     .focus-areas summary {
       font-size: 14px;
-    }
-  }
-  @media (max-width: 475px) {
-    #projects-title {
-      font-size: 25px;
     }
   }
   .exhibit {
@@ -742,9 +767,16 @@
     height: 8px;
     margin-right: 9px;
     flex: none;
+    transition: translate var(--motion-hover) var(--ease-draft);
   }
   .decision-extra[open] summary:after {
     transform: rotate(225deg);
+  }
+  .decision-extra summary:hover::after {
+    translate: 0 var(--motion-nudge);
+  }
+  .decision-extra[open] summary:hover::after {
+    translate: 0 calc(-1 * var(--motion-nudge));
   }
   .decision-extra[open] {
     padding-bottom: 14px;
@@ -785,6 +817,14 @@
   .case-actions a:hover {
     text-decoration: underline;
     text-underline-offset: 4px;
+  }
+  /* 對外連結的箭頭朝右上方移動，與頁尾、其他專案的連結相同。 */
+  .case-actions a > span {
+    display: inline-block;
+    transition: translate var(--motion-hover) var(--ease-draft);
+  }
+  .case-actions a:is(:hover, :focus-visible) > span {
+    translate: var(--motion-nudge) calc(-1 * var(--motion-nudge));
   }
   @media (min-width: 741px) and (max-width: 960px) {
     .exhibit {

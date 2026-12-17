@@ -7,6 +7,7 @@
  * 對比（WCAG）：fg / muted / link 在 canvas 與 surface 上皆達 AA（4.5:1）以上。
  */
 @import "tailwindcss";
+@import "./motion.css";
 
 @theme {
   /* 顏色 */
@@ -87,7 +88,41 @@
   /* 開發方式 */
   --container-approach: 71rem;
   --spacing-approach-gutter: clamp(1.125rem, 5.5vw, 4.625rem);
-  --text-approach-title: clamp(1.5625rem, 3.1vw, 2.5rem);
+  /* 首頁以下各區塊的大標題：320 寬 32px，1280 寬 56px，隨寬度線性變化，最大 60px（1440 寬以上）。 */
+  --text-display: clamp(2rem, 1.5rem + 2.5vw, 3.75rem);
+  --text-display--line-height: 1.15;
+  --tracking-display: -0.02em;
+
+  /*
+   * 動態：全站共用的時間與曲線，規則在 motion.css。
+   * draft 先快後慢，用於進場、標示移動與游標回饋；偏好減少動態效果時這些動態都不執行。
+   */
+  --ease-draft: cubic-bezier(0.16, 1, 0.3, 1);
+  /* 進場：區塊上緣的細線描過的時間；項目開始前的等待與同一批項目之間的間隔；線條圖示描繪的時間。 */
+  --motion-pen: 760ms;
+  --motion-lead: 140ms;
+  --motion-stagger: 90ms;
+  --motion-plot: 800ms;
+  /* 頁首目前區塊的標示從上一個連結移到下一個。 */
+  --motion-glide: 480ms;
+  /* 游標移入與按下。 */
+  --motion-hover: 200ms;
+  --motion-press: 90ms;
+  /* 細線箭頭與展開記號在移入時朝自己指向的方向移動的距離。 */
+  --motion-nudge: 2px;
+  /*
+   * 自己播完的進場：內文與清單、圖（展示框、流程圖）的播放時間；逐字標題每個字的時間與第一個字到最後一個字
+   * 開始的間隔（整個標題約一秒）；上升、滑入與每個字上升的距離。
+   */
+  --motion-text: 650ms;
+  --motion-frame: 750ms;
+  --motion-char: 600ms;
+  --motion-char-spread: 400ms;
+  --motion-rise: 0.75rem;
+  --motion-slide: 1rem;
+  --motion-char-rise: 0.45em;
+  /* 遠層裝飾細線隨捲動的位移。 */
+  --motion-drift-far: 6rem;
 }
 
 @layer base {

@@ -1,6 +1,7 @@
 import { collection } from '../data/exhibits'
 import type { ReactNode } from 'react'
 import { ProjectMark } from './ProjectMark'
+import { SplitText } from './SplitText'
 import { pillars, projectAnchorId } from '../data'
 import type { Project, ProjectSlug } from '../data'
 import { bulletList, heading4, metaText } from '../styles/classes'
@@ -47,11 +48,12 @@ export function ProjectCard({ project, children }: ProjectCardProps) {
       aria-labelledby={headingId}
       data-project={project.slug}
       className={`case case-${layout}`}
+      data-reveal="pen"
     >
       <header className="case-head">
-        <h3 id={headingId} className="case-name">
+        <h3 id={headingId} className="case-name" aria-label={project.name}>
           <ProjectMark slug={project.slug} />
-          {project.name}
+          <SplitText text={project.name} />
         </h3>
         <p className="case-tagline">{project.tagline}</p>
       </header>

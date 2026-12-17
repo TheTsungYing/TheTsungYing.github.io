@@ -12,14 +12,14 @@ const sourceUrl = 'https://github.com/TheTsungYing/TheTsungYing.github.io'
  */
 export function SiteFooter() {
   return (
-    <footer className="site-ending border-t border-line bg-horizon">
+    <footer className="site-ending border-t border-line bg-horizon" data-reveal="pen">
       <div className={`${container} ending-layout`}>
-        <div className="ending-identity">
+        <div className="ending-identity" data-reveal-item="">
           <p className="font-display text-3xl leading-none tracking-[-0.03em] text-fg">
             {site.name}
           </p>
         </div>
-        <div className="ending-actions">
+        <div className="ending-actions" data-reveal-item="">
           <div className="ending-links">
             <ProfileLinks label="頁尾個人頁面" />
             <ExternalLink href={sourceUrl}>本站原始碼</ExternalLink>

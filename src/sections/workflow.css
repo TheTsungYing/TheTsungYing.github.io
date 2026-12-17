@@ -419,6 +419,12 @@
 .flow-list summary svg { color: var(--color-accent); }
 .flow-list summary:is(:hover, :focus-visible) { border-color: var(--color-accent); }
 .flow-list[open] summary svg:last-child { transform: rotate(180deg); }
+/* 展開記號朝自己指向的方向移動：收合時向下，展開時向上。 */
+@media (prefers-reduced-motion: no-preference) {
+  .flow-list summary svg:last-child { transition: translate var(--motion-hover) var(--ease-draft); }
+}
+.flow-list summary:hover svg:last-child { translate: 0 var(--motion-nudge); }
+.flow-list[open] summary:hover svg:last-child { translate: 0 calc(-1 * var(--motion-nudge)); }
 
 .flow-outline {
   --illustration: clamp(1.75rem, 5vw, 2.25rem);

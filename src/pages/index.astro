@@ -29,12 +29,22 @@ import {
 <script>
   import { startCapabilities } from '../sections/capabilityControls'
   import { startProjects } from '../sections/projects/controller'
+  import { startMotion, startSmoothScroll } from '../sections/reveal'
 
   const projects = document.getElementById('projects')
   if (projects) startProjects(projects)
 
   const capabilities = document.getElementById('capabilities')
   if (capabilities) startCapabilities(capabilities)
+
+  // 在各區塊的程式顯示出自己的互動版面之後啟動。進場只在全部設定完成後才隱藏內容；
+  // 失敗時內容維持直接顯示，也不影響下方其他互動。
+  try {
+    startMotion()
+  } catch (error) {
+    console.warn('無法啟動捲動進場', error)
+  }
+  startSmoothScroll()
 
   const flow = document.querySelector('.flow-map')
   const replay = document.querySelector<HTMLButtonElement>('#workflow-replay')

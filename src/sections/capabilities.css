@@ -14,7 +14,6 @@
 #capabilities button { text-align: left; border-radius: var(--radius-md); }
 #capabilities :is(a, button, summary):focus-visible { outline-offset: 2px; }
 
-#capabilities-title { font-size: clamp(1.4375rem, 3.6vw, var(--text-2xl)); }
 
 /* 標籤一律用等寬字。 */
 .cap-label,
@@ -298,10 +297,15 @@
 @media (prefers-reduced-motion: no-preference) {
   .cap-thumb, .cap-project a, .cap-tools summary svg, #capabilities button, .cap-icon,
   #capabilities .project-mark, .cap-port {
-    transition: color .18s, background-color .2s, border-color .2s, box-shadow .2s, transform .25s;
+    transition-property: color, background-color, border-color, box-shadow, transform, opacity, translate;
+    transition-duration: var(--motion-hover), var(--motion-hover), var(--motion-hover), var(--motion-hover),
+      var(--motion-hover), var(--motion-press), var(--motion-press);
+    transition-timing-function: var(--ease-draft);
   }
   .cap-traces path { transition: opacity .25s ease-out; }
-  .cap-project a:hover { transform: translate(2px, -2px); }
+  .cap-project a:is(:hover, :focus-visible) {
+    transform: translate(var(--motion-nudge), calc(-1 * var(--motion-nudge)));
+  }
   .cap-map[data-ready] [data-visible] { animation: cap-show .2s ease-out; }
 }
 

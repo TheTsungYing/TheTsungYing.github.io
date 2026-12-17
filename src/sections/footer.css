@@ -93,17 +93,13 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .ending-links a::after,
-  .ending-up,
   .ending-up svg {
-    transition:
-      color 0.22s,
-      border-color 0.22s,
-      transform 0.22s;
+    transition: transform var(--motion-hover) var(--ease-draft);
   }
   .ending-links a:is(:hover, :focus-visible)::after {
-    transform: translate(2px, -2px);
+    transform: translate(var(--motion-nudge), calc(-1 * var(--motion-nudge)));
   }
   .ending-up:is(:hover, :focus-visible) svg {
-    transform: translateY(-3px);
+    transform: translateY(calc(-1 * var(--motion-nudge)));
   }
 }
