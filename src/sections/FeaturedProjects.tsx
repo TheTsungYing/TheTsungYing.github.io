@@ -4,6 +4,7 @@ import { SectionPath } from '../components/SectionPath'
 import { SplitText } from '../components/SplitText'
 import { featuredProjects, site } from '../data'
 import { displayTitle } from '../styles/classes'
+import { pixelText } from '../styles/pixelFont'
 import { Pillars } from './Pillars'
 import { Exhibit } from './projects/Exhibit'
 import './projects/projects.css'
@@ -19,7 +20,7 @@ export function FeaturedProjects() {
           data-reveal-item=""
         >
           <SectionPath path={site.sectionPaths.projects} />
-          <SplitText text={collection.title} />
+          <SplitText text={pixelText(collection.title)} />
         </h2>
         <Pillars />
         <div className="project-list col-span-full min-w-0">

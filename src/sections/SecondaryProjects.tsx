@@ -6,6 +6,7 @@ import { SplitText } from '../components/SplitText'
 import { TagList } from '../components/TagList'
 import { projectAnchorId, secondaryProjects, site } from '../data'
 import { container, displayTitle, heading3, metaText } from '../styles/classes'
+import { pixelText } from '../styles/pixelFont'
 import './secondary.css'
 
 /** 其他專案的細線圖示，畫法與主要專案列的 ProjectMark 相同。 */
@@ -45,7 +46,7 @@ export function SecondaryProjects() {
       <div className={container}>
         <h2 id="more-title" className={displayTitle} aria-label="其他專案" data-reveal="" data-reveal-item="">
           <SectionPath path={site.sectionPaths.more} />
-          <SplitText text="其他專案" />
+          <SplitText text={pixelText('其他專案')} />
         </h2>
         <ul className="mt-6">
           {secondaryProjects.map((project) => (

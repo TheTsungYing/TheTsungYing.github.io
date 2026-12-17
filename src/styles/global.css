@@ -29,10 +29,11 @@
   --color-accent-hover: #ffe3be;
   --color-agent: #80e1dc;
 
-  /* 字型：系統字型堆疊，不載入 webfont */
+  /* 字型：內文與介面用系統字型堆疊；像素字只用在首頁標語與區塊大標題（見下方 pixel-text） */
   --font-*: initial;
   --font-sans: system-ui, -apple-system, "Segoe UI", "PingFang TC", "Microsoft JhengHei",
     "Noto Sans TC", "Helvetica Neue", Arial, sans-serif;
+  --font-pixel: "TsungYing Pixel", var(--font-sans);
   --font-mono: ui-monospace, "SFMono-Regular", "Cascadia Mono", Consolas, "Liberation Mono",
     Menlo, monospace;
 
@@ -74,8 +75,6 @@
   --color-horizon-light: #f2cbab;
   --color-horizon-copy: #c1c2c5;
   --text-horizon-name: clamp(3.6rem, 11vw, 6.65rem);
-  --text-horizon-tagline: clamp(1.4375rem, 3.16vw, 2.75rem);
-  --text-horizon-tagline-mobile: clamp(1.4375rem, 5.6vw, 2rem);
   --text-horizon-intro: clamp(0.9375rem, 1.37vw, 1.0625rem);
   --container-sky-nav: 43.125rem;
   --container-sky-nav-compact: 33.4375rem;
@@ -88,10 +87,6 @@
   /* 開發方式 */
   --container-approach: 71rem;
   --spacing-approach-gutter: clamp(1.125rem, 5.5vw, 4.625rem);
-  /* 首頁以下各區塊的大標題：320 寬 32px，1280 寬 56px，隨寬度線性變化，最大 60px（1440 寬以上）。 */
-  --text-display: clamp(2rem, 1.5rem + 2.5vw, 3.75rem);
-  --text-display--line-height: 1.15;
-  --tracking-display: -0.02em;
 
   /*
    * 動態：全站共用的時間與曲線，規則在 motion.css。
@@ -148,6 +143,54 @@
    */
   --motion-poke: 720ms;
   --motion-hi-delay: 1.2s;
+}
+
+/*
+ * 像素字：俐方體 11 號的子集，改名為 TsungYing Pixel（OFL 的保留名稱不可用於修改版本）。
+ * 子集由 scripts/subset-pixel-font.py 產生；授權原文在 public/fonts/OFL.txt。
+ * 字型檔約 5 KB，首頁以 preload 先行載入；swap 讓文字在字型到達前先以系統字型顯示，不留空白。
+ * 行高與字級固定，換成像素字時不推動版面。
+ */
+@font-face {
+  font-family: "TsungYing Pixel";
+  src: url("/fonts/tsungying-pixel.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+/*
+ * 像素字的字級。字型的一個像素是 1/12 em，字級乘上裝置像素比是 12 的整數倍時，每個像素才剛好落在螢幕像素上；
+ * 否則筆畫寬窄不一，邊緣多出灰邊。元素以 --pixel-size 指定顯示縮放 100% 時的字級（12 的整數倍），
+ * 再依裝置像素比換算到最接近的對齊值，例如 60px 在 125% 時為 57.6px（72 個螢幕像素）。
+ *
+ * 裝置像素比只能以媒體查詢取得，下面列出常見的顯示縮放；整數倍率（100%、200%、300%）不需換算。
+ * 沒列到的倍率與不支援 round() 的瀏覽器使用未換算的 --pixel-size。
+ */
+:root {
+  --pixel-dpr: 1;
+}
+@media (min-resolution: 1.095dppx) and (max-resolution: 1.105dppx) { :root { --pixel-dpr: 1.1; } }
+@media (min-resolution: 1.195dppx) and (max-resolution: 1.205dppx) { :root { --pixel-dpr: 1.2; } }
+@media (min-resolution: 1.245dppx) and (max-resolution: 1.255dppx) { :root { --pixel-dpr: 1.25; } }
+@media (min-resolution: 1.495dppx) and (max-resolution: 1.505dppx) { :root { --pixel-dpr: 1.5; } }
+@media (min-resolution: 1.745dppx) and (max-resolution: 1.755dppx) { :root { --pixel-dpr: 1.75; } }
+@media (min-resolution: 2.245dppx) and (max-resolution: 2.255dppx) { :root { --pixel-dpr: 2.25; } }
+@media (min-resolution: 2.495dppx) and (max-resolution: 2.505dppx) { :root { --pixel-dpr: 2.5; } }
+@media (min-resolution: 2.62dppx) and (max-resolution: 2.63dppx) { :root { --pixel-dpr: 2.625; } }
+@media (min-resolution: 2.745dppx) and (max-resolution: 2.755dppx) { :root { --pixel-dpr: 2.75; } }
+@media (min-resolution: 3.495dppx) and (max-resolution: 3.505dppx) { :root { --pixel-dpr: 3.5; } }
+
+/* 字型只有單一字重：不合成粗體；字形本身已含字間的空隙，字距為 0。 */
+@utility pixel-text {
+  font-family: var(--font-pixel);
+  font-weight: 400;
+  font-synthesis: none;
+  letter-spacing: 0;
+  font-size: var(--pixel-size);
+  @supports (font-size: round(nearest, 1px, 1px)) {
+    font-size: calc(round(nearest, var(--pixel-size) * var(--pixel-dpr), 12px) / var(--pixel-dpr));
+  }
 }
 
 @layer base {

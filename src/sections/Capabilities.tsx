@@ -5,6 +5,7 @@ import { SplitText } from '../components/SplitText'
 import { capabilities, findProject, projectAnchorId, projects, site, techIndex } from '../data'
 import type { Project } from '../data'
 import { container, displayTitle, inlineList, metaText, section } from '../styles/classes'
+import { pixelText } from '../styles/pixelFont'
 import { CapabilityIcon } from './CapabilityArt'
 import './capabilities.css'
 
@@ -129,7 +130,7 @@ function WorkMap() {
       <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2" data-reveal-item="">
         <h2 id="capabilities-title" className={displayTitle} aria-label="我負責的工作">
           <SectionPath path={site.sectionPaths.capabilities} />
-          <SplitText text="我負責的工作" />
+          <SplitText text={pixelText('我負責的工作')} />
         </h2>
         <span className="cap-label cap-enhanced ml-auto">佐證專案</span>
       </div>

@@ -136,10 +136,9 @@ html:has(.sky-header) {
     max-width: var(--container-sky-intro);
     margin-top: 24px;
   }
+  /* 字型與字級由 pixel-text 決定（見 Horizon.astro）。 */
   .sky-tagline {
-    font-size: var(--text-horizon-tagline-mobile);
-    line-height: 1.52;
-    letter-spacing: 0.02em;
+    line-height: 1.5;
     text-wrap: balance;
     text-shadow: 0 1px 9px #0a0c0f;
   }
@@ -155,9 +154,6 @@ html:has(.sky-header) {
   @media (width >= 720px) {
     .sky-intro {
       margin-top: 36px;
-    }
-    .sky-tagline {
-      font-size: var(--text-horizon-tagline);
     }
     .sky-copy {
       max-width: 600px;

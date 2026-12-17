@@ -23,6 +23,13 @@ Natural Earth · 1:10m Admin 0, Taiwan
 https://www.naturalearthdata.com/downloads/10m-cultural-vectors/10m-admin-0-countries/
 台灣周邊的八段外環，經緯度取至小數點後四位。
 
+標語與區塊大標題的像素字（/fonts/tsungying-pixel.woff2）
+俐方體 11 號（Cubic 11）· Copyright (c) 2022-2025 ACh; Copyright (c) 2022 Cubic 11 Project Authors
+以 M+ BITMAP FONTS 的 M+ gothic 12r 為基礎改作
+https://github.com/ACh-K/Cubic-11
+SIL Open Font License 1.1 · https://openfontlicense.org/ · 授權原文：/fonts/OFL.txt
+已修改：只保留標語與標題用到的字元、基本 ASCII 與常用全形標點，製成 WOFF2 子集；依授權，修改版本不使用保留字型名稱「Cubic」「俐方體」，字族名稱改為 TsungYing Pixel。
+
 Astronomy Engine
 https://github.com/cosinekitty/astronomy
 

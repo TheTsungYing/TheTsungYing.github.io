@@ -5,6 +5,8 @@
  * `head` 決定 SEO 標籤的種類：
  * - `home`：首頁，輸出 canonical、Open Graph、Twitter 與 JSON-LD（`renderHead()`）。
  * - `noindex`：不應被索引的頁面（例如 404），只輸出標題與 `noindex`（`renderNoindexHead()`）。
+ *
+ * 首頁先行載入標語與大標題用的像素字（global.css 的 `@font-face`），避免文字等字型時延後出現。
  */
 import { site } from '../data'
 import { renderHead, renderNoindexHead } from '../seo'
@@ -26,6 +28,9 @@ const headHtml = props.head === 'home' ? renderHead() : renderNoindexHead(props.
     <link rel="icon" href="/favicon.ico" sizes="48x48" />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    {props.head === 'home' && (
+      <link rel="preload" href="/fonts/tsungying-pixel.woff2" as="font" type="font/woff2" crossorigin />
+    )}
     <Fragment set:html={headHtml} />
   </head>
   <body class="min-w-0 bg-canvas font-sans text-base leading-normal text-fg wrap-break-word">

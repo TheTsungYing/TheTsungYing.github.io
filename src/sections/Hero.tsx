@@ -1,5 +1,6 @@
 import { Clauses } from '../components/Clauses'
 import { site } from '../data'
+import { pixelText } from '../styles/pixelFont'
 
 /** 首頁的幽靈與旁邊的招呼。招呼是一般段落，輔助技術讀到一次；樣式在 hero/ghost.css。 */
 export function Ghost() {
@@ -41,9 +42,9 @@ export function Intro() {
   )
 }
 
-/** 標語：欄寬不夠時只在逗號後換行。 */
+/** 標語：像素字，欄寬不夠時只在逗號後換行。 */
 export function Tagline() {
-  return <Clauses text={site.tagline} />
+  return <Clauses text={pixelText(site.tagline)} />
 }
 
 export function ProfileActions() {

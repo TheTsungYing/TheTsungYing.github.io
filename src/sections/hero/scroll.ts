@@ -231,6 +231,17 @@ export function startScroll(root: HTMLElement, skyState: Sky, mode: SkyMode) {
   })
   resize.observe(line)
   resize.observe(root)
+  // 標語用像素字。字型到達前量到的可能是備用字型的寬度，到達後重新量一次，打字的游標才會停在字的右緣。
+  // 字型載入失敗時文字改用備用字型，同樣重新量。
+  const tagline = getComputedStyle(line)
+  const remeasure = () => {
+    stops = measureTagline(line)
+    previousProgress = typed = -1
+    queue()
+  }
+  void document.fonts
+    .load(`${tagline.fontWeight} ${tagline.fontSize} ${tagline.fontFamily}`, line.textContent ?? '')
+    .then(remeasure, remeasure)
   const sectionsObserver = new ResizeObserver(queue)
   for (const { section } of sections) sectionsObserver.observe(section)
   nav.addEventListener('transitionrun', track)

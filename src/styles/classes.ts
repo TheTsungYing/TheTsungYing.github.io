@@ -19,10 +19,12 @@ export const link =
   'text-link underline underline-offset-[0.2em] wrap-anywhere hover:text-link-hover'
 
 /**
- * 首頁以下各區塊的大標題（h2）：大字、系統無襯線字型，不含外距。內容以 SplitText 拆成逐字。
+ * 首頁以下各區塊的大標題（h2）：像素字，不含外距。內容以 SplitText 拆成逐字，文字以 pixelText() 檢查子集沒有缺字。
+ * 字級在 767px 以下 36px、768 到 1279px 48px、1280px 以上 60px，依顯示縮放換算的規則在 global.css 的 pixel-text。
  * 是定位容器：標題上方的路徑（SectionPath）以它為基準放進上方的留白。
  */
-export const displayTitle = 'relative text-display font-bold tracking-display text-fg'
+export const displayTitle =
+  'relative pixel-text leading-[1.2] text-fg [--pixel-size:36px] md:[--pixel-size:48px] xl:[--pixel-size:60px]'
 
 /** 區塊標題（h2）的字級，不含外距。 */
 export const heading2 = 'text-2xl font-bold leading-tight'

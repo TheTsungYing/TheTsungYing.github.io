@@ -3,6 +3,7 @@ import { SplitText } from '../components/SplitText'
 import { site } from '../data'
 import type { WorkflowStep } from '../data'
 import { displayTitle } from '../styles/classes'
+import { pixelText } from '../styles/pixelFont'
 import { ReturnMark, Workflow } from './Workflow'
 import { StepArt, WorkflowMark } from './WorkflowArt'
 
@@ -108,7 +109,7 @@ export function Approach() {
               data-reveal-item=""
             >
               <SectionPath path={site.sectionPaths.approach} />
-              <SplitText text={title} />
+              <SplitText text={pixelText(title)} />
             </h2>
             <p className="mt-4 text-pretty leading-relaxed md:text-lg md:leading-loose" data-reveal-item="">
               {statement}
