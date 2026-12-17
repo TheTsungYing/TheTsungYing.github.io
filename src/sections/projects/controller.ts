@@ -1,7 +1,9 @@
 import type { ProjectSlug } from '../../data'
 
 interface Exhibit {
+  /** 展示進入畫面：開始或接續播放。 */
   open(): void
+  /** 展示離開畫面或分頁被隱藏：停止播放。 */
   close(): void
 }
 type View = { mount: (box: HTMLElement) => Exhibit }
@@ -12,105 +14,89 @@ const loaders: Partial<Record<ProjectSlug, () => Promise<View>>> = {
   bettabyte: () => import('./aquarium'),
 }
 
-/** 只增強原生 details。未載入程式時，摘要、設計取捨與完整資料仍能展開。 */
+interface Slot {
+  readonly box: HTMLElement
+  readonly load: () => Promise<View>
+  instance?: Exhibit
+  loading?: Promise<void>
+  inView: boolean
+  playing: boolean
+}
+
+/**
+ * 主要專案的展示不需展開，直接排在頁面上。
+ *
+ * 展示程式在舞台距離畫面 320px 時才載入；舞台的空間預先保留，載入前後版面不位移。
+ * 只有在畫面內的展示會播放，離開畫面或分頁被隱藏就停止。
+ * 沒有 JS 或載入失敗時，舞台上留著取自展示畫面的縮圖。
+ */
 export function startProjects(root: HTMLElement) {
-  const areas = root.querySelector<HTMLDetailsElement>('.focus-areas')!
+  const areas = root.querySelector<HTMLDetailsElement>('.focus-areas')
   const cards = Array.from(root.querySelectorAll<HTMLElement>('article[data-project]'))
-  const motion = matchMedia('(prefers-reduced-motion: reduce)')
-  const disclosure = (el: HTMLElement) =>
-    el.querySelector<HTMLDetailsElement>('.project-disclosure')!
-  const hashFor = (el: HTMLElement) => '#' + el.id
+  const slots = new Map<Element, Slot>()
+
   for (const card of cards) {
-    const group = disclosure(card)
-    const title = group.querySelector<HTMLElement>('.scan-title')!
-    const body = group.querySelector<HTMLElement>('.project-body')!
-    const close = group.querySelector<HTMLButtonElement>('.collapse-card')!
-    const box = group.querySelector<HTMLElement>('[data-exhibit]')
-    const loader = loaders[card.dataset.project as ProjectSlug]
-    let instance: Exhibit | undefined
-    let loading = false
-    let openingFromLink = false
-
-    async function show() {
-      if (!box || !loader || loading) return
-      if (!instance) {
-        loading = true
-        try {
-          const module = await loader()
-          if (!group.open) return
-          box.hidden = false
-          instance = module.mount(box)
-        } catch (error) {
-          box.hidden = true
-          console.warn('無法載入專案展示', error)
-          return
-        } finally {
-          loading = false
-        }
-      }
-      instance.open()
-    }
-
-    // 預設展開的專案不在載入時下載展示程式，捲動到附近才載入。
-    let nearby: IntersectionObserver | undefined
-    if (group.open && box && loader) {
-      nearby = new IntersectionObserver(
-        (entries) => {
-          if (!entries.some((entry) => entry.isIntersecting)) return
-          nearby?.disconnect()
-          nearby = undefined
-          if (group.open) void show()
-        },
-        { rootMargin: '240px 0px' },
-      )
-      nearby.observe(body)
-    }
-
-    close.hidden = false
-    close.onclick = () => {
-      group.open = false
-      title.focus({ preventScroll: true })
-      card.scrollIntoView({ block: 'start' })
-    }
-    // 以 open 屬性預設展開時，瀏覽器也會送出 toggle；狀態沒有改變就不處理，避免載入時捲動或改寫網址。
-    let wasOpen = group.open
-    group.ontoggle = () => {
-      if (group.open === wasOpen) return
-      wasOpen = group.open
-      nearby?.disconnect()
-      nearby = undefined
-      if (!group.open) {
-        instance?.close()
-        if (location.hash === hashFor(card)) history.replaceState(null, '', hashFor(root))
-        return
-      }
-      // 舊版瀏覽器也只展開一個主要專案。
-      for (const other of cards) if (other !== card) disclosure(other).open = false
-      if (location.hash !== hashFor(card)) history.replaceState(null, '', hashFor(card))
-      void show()
-      if (!motion.matches)
-        body.animate(
-          [
-            { opacity: 0.25, transform: 'translateY(-6px)' },
-            { opacity: 1, transform: 'none' },
-          ],
-          { duration: 235, easing: 'ease-out' },
-        )
-      card.scrollIntoView({
-        block: 'start',
-        behavior: openingFromLink || motion.matches ? 'instant' : 'smooth',
-      })
-      openingFromLink = false
-    }
-    const follow = () => {
-      if (location.hash !== hashFor(card)) return
-      areas.open = false
-      if (!group.open) {
-        openingFromLink = true
-        group.open = true
-      } else card.scrollIntoView({ block: 'start' })
-    }
-    window.addEventListener('hashchange', follow)
-    follow()
+    const box = card.querySelector<HTMLElement>('[data-exhibit]')
+    const stage = box?.querySelector('.show-stage')
+    const load = loaders[card.dataset.project as ProjectSlug]
+    if (box && stage && load) slots.set(stage, { box, load, inView: false, playing: false })
   }
+
+  function sync(slot: Slot) {
+    const play = slot.inView && !document.hidden
+    if (!slot.instance || play === slot.playing) return
+    slot.playing = play
+    if (play) slot.instance.open()
+    else slot.instance.close()
+  }
+
+  function prepare(slot: Slot) {
+    slot.loading ??= (async () => {
+      try {
+        const module = await slot.load()
+        slot.instance = module.mount(slot.box)
+        sync(slot)
+      } catch (error) {
+        // 載入失敗時舞台保留縮圖，展示的操作元件隱藏。
+        slot.box.dataset.state = 'failed'
+        console.warn('無法載入專案展示', error)
+      }
+    })()
+  }
+
+  const nearby = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue
+        nearby.unobserve(entry.target)
+        prepare(slots.get(entry.target)!)
+      }
+    },
+    { rootMargin: '320px 0px' },
+  )
+  // 舞台進入畫面中段才算在畫面內，兩個展示交界時不會同時播放太久。
+  const visible = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        const slot = slots.get(entry.target)!
+        slot.inView = entry.isIntersecting
+        if (slot.inView) prepare(slot)
+        sync(slot)
+      }
+    },
+    { rootMargin: '-18% 0px' },
+  )
+  for (const stage of slots.keys()) {
+    nearby.observe(stage)
+    visible.observe(stage)
+  }
+  document.addEventListener('visibilitychange', () => slots.forEach(sync))
+
+  // 從「工作重點」的專案連結跳轉時先收起清單，再對齊專案，避免收起後目標往上移。
+  window.addEventListener('hashchange', () => {
+    const card = cards.find((item) => '#' + item.id === location.hash)
+    if (!card || !areas?.open) return
+    areas.open = false
+    card.scrollIntoView({ block: 'start' })
+  })
 }

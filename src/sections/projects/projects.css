@@ -13,9 +13,8 @@
   & > div {
     max-width: 1136px;
     padding-inline: clamp(24px, 5.5vw, 74px);
-    --glyph: clamp(45px, 5vw, 61px);
-    --gutter: clamp(22px, 2.65vw, 36px);
-    --thumb: clamp(150px, 17vw, 200px);
+    --glyph: clamp(40px, 4.2vw, 52px);
+    --case-gap: clamp(28px, 4.6vw, 56px);
   }
   #projects-title {
     font-size: clamp(26px, 3.1vw, 40px);
@@ -81,181 +80,328 @@
   }
   .project-list {
     grid-column: 1/-1;
-    display: block;
     margin: 30px 0 0;
     border-bottom: 1px solid var(--color-line);
   }
-  article {
-    border-top: 1px solid var(--color-line);
-    scroll-margin-top: 16px;
-  }
-  .scan-title {
-    display: block;
-    list-style: none;
-    cursor: pointer;
-  }
-  .scan-open {
+  /*
+   * 每個主要專案各佔一段，內容全部直接排在頁面上。版面依展示的形狀而不同（ProjectCard 的 layouts）：
+   * atlas 路線圖橫跨整欄；sheet 立體模型與右側的說明欄像一張工程圖紙；
+   * gauge 標題橫跨上方，錶盤與操作並排；window 以整幅影片開場，名稱像展品標籤放在下方。
+   */
+  .case {
     display: grid;
-    width: 100%;
-    cursor: pointer;
-    min-height: clamp(106px, 14svh, 134px);
-    grid-template-columns: var(--glyph) 30% 1fr var(--thumb) 28px;
-    gap: var(--gutter);
-    align-items: center;
-    text-align: left;
-    position: relative;
-    padding-block: 24px;
-    line-height: 1.55;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'head' 'summary' 'exhibit' 'decide' 'more';
+    column-gap: var(--case-gap);
+    align-items: start;
+    border-top: 1px solid var(--color-line);
+    padding-block: clamp(44px, 6.5vw, 88px) clamp(36px, 5vw, 64px);
+    scroll-margin-top: 16px;
+    font-size: 16px;
+    line-height: 1.85;
+    color: var(--color-muted);
   }
-  .scan-name {
+  .case-head {
+    grid-area: head;
+    margin-bottom: 18px;
+  }
+  .case-name {
+    display: flex;
+    align-items: center;
+    gap: clamp(12px, 1.4vw, 18px);
+    margin: 0;
     font: 600 var(--text-project-name)/1.2 var(--font-sans);
     letter-spacing: -0.01em;
     color: var(--color-fg);
-    transition: color 0.2s;
-  }
-  .scan-use {
-    font-size: clamp(15px, 1.37vw, 17px);
-    font-weight: 450;
-    line-height: 1.75;
-    text-wrap: pretty;
-    color: var(--color-muted);
+    overflow-wrap: anywhere;
   }
   .project-mark {
-    width: 100%;
-    height: auto;
     display: block;
-    color: var(--color-muted);
-    transform-origin: center;
-    transition:
-      transform 0.25s,
-      color 0.25s;
+    flex: none;
+    width: var(--glyph);
+    height: auto;
+    color: var(--color-accent);
+  }
+  .case-tagline {
+    margin: 8px 0 0;
+    font-size: clamp(16px, 1.45vw, 18px);
+    font-weight: 450;
+    line-height: 1.7;
+    text-wrap: pretty;
+  }
+  .case-summary {
+    grid-area: summary;
+    max-width: 900px;
+    margin: 0 0 28px;
+    font-size: 17px;
+    line-height: 1.85;
+    text-wrap: pretty;
+    color: var(--color-fg);
+  }
+  .case > .exhibit {
+    grid-area: exhibit;
+  }
+  .case a {
+    font-size: 14px;
+    color: var(--color-accent);
+    text-decoration-color: color-mix(in srgb, var(--color-accent) 40%, transparent);
+  }
+  .case a:hover {
+    color: var(--color-accent-hover);
+    text-decoration-color: currentColor;
+  }
+  .case :where(.exhibit) button {
+    cursor: pointer;
+  }
+  .case :where(.exhibit) button:disabled {
+    cursor: default;
+  }
+  .decisions {
+    grid-area: decide;
+    margin-top: 36px;
+  }
+  .decisions > h4 {
+    margin: 0 0 8px;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: 0.05em;
+    color: var(--color-accent);
+  }
+  .decision-lead p {
+    max-width: 850px;
+    margin: 0;
+  }
+  .decision-lead .decision-title {
+    margin: 0 0 7px;
+    font-size: clamp(19px, 1.8vw, 23px);
+    font-weight: 600;
+    line-height: 1.45;
+    color: var(--color-fg);
+  }
+  .decisions > ul {
+    margin-top: 16px;
+  }
+  /* 完整專案細節與 GitHub 連結同一列：細節展開時只佔左側。 */
+  .case-more {
+    grid-area: more;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    margin-top: 8px;
+  }
+  .case-more > figure {
+    grid-column: 1 / -1;
   }
   .plus-mark {
     position: relative;
-    width: 25px;
-    height: 25px;
+    flex: none;
     display: grid;
     place-items: center;
+    width: 25px;
+    height: 25px;
     color: var(--color-muted);
   }
   .plus-mark::before,
   .plus-mark::after {
     content: '';
     position: absolute;
-    background: currentColor;
     width: 17px;
     height: 1.5px;
+    background: currentColor;
     transition: transform 0.2s;
   }
   .plus-mark::after {
     transform: rotate(90deg);
   }
-  .project-disclosure[open] > .scan-title .plus-mark::after {
-    transform: none;
-  }
-  .scan-open:after {
-    content: '';
-    height: 1px;
+
+  /* 展示載入前：舞台顯示取自展示畫面的縮圖，操作元件保留位置但先不顯示。 */
+  .stage-thumb {
     position: absolute;
-    top: -1px;
-    left: 0;
-    width: 100%;
-    background: var(--color-accent);
-    transform-origin: left;
-    transform: scaleX(0);
-    transition: transform 0.42s ease;
-  }
-  :is(.project-disclosure[open] > .scan-title, .scan-title:hover, .scan-title:focus-visible)
-    .scan-open
-    :is(.scan-name, .project-mark, .plus-mark) {
-    color: var(--color-accent);
-  }
-  :is(.project-disclosure[open] > .scan-title, .scan-title:hover, .scan-title:focus-visible)
-    .scan-open:after {
-    transform: scaleX(1);
-  }
-  .scan-title:is(:hover, :focus-visible) .scan-open .project-mark {
-    transform: translateY(-2px);
-  }
-  /* 展示縮圖：收合時讓訪客直接看到成果，展開並載入展示後隱藏，避免與展示重複。 */
-  .scan-thumb {
-    display: block;
-    overflow: hidden;
-    aspect-ratio: 16 / 10;
-    border: 1px solid var(--color-line);
-    border-radius: var(--radius-md);
-    background: var(--color-surface);
-    transition: border-color 0.2s;
-  }
-  .scan-thumb img {
-    display: block;
+    inset: 0;
+    z-index: 3;
     width: 100%;
     height: 100%;
     object-fit: cover;
   }
-  .scan-title:is(:hover, :focus-visible) .scan-thumb {
-    border-color: var(--color-accent);
+  .cache-stage .stage-thumb {
+    object-fit: contain;
   }
-  .project-disclosure[open]:has(.exhibit:not([hidden])) .scan-thumb {
+  .exhibit[data-state='live'] .stage-thumb {
+    display: none;
+  }
+  .exhibit:not([data-state='live']) .show-stage > :not(.stage-thumb),
+  .exhibit:not([data-state='live']) .js-part {
     visibility: hidden;
   }
-  .project-body {
-    font-size: 16px;
-    line-height: 1.92;
+  /* 沒有 JS 或載入失敗：只留縮圖與文字，不顯示無法使用的操作元件。 */
+  .exhibit[data-state='failed'] .js-part {
+    display: none;
   }
-  .project-body > p:first-child {
-    font-size: 17px;
-    margin-bottom: 20px;
-    text-wrap: pretty;
+  @media (scripting: none) {
+    .exhibit .js-part {
+      display: none;
+    }
   }
 
-  .project-body a {
-    font-size: 14px;
-    color: var(--color-accent);
-    text-decoration-color: color-mix(in srgb, var(--color-accent) 40%, transparent);
+  /*
+   * 桌面：每個專案以一屏為上限。展示的高度依視窗高度設上限（--stage-h），
+   * 文字分成左右兩欄以縮短高度；第一則決定在左，其餘決定、完整細節與連結在右。
+   */
+  @media (min-width: 1000px) {
+    .case {
+      --stage-h: clamp(264px, calc(100svh - 480px), 340px);
+      column-gap: var(--case-gap);
+      padding-block: 36px 32px;
+    }
+    .case-head {
+      margin-bottom: 0;
+    }
+    .case-summary {
+      margin: 0;
+    }
+    .case:not(.case-window) .decisions {
+      display: contents;
+    }
+    .case:not(.case-window) .decisions > h4 {
+      grid-area: label;
+    }
+    .case:not(.case-window) .decision-lead {
+      grid-area: lead;
+    }
+    .case:not(.case-window) .decisions > ul {
+      grid-area: extras;
+      margin: 0;
+    }
+    .case:not(.case-window) .case-more {
+      grid-area: more;
+      margin: 0;
+    }
+    /* 路線圖：名稱與摘要並排在上，路線圖橫跨整欄。 */
+    .case-atlas {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      grid-template-areas:
+        'head summary'
+        'exhibit exhibit'
+        'label extras'
+        'lead extras'
+        'lead more';
+      grid-template-rows: auto auto auto auto 1fr;
+    }
+    .case-atlas > .exhibit {
+      margin-block: 24px;
+    }
+    /* 工程圖紙：模型橫跨整欄，下方以細線分格的標題欄記錄名稱、摘要與決定。 */
+    .case-sheet {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      grid-template-areas:
+        'exhibit exhibit'
+        'head summary'
+        'label extras'
+        'lead extras'
+        'lead more';
+      grid-template-rows: auto auto auto auto 1fr;
+      column-gap: 0;
+    }
+    .case-sheet > .exhibit {
+      margin-bottom: 20px;
+    }
+    .case-sheet :is(.case-head, .decisions > h4, .decision-lead) {
+      padding-right: 28px;
+      border-right: 1px solid var(--color-line);
+    }
+    .case-sheet :is(.case-summary, .decisions > ul, .case-more) {
+      padding-left: 28px;
+    }
+    .case-sheet :is(.case-head, .case-summary) {
+      padding-block: 4px 18px;
+      border-bottom: 1px solid var(--color-line);
+    }
+    .case-sheet .decisions > h4 {
+      padding-top: 14px;
+      margin: 0;
+      padding-bottom: 8px;
+    }
+    .case-sheet .decisions > ul > li:first-child .decision-extra {
+      border-top: none;
+    }
+    /* 儀表：名稱與一句話橫跨上方，錶盤與操作並排，右側讀數欄是摘要與第一則決定，其餘參考資料排成底部一列。 */
+    .case-gauge {
+      grid-template-columns: minmax(0, 15fr) minmax(0, 9fr);
+      grid-template-areas:
+        'head head'
+        'exhibit summary'
+        'exhibit label'
+        'exhibit lead'
+        'extras more';
+      grid-template-rows: auto auto auto 1fr auto;
+    }
+    .case-gauge .case-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      column-gap: 28px;
+      margin-bottom: 20px;
+    }
+    .case-gauge .case-tagline {
+      margin: 0;
+    }
+    .case-gauge > .exhibit {
+      margin-bottom: 20px;
+    }
+    .case-gauge .case-summary {
+      font-size: 16px;
+    }
+    .case-gauge .decisions > h4 {
+      margin-top: 18px;
+    }
+    .case-gauge .decision-lead .decision-title {
+      font-size: 19px;
+    }
+    /* 水族箱：影片像一扇窗放在右側，名稱與說明像展品標籤靠在左下。 */
+    .case-window {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      grid-template-areas:
+        '. exhibit'
+        'head exhibit'
+        'summary exhibit'
+        'decide exhibit'
+        'more exhibit';
+      grid-template-rows: 1fr auto auto auto auto;
+    }
+    .case-window .case-summary {
+      margin-top: 14px;
+      font-size: 16px;
+    }
+    .case-window .decisions {
+      margin-top: 20px;
+    }
+    .case-window .decisions > ul {
+      margin-top: 10px;
+    }
+    .case-window .case-more {
+      margin-top: 0;
+    }
+  }
+  /* 較窄的畫面依閱讀順序排成一欄；水族箱仍以影片開場。 */
+  @media (max-width: 999px) {
+    .case-window {
+      grid-template-areas: 'exhibit' 'head' 'summary' 'decide' 'more';
+    }
+    .case-window > .exhibit {
+      margin-bottom: 28px;
+    }
   }
 
   @media (max-width: 1000px) {
     & > div {
-      --glyph: 50px;
-      --gutter: 22px;
-      --thumb: 160px;
-    }
-    .scan-open {
-      grid-template-columns: var(--glyph) 1fr var(--thumb) 24px;
-      grid-template-rows: auto auto;
-      gap: 6px var(--gutter);
-    }
-    .scan-use,
-    .scan-name {
-      grid-column: 2;
-    }
-    .scan-use {
-      grid-row: 2;
-      align-self: start;
-    }
-    .scan-name {
-      align-self: end;
-    }
-    .project-mark {
-      grid-column: 1;
-      grid-row: 1/3;
-    }
-    .scan-thumb {
-      grid-column: 3;
-      grid-row: 1/3;
-    }
-    .plus-mark {
-      grid-column: 4;
-      grid-row: 1/3;
+      --glyph: 44px;
     }
   }
   @media (max-width: 740px) {
     & > div {
       padding-inline: clamp(18px, 5.5vw, 36px);
-      --glyph: 40px;
-      --gutter: 17px;
-      --thumb: 128px;
+      --glyph: 36px;
     }
     #projects-title {
       line-height: 46px;
@@ -264,118 +410,35 @@
       grid-template-columns: 1fr;
       padding-top: 14px;
     }
-    .project-body {
-      margin-left: 0;
-      font-size: 15px;
-    }
-    .project-body > p:first-child {
-      font-size: 16px;
-    }
     .project-list {
       margin-top: 18px;
     }
-    .scan-open {
-      padding-block: 20px;
-      min-height: 106px;
-    }
-    .scan-use {
+    .case {
       font-size: 15px;
+    }
+    .case-name {
+      font-size: clamp(24px, 6.4vw, 28px);
+    }
+    .case-tagline {
+      font-size: 15.5px;
       text-wrap: balance;
     }
-    .scan-name {
-      font-size: clamp(23px, 5.8vw, 26px);
+    .case-summary {
+      font-size: 15.5px;
+      line-height: 1.8;
+      margin-bottom: 22px;
+    }
+    .decisions {
+      margin-top: 28px;
     }
     .focus-areas summary {
       font-size: 14px;
     }
   }
-  @media (max-width: 600px) {
-    .scan-open {
-      grid-template-columns: clamp(112px, 28vw, 160px) 1fr 22px;
-      grid-template-rows: auto auto;
-      gap: 10px 12px;
-      padding-block: 17px;
-      min-height: 90px;
-    }
-    .scan-name {
-      grid-column: 1 / 3;
-      grid-row: 1;
-      align-self: center;
-    }
-    .scan-use {
-      grid-column: 2 / 4;
-      grid-row: 2;
-      align-self: center;
-      line-height: 1.65;
-    }
-    .scan-thumb {
-      grid-column: 1;
-      grid-row: 2;
-      align-self: start;
-    }
-    .project-disclosure[open]:has(.exhibit:not([hidden])) .scan-thumb {
-      display: none;
-    }
-    .project-disclosure[open]:has(.exhibit:not([hidden])) .scan-use {
-      grid-column: 1 / 4;
-    }
-    .project-mark {
-      display: none;
-    }
-    .plus-mark {
-      grid-column: 3;
-      grid-row: 1;
-      width: 22px;
-    }
-  }
   @media (max-width: 475px) {
-    .plus-mark::before,
-    .plus-mark::after {
-      width: 15px;
-    }
     #projects-title {
       font-size: 25px;
     }
-  }
-  /* 展開的專案與前兩個展示 */
-  .project-body {
-    margin: 0 0 40px;
-    max-width: none;
-    color: var(--color-muted);
-  }
-  .project-body :where(.exhibit, .case-actions) button {
-    cursor: pointer;
-  }
-  .project-body :where(.exhibit, .case-actions) button:disabled {
-    cursor: default;
-  }
-  .project-body > p:first-child {
-    max-width: 900px;
-    line-height: 1.85;
-    margin: 0 0 24px;
-    text-wrap: pretty;
-    color: var(--color-fg);
-  }
-  .project-body > .decisions {
-    border: none;
-    margin: 30px 0 0;
-    padding: 0;
-  }
-  .project-body > .decisions > ul > li:first-child {
-    margin-bottom: 16px;
-  }
-  .project-body > .decisions .decision-title {
-    font-size: clamp(19px, 1.8vw, 23px);
-    font-weight: 600;
-    color: var(--color-fg);
-    margin: 0 0 7px;
-  }
-  .project-body > .decisions li p {
-    max-width: 850px;
-  }
-  .project-body a:hover {
-    color: var(--color-accent-hover);
-    text-decoration-color: currentColor;
   }
   .exhibit {
     overflow: hidden;
@@ -478,6 +541,7 @@
     font-size: 15px;
     color: #c2cad4;
     margin: 0;
+    text-wrap: pretty;
   }
   .show-info .pick-route {
     margin: 22px 0 17px;
@@ -549,8 +613,7 @@
   .verdict.miss {
     color: #ffbba2;
   }
-  .show-info .sample-ref,
-  .case-actions a {
+  .show-info .sample-ref {
     display: inline-flex;
     gap: 6px;
     align-items: center;
@@ -560,8 +623,7 @@
     font-size: 14px;
     color: #f7d2ab;
   }
-  .sample-ref:hover,
-  .case-actions a:hover {
+  .sample-ref:hover {
     text-decoration: underline;
     text-underline-offset: 4px;
   }
@@ -691,6 +753,9 @@
     color: var(--color-accent);
     font-weight: 550;
   }
+  .case-details[open] {
+    padding-bottom: 10px;
+  }
   .case-details section {
     margin: 15px 0 26px;
     max-width: 850px;
@@ -700,24 +765,26 @@
     font-size: 14px;
     margin: 0;
   }
-  .case-details > p.scan-status {
+  .case-details > p.case-stage {
     font-family: var(--font-mono);
     font-size: 13px;
   }
   .case-actions {
-    border-top: 1px solid var(--color-line);
     display: flex;
-    justify-content: space-between;
+    border-top: 1px solid var(--color-line);
+    margin: 0;
+  }
+  .case-actions a {
+    display: inline-flex;
     align-items: center;
-    padding-top: 14px;
-    font-size: 14px;
-    margin-top: 2px;
+    gap: 6px;
+    min-height: 51px;
+    padding-left: 24px;
+    text-decoration: none;
   }
-  .case-actions button {
-    min-height: 44px;
-  }
-  .case-actions button:hover {
-    color: var(--color-accent);
+  .case-actions a:hover {
+    text-decoration: underline;
+    text-underline-offset: 4px;
   }
   @media (min-width: 741px) and (max-width: 960px) {
     .exhibit {
@@ -763,11 +830,6 @@
       bottom: 12px;
       font-size: 12px;
     }
-    .project-body > p:first-child {
-      font-size: 15.5px;
-      line-height: 1.8;
-      margin-bottom: 17px;
-    }
     .show-info .pick-route {
       margin: 14px 0 10px;
     }
@@ -790,9 +852,6 @@
     }
     .distance .visit-order {
       font-size: 13px;
-    }
-    .project-body > .decisions {
-      margin-top: 24px;
     }
   }
   @media (max-width: 390px) {
@@ -817,38 +876,16 @@
     }
   }
 
-  .project-body > .decisions > h4 {
-    font-family: var(--font-mono);
-    font-size: 13px;
-    font-weight: 500;
-    color: var(--color-accent);
-    letter-spacing: 0.05em;
-    margin-bottom: 8px;
-  }
-  .project-body > p:first-child {
-    text-wrap: balance;
-  }
   .measurements .rule {
     stroke-opacity: 0.94;
   }
-  .scan-open .plus-mark {
-    transition: transform 0.3s;
-  }
-  .project-disclosure[open] .scan-open .plus-mark {
-    transform: rotate(180deg);
-  }
-  .project-body details[open]:not(.case-details) > p {
+  .case details[open]:not(.case-details) > p {
     margin-top: 6px;
   }
-  .project-body .case-details > section h4 {
+  .case .case-details > section h4 {
     font-size: 17px;
     font-weight: 600;
     color: var(--color-fg);
-  }
-  @media (max-width: 740px) {
-    .project-body > p:first-child {
-      text-wrap: pretty;
-    }
   }
   @media (max-width: 475px) {
     .rotate-hint {
@@ -864,8 +901,7 @@
   }
 
   .exhibit button,
-  .project-body summary,
-  .scan-open {
+  .case summary {
     touch-action: manipulation;
   }
   .case-details[open] .plus-mark:after {
@@ -1147,7 +1183,8 @@
     font-size: 13px;
     color: #badad0;
   }
-  @media (min-width: 741px) and (max-width: 960px) {
+  /* 水族箱在較寬的畫面也是影片在上、說明在下，說明分成左右兩欄。 */
+  @media (min-width: 741px) {
     .tank-lab {
       grid-template-columns: 1fr;
     }
@@ -1452,7 +1489,7 @@
   .live-tank .return-video {
     margin-bottom: -9px;
   }
-  @media (min-width: 741px) and (max-width: 960px) {
+  @media (min-width: 741px) {
     .tank-lab .show-info {
       display: block;
       padding: 20px 24px;
@@ -1487,6 +1524,8 @@
     .tank-lab .intro-tank:has(.scene-picker:not([hidden])) {
       display: block;
     }
+  }
+  @media (min-width: 741px) and (max-width: 960px) {
     .cache-lab .show-info {
       padding: 20px 17px 10px;
     }
@@ -1624,6 +1663,130 @@
   @media (max-width: 740px) {
     .tank-stage .tank-focus.frame-action {
       left: 7px;
+    }
+  }
+  /*
+   * 各版面的展示形狀。舞台的尺寸只由版面寬度決定，不受展示內容影響，展示載入前後不位移；
+   * 說明欄裡由程式填入的結果區都預留高度。
+   */
+  .tour-result {
+    min-height: 92px;
+  }
+  .bridge .show-stage {
+    height: clamp(330px, 33vw, 384px);
+  }
+  .case-sheet .exhibit,
+  .case-window .exhibit {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .case-sheet .exhibit .show-info,
+  .case-window .exhibit .show-info {
+    border-left: none;
+    border-top: 1px solid #ffffff12;
+  }
+  .workshop .show-stage {
+    min-height: 0;
+    height: auto;
+    aspect-ratio: 16 / 10;
+  }
+  .workshop .show-info {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 20px;
+    align-items: baseline;
+  }
+  .workshop .show-info > :is(.pick-size, p) {
+    grid-column: 1 / -1;
+  }
+  .workshop .show-info .sample-ref {
+    grid-area: 1 / 2;
+  }
+  .workshop .pick-size {
+    margin-bottom: 0;
+  }
+  .case-gauge .exhibit {
+    grid-template-columns: minmax(0, 1fr) minmax(300px, 1.08fr);
+  }
+  .tank-lab .tank-stage {
+    min-height: 0;
+    aspect-ratio: 16 / 9;
+  }
+  @media (min-width: 541px) {
+    .workshop .pick-size {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .workshop .pick-size button {
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: center;
+      gap: 0;
+    }
+  }
+  /* 桌面：路線圖與模型的舞台高度依視窗高度設上限，說明欄放在舞台右側。 */
+  @media (min-width: 1000px) {
+    .bridge .show-stage,
+    .workshop .show-stage {
+      min-height: 0;
+      height: var(--stage-h);
+      aspect-ratio: auto;
+    }
+    .bridge .show-info,
+    .workshop .show-info {
+      padding: 22px 26px;
+    }
+    .bridge .pick-route {
+      margin: 16px 0 12px;
+    }
+    .bridge .tour-result {
+      min-height: 80px;
+    }
+    .bridge p.verdict {
+      margin-bottom: 10px;
+    }
+    .case-sheet .exhibit {
+      grid-template-columns: minmax(0, 1.6fr) minmax(320px, 1fr);
+    }
+    .case-sheet .exhibit .show-info {
+      border-top: none;
+      border-left: 1px solid #ffffff12;
+      align-content: center;
+    }
+    .workshop .pick-size {
+      grid-template-columns: minmax(0, 1fr);
+      margin-top: 16px;
+    }
+    .workshop .pick-size button {
+      flex-direction: row;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 4px;
+    }
+    .tank-lab .tank-stage {
+      aspect-ratio: 16 / 9;
+    }
+  }
+  @media (min-width: 741px) and (max-width: 999px) {
+    .case-gauge .exhibit {
+      grid-template-columns: 1.2fr minmax(285px, 1fr);
+    }
+  }
+  @media (max-width: 740px) {
+    .bridge .show-stage {
+      height: clamp(232px, 60vw, 316px);
+    }
+    .case-gauge .exhibit {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .workshop .show-stage {
+      aspect-ratio: 4 / 3;
+    }
+    .tank-lab .tank-stage {
+      aspect-ratio: 1.74;
+    }
+  }
+  @media (max-width: 540px) {
+    .tank-lab .tank-stage {
+      aspect-ratio: 1.47;
     }
   }
   @media (prefers-reduced-motion: reduce) {

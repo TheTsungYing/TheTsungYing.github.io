@@ -3,7 +3,6 @@ import { ProjectCard } from '../components/ProjectCard'
 import { featuredProjects } from '../data'
 import { Pillars } from './Pillars'
 import { Exhibit } from './projects/Exhibit'
-import { ProjectThumb } from './projects/ProjectThumb'
 import './projects/projects.css'
 
 export function FeaturedProjects() {
@@ -15,13 +14,8 @@ export function FeaturedProjects() {
         </h2>
         <Pillars />
         <div className="project-list col-span-full min-w-0">
-          {featuredProjects.map((project, index) => (
-            <ProjectCard
-              key={project.slug}
-              project={project}
-              thumbnail={<ProjectThumb image={project.thumbnail} />}
-              defaultOpen={index === 0}
-            >
+          {featuredProjects.map((project) => (
+            <ProjectCard key={project.slug} project={project}>
               <Exhibit project={project} />
             </ProjectCard>
           ))}

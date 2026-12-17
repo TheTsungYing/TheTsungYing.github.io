@@ -1,4 +1,5 @@
 import { cacheResult } from '../../data/exhibits'
+import { demo } from './autoplay'
 import { buttonsIn, element, motion, pressed } from './dom'
 
 // 固定兩組模擬請求，依外掛 core.ts 的預設倒數與 15 秒緩衝推估。
@@ -45,8 +46,7 @@ export function mount(box: HTMLElement) {
     away = element(box, '.away-time')
   let seconds = 180,
     hit = true,
-    frame = 0,
-    first = true
+    frame = 0
   const draw = (x: ReturnType<typeof trace>) => {
     box.dataset.phase = x.phase
     time.textContent = x.time
@@ -123,13 +123,13 @@ export function mount(box: HTMLElement) {
     }
     tick(begin)
   }
-  buttons.forEach(
-    (b, i) =>
-      (b.onclick = () => {
-        ;[seconds, hit] = presets[i]
-        choose()
-      }),
-  )
+  const scenario = (i: number) => {
+    ;[seconds, hit] = presets[i]
+    choose()
+  }
+  buttons.forEach((b, i) => (b.onclick = () => scenario(i)))
+  // 在畫面內依序示範三種情境，最後回到離開 3 分鐘。
+  const round = demo(box, presets.length, scenario, 4200, [response])
   element(box, '.again').onclick = () => choose()
   choices.forEach(
     (b, i) =>
@@ -152,14 +152,15 @@ export function mount(box: HTMLElement) {
     if (frame && document.hidden) present()
   })
   choose(false)
+  box.dataset.state = 'live'
   return {
     open() {
-      if (first) {
-        first = false
-        choose()
-      }
+      // 每次進入畫面都快轉一次目前情境的倒數。
+      choose()
+      round.resume()
     },
     close() {
+      round.pause()
       if (frame) present()
     },
   }

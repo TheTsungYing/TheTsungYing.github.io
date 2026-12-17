@@ -2,6 +2,7 @@ import { tourCopy, clipCopy, cacheCopy, tankCopy } from '../../data/exhibits'
 import type { Project } from '../../data'
 import { ExternalLink } from '../../components/ExternalLink'
 import { dimensions, diameter, gap } from './measurements'
+import { ProjectThumb } from './ProjectThumb'
 
 function Replay() {
   return (
@@ -37,10 +38,12 @@ function SampleLink({ href, label, title }: { href: string; label: string; title
     </ExternalLink>
   )
 }
-function Tour({ repo }: { repo?: string }) {
+function Tour({ project }: { project: Project }) {
+  const repo = project.links.find((link) => link.kind === 'repo')?.href
   return (
-    <figure className="exhibit bridge" data-exhibit="" hidden>
+    <figure className="exhibit bridge" data-exhibit="" data-state="static">
       <div className="show-stage tour-plot">
+        <ProjectThumb image={project.thumbnail} />
         <div className="stage-type">{tourCopy.stage}</div>
         <div className="tour-art"></div>
         <button className="frame-action" type="button">
@@ -50,14 +53,14 @@ function Tour({ repo }: { repo?: string }) {
       <figcaption className="show-info">
         <h4>{tourCopy.title}</h4>
         <p>{tourCopy.help}</p>
-        <div role="group" aria-label={tourCopy.compare} className="pick-route">
+        <div role="group" aria-label={tourCopy.compare} className="pick-route js-part">
           {[tourCopy.best, tourCopy.detour, tourCopy.missed].map((name) => (
             <button type="button" key={name}>
               {name}
             </button>
           ))}
         </div>
-        <div className="tour-result" aria-live="polite" aria-atomic="true">
+        <div className="tour-result js-part" aria-live="polite" aria-atomic="true">
           <div className="distance">
             <span>{tourCopy.distance}</span>
             <strong />
@@ -84,8 +87,9 @@ function Workshop({ project }: { project: Project }) {
     [clipCopy.opening, gap.toFixed(1)],
   ]
   return (
-    <figure className="exhibit workshop" data-exhibit="" hidden>
+    <figure className="exhibit workshop" data-exhibit="" data-state="static">
       <div className="show-stage clip-view">
+        <ProjectThumb image={project.thumbnail} />
         <div className="stage-type">{clipCopy.stage}</div>
         <canvas aria-label={clipCopy.modelAlt} tabIndex={0} role="img"></canvas>
         <svg className="measurements" aria-hidden="true" width="100%" height="100%"></svg>
@@ -97,7 +101,7 @@ function Workshop({ project }: { project: Project }) {
       <figcaption className="show-info">
         <h4>{clipCopy.title}</h4>
         <p>{clipCopy.help}</p>
-        <div className="pick-size" role="group" aria-label={clipCopy.sizes}>
+        <div className="pick-size js-part" role="group" aria-label={clipCopy.sizes}>
           {values.map(([label, value]) => (
             <button type="button" key={label}>
               <span>{label}</span>
@@ -112,10 +116,11 @@ function Workshop({ project }: { project: Project }) {
     </figure>
   )
 }
-function Cache() {
+function Cache({ project }: { project: Project }) {
   return (
-    <figure className="exhibit cache-lab" data-exhibit="" hidden>
+    <figure className="exhibit cache-lab" data-exhibit="" data-state="static">
       <div className="show-stage cache-stage">
+        <ProjectThumb image={project.thumbnail} />
         <span className="stage-type">{cacheCopy.stage}</span>
         <div className="watch">
           <svg viewBox="-102 -102 204 204" fill="none" aria-hidden="true">
@@ -167,16 +172,16 @@ function Cache() {
       <figcaption className="show-info">
         <h4>{cacheCopy.title}</h4>
         <p>{cacheCopy.help}</p>
-        <div className="pick-route scenarios" role="group" aria-label={cacheCopy.group}>
+        <div className="pick-route scenarios js-part" role="group" aria-label={cacheCopy.group}>
           <button type="button">{cacheCopy.three}</button>
           <button type="button">{cacheCopy.six}</button>
           <button type="button">{cacheCopy.miss}</button>
         </div>
-        <div className="cache-response" aria-live="polite" aria-atomic="true">
+        <div className="cache-response js-part" aria-live="polite" aria-atomic="true">
           <strong></strong>
           <p></p>
         </div>
-        <details className="tune">
+        <details className="tune js-part">
           <summary>{cacheCopy.advanced}</summary>
           <div className="scrubber">
             <div className="cache-label">
@@ -214,10 +219,11 @@ function Cache() {
     </figure>
   )
 }
-function Aquarium() {
+function Aquarium({ project }: { project: Project }) {
   return (
-    <figure className="exhibit tank-lab" data-exhibit="" hidden>
+    <figure className="exhibit tank-lab" data-exhibit="" data-state="static">
       <div className="show-stage tank-stage">
+        <ProjectThumb image={project.thumbnail} />
         <img
           className="tank-poster"
           width="768"
@@ -244,10 +250,10 @@ function Aquarium() {
         <div className="intro-tank">
           <h4>{tankCopy.title}</h4>
           <p>{tankCopy.help}</p>
-          <button className="enter-tank" type="button">
+          <button className="enter-tank js-part" type="button">
             {tankCopy.enter} <span aria-hidden="true">→</span>
           </button>
-          <p className="tank-note" role="status">
+          <p className="tank-note js-part" role="status">
             {tankCopy.note}
           </p>
           <div
@@ -310,13 +316,13 @@ function Aquarium() {
 export function Exhibit({ project }: { readonly project: Project }) {
   switch (project.slug) {
     case 'annealbridge':
-      return <Tour repo={project.links.find((link) => link.kind === 'repo')?.href} />
+      return <Tour project={project} />
     case 'ai-cad-workshop':
       return <Workshop project={project} />
     case 'claude-cache-bar':
-      return <Cache />
+      return <Cache project={project} />
     case 'bettabyte':
-      return <Aquarium />
+      return <Aquarium project={project} />
     default:
       return null
   }

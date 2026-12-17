@@ -2,7 +2,7 @@ import { collection } from '../data/exhibits'
 import type { ReactNode } from 'react'
 import { ProjectMark } from './ProjectMark'
 import { pillars, projectAnchorId } from '../data'
-import type { Project } from '../data'
+import type { Project, ProjectSlug } from '../data'
 import { bulletList, heading4, metaText } from '../styles/classes'
 import { ExternalLink } from './ExternalLink'
 import { ProjectLinks } from './ProjectLinks'
@@ -10,180 +10,173 @@ import { TagList } from './TagList'
 
 interface ProjectCardProps {
   readonly project: Project
+  /** 專案的實際展示，放在摘要之後。 */
   readonly children?: ReactNode
-  /** 收合時列上顯示的展示縮圖。 */
-  readonly thumbnail?: ReactNode
-  /** 載入時是否展開。 */
-  readonly defaultOpen?: boolean
+}
+
+/**
+ * 每個主要專案的版面，配合展示的形狀安排：路線圖橫跨整欄、立體模型像工程圖紙、
+ * 倒數錶盤像一組儀表、水族箱以整幅影片開場。對應的格線定義在 projects.css。
+ */
+const layouts: Partial<Record<ProjectSlug, string>> = {
+  annealbridge: 'atlas',
+  'ai-cad-workshop': 'sheet',
+  'claude-cache-bar': 'gauge',
+  bettabyte: 'window',
 }
 
 const subsectionClass = 'mt-6 [&>:last-child]:mb-0'
 const subheadingClass = `mb-3 ${heading4}`
 
-/** 主要專案的完整卡片。卡片標題為 h3，小節標題為 h4。 */
-export function ProjectCard({
-  project,
-  children,
-  thumbnail,
-  defaultOpen = false,
-}: ProjectCardProps) {
+/** 主要專案的完整內容，不需展開就能看到展示。卡片標題為 h3，小節標題為 h4。 */
+export function ProjectCard({ project, children }: ProjectCardProps) {
   const anchorId = projectAnchorId(project.slug)
   const headingId = `${anchorId}-title`
+  const layout = layouts[project.slug as ProjectSlug] ?? 'atlas'
   const pillarTitles = project.pillars.flatMap((id) => {
     const pillar = pillars.find((candidate) => candidate.id === id)
     return pillar === undefined ? [] : [pillar.title]
   })
   const credits = project.credits ?? []
-
   const repo = project.links.find((item) => item.kind === 'repo')
+  const [lead, ...extra] = project.decisions
 
   return (
-    <article id={anchorId} aria-labelledby={headingId} data-project={project.slug}>
-      <details className="project-disclosure" name="featured-projects" open={defaultOpen}>
-        <summary className="scan-title">
-          <h3 className="scan-open">
-            <ProjectMark slug={project.slug} />
-            <span id={headingId} className="scan-name">
-              {project.name}
-            </span>
-            <span className="scan-use">{project.tagline}</span>
-            {thumbnail}
-            <span className="plus-mark" aria-hidden="true" />
-          </h3>
-        </summary>
-        <div className="project-body">
-          <p>{project.summary}</p>
-          {children}
-          {project.image !== undefined && (
-            <figure className="mb-4">
-              <img
-                src={project.image.src}
-                alt={project.image.alt}
-                width={project.image.width}
-                height={project.image.height}
-                loading="lazy"
-                decoding="async"
-              />
-              {project.image.caption !== undefined && (
-                <figcaption className={`mt-2 ${metaText}`}>{project.image.caption}</figcaption>
-              )}
-            </figure>
-          )}
+    <article
+      id={anchorId}
+      aria-labelledby={headingId}
+      data-project={project.slug}
+      className={`case case-${layout}`}
+    >
+      <header className="case-head">
+        <h3 id={headingId} className="case-name">
+          <ProjectMark slug={project.slug} />
+          {project.name}
+        </h3>
+        <p className="case-tagline">{project.tagline}</p>
+      </header>
+      <p className="case-summary">{project.summary}</p>
+      {children}
 
-          {project.decisions.length > 0 && (
-            <section className="decisions">
-              <h4>我做的決定</h4>
-              <ul>
-                {project.decisions.map((decision, index) => {
-                  const description = (
-                    <>
-                      <p>{decision.detail}</p>
-                      {decision.source && (
-                        <ExternalLink href={decision.source} label={`「${decision.title}」的出處`}>
-                          出處
-                        </ExternalLink>
-                      )}
-                    </>
-                  )
-                  return (
-                    <li key={decision.title}>
-                      {index === 0 ? (
-                        <>
-                          <p className="decision-title text-balance">{decision.title}</p>
-                          {description}
-                        </>
-                      ) : (
-                        <details className="decision-extra">
-                          <summary>{decision.title}</summary>
-                          {description}
-                        </details>
-                      )}
-                    </li>
-                  )
-                })}
-              </ul>
-            </section>
-          )}
-          <details className="case-details">
-            <summary>
-              {collection.detail}
-              <span className="plus-mark" aria-hidden="true" />
-            </summary>
-            {project.facts.length > 0 && (
-              <section className={subsectionClass}>
-                <h4 className={subheadingClass}>可查證的事實</h4>
-                <ul className={bulletList}>
-                  {project.facts.map((fact) => (
-                    <li key={fact}>{fact}</li>
-                  ))}
-                </ul>
-              </section>
-            )}
-
-            {project.caveats.length > 0 && (
-              <section className={subsectionClass}>
-                <h4 className={subheadingClass}>範圍與限制</h4>
-                <ul className={bulletList}>
-                  {project.caveats.map((caveat) => (
-                    <li key={caveat}>{caveat}</li>
-                  ))}
-                </ul>
-              </section>
-            )}
-
-            {credits.length > 0 && (
-              <section className={subsectionClass}>
-                <h4 className={subheadingClass}>建立於</h4>
-                <ul className={bulletList}>
-                  {credits.map((credit) => (
-                    <li key={credit.href}>
-                      <ExternalLink href={credit.href}>{credit.label}</ExternalLink>：{credit.note}
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            )}
-
-            {project.stack.length > 0 && (
-              <section className={subsectionClass}>
-                <h4 className={subheadingClass}>使用技術</h4>
-                <TagList items={project.stack} label={`${project.name} 使用技術`} />
-              </section>
-            )}
-
-            {project.links.length > 0 && (
-              <section className={subsectionClass}>
-                <h4 className={subheadingClass}>連結</h4>
-                <ProjectLinks project={project} />
-              </section>
-            )}
-
-            {project.license !== undefined && (
-              <section className={subsectionClass}>
-                <h4 className={subheadingClass}>授權</h4>
-                <p>{project.license}</p>
-              </section>
-            )}
-            <p className="scan-status">{project.stage}</p>
-            {pillarTitles.length > 0 && <p className={metaText}>方向：{pillarTitles.join('、')}</p>}
-          </details>
-          <div className="case-actions">
-            <button
-              type="button"
-              className="collapse-card"
-              hidden
-              aria-label={collection.collapseLabel(project.name)}
-            >
-              {collection.collapse} ↑
-            </button>
-            {repo && (
-              <ExternalLink href={repo.href} label={`${project.name} 的 ${repo.label}`}>
-                {repo.label} <span aria-hidden="true">↗</span>
+      {lead !== undefined && (
+        <section className="decisions">
+          <h4>我做的決定</h4>
+          <div className="decision-lead">
+            <p className="decision-title text-balance">{lead.title}</p>
+            <p>{lead.detail}</p>
+            {lead.source && (
+              <ExternalLink href={lead.source} label={`「${lead.title}」的出處`}>
+                出處
               </ExternalLink>
             )}
           </div>
-        </div>
-      </details>
+          {extra.length > 0 && (
+            <ul>
+              {extra.map((decision) => (
+                <li key={decision.title}>
+                  <details className="decision-extra">
+                    <summary>{decision.title}</summary>
+                    <p>{decision.detail}</p>
+                    {decision.source && (
+                      <ExternalLink href={decision.source} label={`「${decision.title}」的出處`}>
+                        出處
+                      </ExternalLink>
+                    )}
+                  </details>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
+
+      <div className="case-more">
+        {project.image !== undefined && (
+          <figure className="mb-4">
+            <img
+              src={project.image.src}
+              alt={project.image.alt}
+              width={project.image.width}
+              height={project.image.height}
+              loading="lazy"
+              decoding="async"
+            />
+            {project.image.caption !== undefined && (
+              <figcaption className={`mt-2 ${metaText}`}>{project.image.caption}</figcaption>
+            )}
+          </figure>
+        )}
+        <details className="case-details">
+          <summary>
+            {collection.detail}
+            <span className="plus-mark" aria-hidden="true" />
+          </summary>
+          {project.facts.length > 0 && (
+            <section className={subsectionClass}>
+              <h4 className={subheadingClass}>可查證的事實</h4>
+              <ul className={bulletList}>
+                {project.facts.map((fact) => (
+                  <li key={fact}>{fact}</li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          {project.caveats.length > 0 && (
+            <section className={subsectionClass}>
+              <h4 className={subheadingClass}>範圍與限制</h4>
+              <ul className={bulletList}>
+                {project.caveats.map((caveat) => (
+                  <li key={caveat}>{caveat}</li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          {credits.length > 0 && (
+            <section className={subsectionClass}>
+              <h4 className={subheadingClass}>建立於</h4>
+              <ul className={bulletList}>
+                {credits.map((credit) => (
+                  <li key={credit.href}>
+                    <ExternalLink href={credit.href}>{credit.label}</ExternalLink>：{credit.note}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          {project.stack.length > 0 && (
+            <section className={subsectionClass}>
+              <h4 className={subheadingClass}>使用技術</h4>
+              <TagList items={project.stack} label={`${project.name} 使用技術`} />
+            </section>
+          )}
+
+          {project.links.length > 0 && (
+            <section className={subsectionClass}>
+              <h4 className={subheadingClass}>連結</h4>
+              <ProjectLinks project={project} />
+            </section>
+          )}
+
+          {project.license !== undefined && (
+            <section className={subsectionClass}>
+              <h4 className={subheadingClass}>授權</h4>
+              <p>{project.license}</p>
+            </section>
+          )}
+          <p className="case-stage">{project.stage}</p>
+          {pillarTitles.length > 0 && <p className={metaText}>方向：{pillarTitles.join('、')}</p>}
+        </details>
+        {repo && (
+          <p className="case-actions">
+            <ExternalLink href={repo.href} label={`${project.name} 的 ${repo.label}`}>
+              {repo.label} <span aria-hidden="true">↗</span>
+            </ExternalLink>
+          </p>
+        )}
+      </div>
     </article>
   )
 }

@@ -10,7 +10,7 @@ const play = icon('<path fill="currentColor" d="M6 4l13 8-13 8Z"/>'),
   pause = icon('<path stroke-width="3" d="M8 5v14m8-14v14"/>')
 export function mount(box: HTMLElement) {
   const stage = element(box, '.tank-stage'),
-    poster = element<HTMLImageElement>(box, 'img'),
+    poster = element<HTMLImageElement>(box, '.tank-poster'),
     go = element<HTMLButtonElement>(box, '.tank-run'),
     feed = element<HTMLButtonElement>(box, '.give'),
     tapBtn = element<HTMLButtonElement>(box, '.tap'),
@@ -116,7 +116,11 @@ export function mount(box: HTMLElement) {
     } else if (!video.paused) video.pause()
     movieText()
   }
+  // 封面或短片的第一個畫面出現後才移除舞台上的縮圖，避免中間出現空白。
+  const ready = () => (box.dataset.state = 'live')
+  poster.addEventListener('load', ready)
   video.onloadeddata = () => {
+    ready()
     if (!live && !showPhoto && hasMovie) poster.hidden = true
   }
   video.onplaying = movieText

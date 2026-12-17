@@ -1,4 +1,5 @@
 import { routeResults } from '../../data/exhibits'
+import { demo } from './autoplay'
 import { buttonsIn, clamp, element, motion, pressed } from './dom'
 
 // examples/tsp.json 的四個城市。每列距離與可行性都由原專案驗證器回讀。
@@ -145,8 +146,11 @@ export function mount(box: HTMLElement) {
   }
   buttons.forEach((b, i) => (b.onclick = () => select(i)))
   element(box, '.frame-action').onclick = () => render(true)
+  // 在畫面內依序示範最佳解、繞遠路、漏一站，最後回到最佳解。
+  const round = demo(box, rows.length, select, 4600, [element(box, '.tour-result')])
   let width = 0,
-    height = 0
+    height = 0,
+    first = true
   const resize = new ResizeObserver(() => {
     if (art.clientWidth && (width !== art.clientWidth || height !== art.clientHeight)) {
       width = art.clientWidth
@@ -159,9 +163,15 @@ export function mount(box: HTMLElement) {
       width = art.clientWidth
       height = art.clientHeight
       resize.observe(art)
-      select(active)
+      if (first) {
+        first = false
+        select(active)
+        box.dataset.state = 'live'
+      } else render(true)
+      round.resume()
     },
     close() {
+      round.pause()
       resize.disconnect()
       cancelAnimationFrame(frame)
     },

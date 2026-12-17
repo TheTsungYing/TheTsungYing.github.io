@@ -147,10 +147,11 @@ export function startScroll(root: HTMLElement, skyState: Sky, mode: SkyMode) {
     const height = window.innerHeight
     const end = stage.getBoundingClientRect().bottom + y
     const top = intro.getBoundingClientRect().top
-    const openCard = document
-      .querySelector('#projects .project-disclosure[open]')
-      ?.getBoundingClientRect()
-    const atCard = !!openCard && openCard.top > 68 && openCard.top < 112
+    // 某個主要專案的開頭剛好對齊頁首下方（例如從連結跳轉過來）時，頁首加上底色。
+    const atCard = Array.from(
+      document.querySelectorAll('#projects article[data-project]'),
+      (card) => card.getBoundingClientRect().top,
+    ).some((top) => top > 68 && top < 112)
     // 最後一區較短，在頁尾可能無法往上捲到一般的判斷線。
     const atBottom = y + height >= document.documentElement.scrollHeight - 2
     const threshold = atBottom ? height : Math.min(height * 0.44, 280)

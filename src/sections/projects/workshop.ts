@@ -1,4 +1,5 @@
 import { clipFallback } from '../../data/exhibits'
+import { demo } from './autoplay'
 import { buttonsIn, clamp, element, motion, pressed } from './dom'
 import { dimensions as dims, diameter as diam, gap } from './measurements'
 import { meshView } from './mesh'
@@ -121,6 +122,7 @@ export function mount(box: HTMLElement) {
     element(box, '.rotate-hint').hidden = element(wrap, 'button').hidden = true
     buttons.forEach((b) => (b.disabled = true))
     element(box, 'figcaption p').textContent = clipFallback.note
+    box.dataset.state = 'live'
   }
   function select(k: number, animate = true) {
     i = k
@@ -206,6 +208,8 @@ export function mount(box: HTMLElement) {
   buttons.forEach(onTap)
   onTap(element<HTMLButtonElement>(wrap, 'button'), 0)
   const observer = new ResizeObserver(display)
+  // 在畫面內依序示範三個量測位置，最後回到外尺寸。
+  const round = demo(box, presets.length, (k) => select(k), 3400)
   async function start() {
     if (failed || loading) return
     if (!draw) {
@@ -228,6 +232,8 @@ export function mount(box: HTMLElement) {
     pitch = 0.26
     zoom = 0.91
     select(i)
+    box.dataset.state = 'live'
+    round.resume()
   }
   return {
     open() {
@@ -237,6 +243,7 @@ export function mount(box: HTMLElement) {
     },
     close() {
       active = false
+      round.pause()
       observer.disconnect()
       cancelAnimationFrame(raf)
     },
