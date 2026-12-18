@@ -128,6 +128,7 @@ export const terminal = {
         rows: [
           ['neofetch', '這個網站的系統資訊'],
           ['cat projects/<專案>', '專案摘要、使用技術與連結'],
+          ['cat llms.txt', '給 AI 讀的網站摘要'],
           ['<安裝指令>', '跟專案卡片上的一樣，就幫你複製'],
           ['test', '現場檢查這一頁'],
           ['ghostsay <文字>', '讓幽靈替你說話'],
