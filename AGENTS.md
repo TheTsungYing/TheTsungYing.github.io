@@ -31,6 +31,7 @@ TsungYing 的個人作品集：Astro 建置的單頁靜態網站，部署於 Git
 - 判斷頁面是否載入 JS，以 HTML 實際引用的資源為準。`dist/_astro/` 裡固定會有一個 React renderer 的 JS 檔，沒有頁面引用它。
 - 維持單頁、無路由。專案錨點 id 一律由 `projectAnchorId(slug)` 產生。
 - 網站網址只設定在 `src/data/site.ts` 的 `site.url`。head 標籤與 JSON-LD 由 `src/seo/` 從資料產生；分享預覽圖（1200×630）以 `site.ogImage` 設定。
+- 頁面上的區塊標題、小節標題與欄位標籤放 `src/data/`，不寫死在元件裡；`/llms.txt` 與終端機共用同一份。
 - 專案圖片放 `public/images/`，以 `projects.ts` 的 `image` 欄位設定，帶寬高與替代文字。
 - 型別以 `import type` 匯入，以聯集型別取代 enum，元件檔只匯出元件。
 - `typescript` 固定在 6.x：`astro check` 尚不支援 TypeScript 7。
