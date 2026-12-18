@@ -69,7 +69,7 @@
     animation: reveal-char var(--motion-char) var(--ease-draft) backwards;
     animation-delay: calc(var(--reveal-delay) + var(--c) / max(var(--n) - 1, 1) * var(--motion-char-spread));
   }
-  .motion-replay .case-head[data-reveal-item='run'] .case-tagline {
+  .motion-replay .case-head[data-reveal-item='run'] :is(.case-tagline, .case-status) {
     animation: reveal-rise var(--motion-text) var(--ease-draft) calc(var(--reveal-delay) + var(--motion-char-spread) / 2) backwards;
   }
   /* 鍵盤聚焦的項目直接到最終狀態（reveal.ts 隨後把它設為 rest）。 */

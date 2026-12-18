@@ -7,9 +7,15 @@ import { displayTitle } from '../styles/classes'
 import { pixelText } from '../styles/pixelFont'
 import { Pillars } from './Pillars'
 import { Exhibit } from './projects/Exhibit'
+import type { ProjectStatuses } from './projects/status'
 import './projects/projects.css'
 
-export function FeaturedProjects() {
+interface FeaturedProjectsProps {
+  /** 建置時向 GitHub 取得的專案狀態；沒有時所有卡片都不輸出狀態列。 */
+  readonly statuses?: ProjectStatuses
+}
+
+export function FeaturedProjects({ statuses }: FeaturedProjectsProps) {
   return (
     <section id="projects" aria-labelledby="projects-title" className="border-b border-line" data-reveal="">
       <div className="mx-auto grid w-full min-w-0 grid-cols-[1fr_auto]">
@@ -25,7 +31,7 @@ export function FeaturedProjects() {
         <Pillars />
         <div className="project-list col-span-full min-w-0">
           {featuredProjects.map((project) => (
-            <ProjectCard key={project.slug} project={project}>
+            <ProjectCard key={project.slug} project={project} status={statuses?.[project.slug]}>
               <Exhibit project={project} />
             </ProjectCard>
           ))}

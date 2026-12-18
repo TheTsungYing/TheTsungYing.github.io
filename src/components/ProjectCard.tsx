@@ -1,4 +1,4 @@
-import { collection } from '../data/exhibits'
+import { collection, statusCopy } from '../data/exhibits'
 import type { ReactNode } from 'react'
 import { ProjectMark } from './ProjectMark'
 import { SplitText } from './SplitText'
@@ -8,9 +8,12 @@ import { bulletList, heading4, metaText } from '../styles/classes'
 import { ExternalLink } from './ExternalLink'
 import { ProjectLinks } from './ProjectLinks'
 import { TagList } from './TagList'
+import type { ProjectStatus } from '../sections/projects/status'
 
 interface ProjectCardProps {
   readonly project: Project
+  /** 建置時向 GitHub 取得的狀態；沒有時不輸出狀態列。 */
+  readonly status?: ProjectStatus
   /** 專案的實際展示，放在摘要之後。 */
   readonly children?: ReactNode
 }
@@ -38,7 +41,7 @@ const subsectionClass = 'mt-6 [&>:last-child]:mb-0'
 const subheadingClass = `mb-3 ${heading4}`
 
 /** 主要專案的完整內容，不需展開就能看到展示。卡片標題為 h3，小節標題為 h4。 */
-export function ProjectCard({ project, children }: ProjectCardProps) {
+export function ProjectCard({ project, status, children }: ProjectCardProps) {
   const anchorId = projectAnchorId(project.slug)
   const headingId = `${anchorId}-title`
   const layout = layouts[project.slug as ProjectSlug] ?? 'atlas'
@@ -66,6 +69,25 @@ export function ProjectCard({ project, children }: ProjectCardProps) {
           <SplitText text={project.name} />
         </h3>
         <p className="case-tagline">{project.tagline}</p>
+        {status !== undefined && (
+          <ul className="case-status" aria-label={statusCopy.label}>
+            {status.checks !== undefined && (
+              <li className="case-status-check" data-checks={status.checks}>
+                {status.checks === 'passed' ? statusCopy.passed : statusCopy.failed}
+              </li>
+            )}
+            {status.updated !== undefined && (
+              <li>
+                {statusCopy.updated} <time dateTime={status.updated.datetime}>{status.updated.label}</time>
+              </li>
+            )}
+            {status.released !== undefined && (
+              <li>
+                {statusCopy.released} <time dateTime={status.released.datetime}>{status.released.label}</time>
+              </li>
+            )}
+          </ul>
+        )}
       </header>
       <p className="case-summary">{project.summary}</p>
       {children}

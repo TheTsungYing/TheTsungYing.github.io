@@ -28,6 +28,9 @@
   --color-accent: #ffd4a2;
   --color-accent-hover: #ffe3be;
   --color-agent: #80e1dc;
+  /* 專案狀態列的檢查圓點（裝飾）：通過與未通過；文字本身已不同，不只靠顏色區分 */
+  --color-pass: #3fb950;
+  --color-fail: #ff7b72;
 
   /* 字型：內文與介面用系統字型堆疊；像素字只用在首頁標語與區塊大標題（見下方 pixel-text） */
   --font-*: initial;

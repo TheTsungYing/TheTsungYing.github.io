@@ -186,6 +186,55 @@
     line-height: 1.7;
     text-wrap: pretty;
   }
+  /*
+   * 標語下方的專案狀態列：等寬小字排成一行，像終端機的狀態輸出（資料於建置時取得，見 fetchStatus.ts）。
+   * 每一項前面都有斜線，清單往左多伸出一格斜線的寬度並把那一格裁掉，所以每一行開頭的斜線都看不到，
+   * 窄畫面折行時新的一行不會以斜線開頭。斜線與圓點是裝飾，對輔助技術隱藏。
+   */
+  .case-status {
+    --status-sep: 3ch;
+    display: flex;
+    flex-wrap: wrap;
+    margin: 8px 0 0 calc(var(--status-sep) * -1);
+    padding: 0;
+    list-style: none;
+    clip-path: inset(0 0 0 var(--status-sep));
+    font: 400 var(--text-xs)/1.7 var(--font-mono);
+    color: var(--color-muted);
+  }
+  .case-status > li {
+    white-space: nowrap;
+  }
+  .case-status > li::before {
+    content: '/';
+    content: '/' / '';
+    display: inline-block;
+    width: var(--status-sep);
+    text-align: center;
+    color: var(--color-track);
+  }
+  /* 檢查結果前的圓點：通過為實心，未通過為空心圓環，形狀與文字都不同，不只靠顏色區分。 */
+  .case-status-check {
+    display: inline-flex;
+    align-items: center;
+  }
+  .case-status-check::before {
+    order: -2;
+  }
+  .case-status-check::after {
+    content: '';
+    order: -1;
+    flex: none;
+    width: 7px;
+    height: 7px;
+    margin-right: 1ch;
+    border-radius: 50%;
+    background: var(--color-pass);
+  }
+  .case-status-check[data-checks='failed']::after {
+    background: none;
+    box-shadow: inset 0 0 0 1.5px var(--color-fail);
+  }
   .case-summary {
     grid-area: summary;
     max-width: 900px;
@@ -421,6 +470,11 @@
     }
     .case-gauge .case-tagline {
       margin: 0;
+    }
+    /* 名稱與一句話並排時，狀態列自成一行。 */
+    .case-gauge .case-status {
+      flex-basis: 100%;
+      margin-top: 4px;
     }
     .case-gauge > .exhibit {
       margin-bottom: 20px;

@@ -17,6 +17,19 @@ export const collection = {
   copyFailed: '請手動複製',
   collapseLabel: (name: string) => `收合 ${name} 專案`,
 }
+/**
+ * 主要專案標語下方的狀態列。日期與檢查結果於建置時向 GitHub 取得（src/sections/projects/fetchStatus.ts），
+ * 這裡只放文字。項目之間的斜線與檢查前的小圓點是裝飾，由樣式產生。
+ */
+export const statusCopy = {
+  /** 狀態列整體的名稱，供輔助技術使用。 */
+  label: '專案狀態',
+  passed: '自動檢查通過',
+  failed: '自動檢查未通過',
+  /** 後面接日期，例如「最近更新 12/17」。 */
+  updated: '最近更新',
+  released: '最新發佈',
+} as const
 export const tourCopy = {
   stage: '路線示意',
   replay: '重播路線',
