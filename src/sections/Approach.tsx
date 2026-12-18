@@ -4,6 +4,8 @@ import { site } from '../data'
 import type { WorkflowStep } from '../data'
 import { displayTitle } from '../styles/classes'
 import { pixelText } from '../styles/pixelFont'
+import { Activity } from './activity/Activity'
+import type { ContributionCalendar } from './activity/calendar'
 import { ReturnMark, Workflow } from './Workflow'
 import { StepArt, WorkflowMark } from './WorkflowArt'
 
@@ -90,7 +92,8 @@ function WorkflowList() {
   )
 }
 
-export function Approach() {
+/** `calendar` 是建置時取得的 GitHub 貢獻日曆；取不到時省略，結尾的貢獻格子整塊不輸出。 */
+export function Approach({ calendar }: { readonly calendar?: ContributionCalendar | undefined }) {
   const { title, statement, responsibilities } = site.approach
   return (
     <section
@@ -136,6 +139,7 @@ export function Approach() {
             <WorkflowList />
           </div>
         )}
+        {calendar && <Activity calendar={calendar} />}
       </div>
     </section>
   )

@@ -1,3 +1,4 @@
+import { activityCopy, ghostLines } from './activity'
 import { capabilities } from './capabilities'
 import {
   featuredProjects,
@@ -12,9 +13,11 @@ import type { PillarId, Project } from './types'
 export type * from './types'
 export type { ProjectSlug } from './projects'
 export {
+  activityCopy,
   capabilities,
   featuredProjects,
   findProject,
+  ghostLines,
   pillars,
   projectAnchorId,
   projects,

@@ -1,0 +1,246 @@
+/*
+ * GitHub 貢獻格子（Activity.tsx）與住在格子裡的幽靈（ghost.ts）。
+ *
+ * 輔助資訊，份量低於流程圖：小字、低彩度，寬螢幕時說明在左、格子在右，只佔一列的高度。
+ * 五個等級取自強調色與底色的混色，0 級是比底色亮一階的灰，與背景分得出來。
+ * 幽靈與對話框都是絕對定位，不佔版面；對話框的位置由程式限制在畫面內。
+ *
+ * 瀏覽器端的狀態寫在 .activity 上（由 ghost.ts 寫入，沒有 JS 時都不成立）：
+ * - data-live：程式接手，幽靈改以 translate 定位，可以戳、拖。
+ * - data-intro：hold 等待開場（格子變暗、幽靈隱藏）、run 開場中、沒有這個屬性時是一般狀態。
+ */
+.activity {
+  --activity-l0: color-mix(in srgb, var(--color-fg) 9%, var(--color-canvas));
+  --activity-l1: color-mix(in srgb, var(--color-accent) 26%, var(--color-canvas));
+  --activity-l2: color-mix(in srgb, var(--color-accent) 48%, var(--color-canvas));
+  --activity-l3: color-mix(in srgb, var(--color-accent) 72%, var(--color-canvas));
+  --activity-l4: var(--color-accent);
+  /* 開場：相鄰兩欄亮起的間隔與每一欄亮起的時間，與幽靈由左飄到右（ghost.ts，2.4 秒）同步，約 2.7 秒亮完。 */
+  --activity-step: 86ms;
+  --activity-light: 480ms;
+  display: grid;
+  grid-template-areas: 'copy' 'stage' 'legend';
+  row-gap: 0.75rem;
+  margin: 2.75rem auto 0;
+  max-width: 44rem;
+}
+
+.activity-copy {
+  grid-area: copy;
+}
+.activity-summary {
+  font-size: var(--text-sm);
+  color: var(--color-fg);
+  text-wrap: balance;
+}
+.activity-note {
+  margin-top: 0.125rem;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--color-muted);
+}
+
+.activity-legend {
+  grid-area: legend;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.25rem;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  line-height: 1;
+  color: var(--color-muted);
+}
+.activity-legend span {
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 2px;
+}
+.activity-legend span:first-of-type {
+  margin-left: 0.25rem;
+}
+.activity-legend span:last-of-type {
+  margin-right: 0.25rem;
+}
+
+.activity-stage {
+  grid-area: stage;
+  min-width: 0;
+}
+
+.activity-months {
+  position: relative;
+  height: 1.25rem;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  line-height: 1;
+  color: var(--color-muted);
+}
+.activity-months span {
+  position: absolute;
+  top: 0;
+  white-space: nowrap;
+}
+
+.activity-plot {
+  position: relative;
+}
+
+.activity-grid {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.activity .l0 { fill: var(--activity-l0); background: var(--activity-l0); }
+.activity .l1 { fill: var(--activity-l1); background: var(--activity-l1); }
+.activity .l2 { fill: var(--activity-l2); background: var(--activity-l2); }
+.activity .l3 { fill: var(--activity-l3); background: var(--activity-l3); }
+.activity .l4 { fill: var(--activity-l4); background: var(--activity-l4); }
+
+/* 目前回報的那一格：細框。 */
+.activity-pick {
+  fill: none;
+  stroke: var(--color-fg);
+  stroke-width: 1.5px;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+
+/*
+ * 幽靈：寬度約 2.3 格，底邊中點對齊目標格子的上緣（margin 的百分比以容器寬度計算，所以高度也用寬度換算）。
+ * 沒有 JS 時以 --gx、--gy 停在最後一天。
+ */
+.activity-ghost {
+  --ghost-w: calc(100% * 2.3 / var(--cols));
+  position: absolute;
+  left: var(--gx);
+  top: var(--gy);
+  z-index: 1;
+  width: var(--ghost-w);
+  margin-left: calc(var(--ghost-w) / -2);
+  margin-top: calc(var(--ghost-w) * -669 / 640);
+  pointer-events: none;
+}
+.activity-body,
+.activity-ghost img {
+  display: block;
+  width: 100%;
+  height: auto;
+  transform-origin: 50% 100%;
+}
+.activity-ghost img {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-user-drag: none;
+}
+
+.activity[data-live] .activity-ghost {
+  left: 0;
+  top: 0;
+}
+/* 只有按在幽靈本身才拖曳；格子其他地方的觸控照常捲動頁面。可點範圍向外多一點，手指比較按得到。 */
+.activity[data-live][data-motion] .activity-ghost {
+  pointer-events: auto;
+  touch-action: none;
+  cursor: grab;
+  -webkit-tap-highlight-color: transparent;
+}
+.activity[data-live][data-motion] .activity-ghost::before {
+  content: '';
+  position: absolute;
+  inset: -0.5rem;
+}
+.activity[data-dragging] .activity-ghost {
+  cursor: grabbing;
+}
+/* 躲起來：幽靈往下沉到格子底邊以下，超出的部分裁掉，只露出頭。 */
+.activity-ghost[data-hidden] {
+  overflow: clip;
+}
+
+/* 開場前：格子變暗、幽靈不出現。 */
+.activity[data-intro='hold'] .activity-grid g {
+  opacity: 0.16;
+}
+.activity[data-intro='hold'] .activity-ghost {
+  opacity: 0;
+}
+/* 開場：各欄依序由暗亮起，與由左飄到右的幽靈同步；固定時間播完。 */
+.activity[data-intro='run'] .activity-grid g {
+  animation: activity-light var(--activity-light) var(--ease-draft) calc(60ms + var(--w) * var(--activity-step)) backwards;
+}
+@keyframes activity-light {
+  from {
+    opacity: 0.16;
+  }
+}
+
+/*
+ * 對話框：細線框、不透明底色，位置與尾巴的水平位置由程式寫入（translate 與 --tail）。
+ * 不接收指標、對輔助技術隱藏（替代文字已說明期間與總次數）。
+ */
+.activity-say {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 2;
+  width: max-content;
+  max-width: min(16rem, calc(100vw - 1rem));
+  padding: 0.3125rem 0.6875rem 0.375rem;
+  border: 1px solid #e3d6c15c;
+  border-radius: 0.75rem;
+  background: var(--color-surface);
+  color: var(--color-fg);
+  font-size: var(--text-xs);
+  line-height: 1.5;
+  text-align: left;
+  box-shadow: 0 6px 20px #0006;
+  pointer-events: none;
+  transform-origin: var(--tail, 50%) 100%;
+}
+.activity-say[hidden] {
+  display: none;
+}
+.activity-say::after {
+  content: '';
+  position: absolute;
+  left: var(--tail, 50%);
+  bottom: -5px;
+  width: 9px;
+  height: 9px;
+  margin-left: -4.5px;
+  border: solid #e3d6c15c;
+  border-width: 0 1px 1px 0;
+  background: inherit;
+  transform: rotate(45deg);
+}
+.activity-say-day {
+  display: block;
+  font-family: var(--font-mono);
+  color: var(--color-muted);
+}
+.activity-say[data-kind='sleep'] {
+  font-family: var(--font-mono);
+  color: var(--color-muted);
+}
+
+@media (min-width: 48rem) {
+  .activity {
+    grid-template-columns: minmax(0, auto) minmax(0, 25.25rem);
+    grid-template-areas: 'copy stage' 'legend stage';
+    grid-template-rows: auto 1fr;
+    column-gap: 3rem;
+    align-items: end;
+    justify-content: center;
+    max-width: none;
+  }
+  .activity-copy {
+    align-self: start;
+    padding-top: 1.25rem;
+  }
+  .activity-legend {
+    justify-content: flex-start;
+  }
+}

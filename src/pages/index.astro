@@ -12,6 +12,10 @@ import {
   SiteFooter,
   SiteHeader,
 } from '../sections'
+import { loadContributionCalendar } from '../sections/activity/fetchCalendar'
+
+// GitHub 貢獻日曆於建置時取得；沒有權杖或取不到時是 undefined，「開發方式」結尾不輸出貢獻格子。
+const calendar = await loadContributionCalendar()
 ---
 
 <BaseLayout head="home">
@@ -19,7 +23,7 @@ import {
   <main id="main">
     <Hero />
     <FeaturedProjects />
-    <Approach />
+    <Approach calendar={calendar} />
     <Capabilities />
     <SecondaryProjects />
   </main>
@@ -62,6 +66,19 @@ import {
 
   // 點或戳幽靈的小反應，滑鼠與觸控都有效。
   startPoke()
+
+  // 貢獻格子裡的幽靈：接近這一塊（前後半個畫面高）才下載程式；沒有這一塊時什麼都不做。
+  const activity = document.querySelector<HTMLElement>('.activity')
+  if (activity && 'IntersectionObserver' in window) {
+    const near = new IntersectionObserver((entries) => {
+      if (!entries.some((entry) => entry.isIntersecting)) return
+      near.disconnect()
+      import('../sections/activity/ghost')
+        .then(({ startActivity }) => startActivity(activity))
+        .catch((error: unknown) => console.warn('無法啟動貢獻格子的幽靈', error))
+    }, { rootMargin: '50% 0px' })
+    near.observe(activity)
+  }
 
   const flow = document.querySelector('.flow-map')
   const replay = document.querySelector<HTMLButtonElement>('#workflow-replay')

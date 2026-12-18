@@ -17,6 +17,18 @@ TsungYing 的個人作品集網站，以 Astro、React（只在建置時渲染�
 
 `astro check`（`@astrojs/check`）目前不支援 TypeScript 7，因此 `typescript` 固定在 6.x。
 
+### GitHub 貢獻格子
+
+「開發方式」區塊結尾的 GitHub 貢獻格子（最近 27 週）於建置時向 GitHub GraphQL API 取得，需要環境變數 `GITHUB_TOKEN`。沒有設定、請求失敗或回傳格式不符時，建置照常完成，頁面不輸出這一塊，建置紀錄會印一行 `[activity]` 開頭的警告。
+
+權杖只用來查詢帳號的貢獻日曆（每日次數與等級），不查詢任何 repo。本機已以 GitHub CLI 登入時，可以在 PowerShell 這樣建置：
+
+```powershell
+$env:GITHUB_TOKEN = gh auth token; npm run build; Remove-Item Env:GITHUB_TOKEN
+```
+
+`npm run dev` 也讀同一個環境變數。權杖不要寫進 `.env` 或任何會進版控的檔案。
+
 ## 新增或修改專案
 
 網站內容全部集中在 `src/data/`，版面元件只從這裡讀取資料，不在元件內寫死內容。
@@ -27,6 +39,7 @@ TsungYing 的個人作品集網站，以 Astro、React（只在建置時渲染�
 | `projects.ts` | 專案清單 |
 | `capabilities.ts` | 能力項目與佐證專案 |
 | `site.ts` | 網站標題、描述、自我介紹、開發方式聲明、個人連結與三大支柱 |
+| `activity.ts` | GitHub 貢獻格子的說明文字與格子裡幽靈的台詞 |
 | `index.ts` | 對外匯出，彙整技術標籤，並在建置時檢查資料一致性 |
 
 ### 專案（`projects.ts`）
@@ -112,5 +125,7 @@ public/                       原樣複製到輸出目錄的靜態檔（圖示�
 ## 部署
 
 推送到 `main` 分支後，GitHub Actions 會依序執行安裝、程式碼檢查、型別檢查與建置，再將 `dist/` 發佈到 GitHub Pages。也可以在 Actions 頁面手動執行 workflow。
+
+另外每天 UTC 00:23（台灣 08:23）排程重建一次，讓貢獻格子更新到當天。建置步驟使用 Actions 內建的 `GITHUB_TOKEN`，workflow 的權限維持 `contents: read`。公開 repo 連續 60 天沒有活動時，GitHub 會停用排程，需要到 Actions 頁面重新啟用。
 
 第一次使用前，需要在 repo 的 Settings › Pages 將 Source 設為 GitHub Actions。

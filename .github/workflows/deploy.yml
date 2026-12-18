@@ -4,6 +4,10 @@ name: Deploy to GitHub Pages
 on:
   push:
     branches: [main]
+  # 每天重建一次，讓「開發方式」結尾的 GitHub 貢獻格子更新到當天。
+  # UTC 00:23（台灣 08:23）：此時 UTC 與台灣是同一天，日曆的最後一天就是台灣訪客當天的日期；避開整點的排程尖峰。
+  schedule:
+    - cron: '23 0 * * *'
   workflow_dispatch:
 
 # 預設僅授予讀取權限，部署所需權限只在 deploy job 開放。
@@ -39,8 +43,11 @@ jobs:
         run: npm run typecheck
 
       # 輸出至 dist/，包含 index.html、404.html、sitemap-index.xml 與 robots.txt。
+      # 內建權杖只用來查詢 GitHub 貢獻日曆；查不到時建置照常完成，頁面不輸出貢獻格子。
       - name: Build
         run: npm run build
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Configure Pages
         uses: actions/configure-pages@v6
