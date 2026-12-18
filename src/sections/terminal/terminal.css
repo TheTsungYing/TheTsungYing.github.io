@@ -26,6 +26,15 @@
   place-items: center;
 }
 
+/*
+ * 終端機開著時，後面的頁面不捲動，關閉後恢復。保留捲軸的位置，頁面寬度不變。
+ * 指令以程式捲動頁面（cd、open 等）不受影響。不支援 :has() 的瀏覽器維持可捲動。
+ */
+html:has(.term[open]) {
+  overflow: hidden;
+  scrollbar-gutter: stable;
+}
+
 .term::backdrop {
   background: rgb(4 6 9 / 0.62);
 }
