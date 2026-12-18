@@ -437,13 +437,13 @@ export function startActivity(root: HTMLElement) {
       }
       return pick('lastDay', ghostLines.lastDay)
     }
-    if (count === peak) return pick('peak', ghostLines.peak(count))
+    if (count === peak) return pick('peak', ghostLines.peak)
     if (streak[index] >= EMPTY_STREAK) return pick('emptyStreak', ghostLines.emptyStreak(streak[index]))
     if (day.weekday === 5 && level >= 3) return pick('friday', ghostLines.friday(count))
     if (count === 0) return pick('empty', ghostLines.empty)
-    if (level === 1) return pick('low', ghostLines.low(count))
-    if (level === 2) return pick('mid', ghostLines.mid(count))
-    return pick('high', ghostLines.high(count))
+    if (level === 1) return pick('low', ghostLines.low)
+    if (level === 2) return pick('mid', ghostLines.mid)
+    return pick('high', ghostLines.high)
   }
 
   function report(day: CalendarDay, hold?: number) {
