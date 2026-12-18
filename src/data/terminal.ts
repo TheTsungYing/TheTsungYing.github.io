@@ -35,7 +35,7 @@ export const terminal = {
   /** `feed` 前往的專案。 */
   feedProject: 'bettabyte' satisfies ProjectSlug,
 
-  welcome: ['你找到了。指令不多，但每一個都是真的能用的。', '輸入 help 看看有什麼，Esc 或 exit 離開。'],
+  welcome: ['你找到了。這裡的每一個指令都是真的能用的。','輸入 help 看看有什麼，Esc 或 exit 離開。'],
 
   help: {
     heading: '可以用的指令：',
@@ -47,7 +47,7 @@ export const terminal = {
       ['cat ghost.txt', '幽靈的自我介紹'],
       ['ghost', '叫幽靈出來'],
       ['feed', '去魚缸'],
-      ['git log', '本站提交的結尾'],
+      ['git log', '頁尾那兩行的出處'],
       ['clear', '清除畫面'],
       ['exit', '關閉終端機'],
     ],
@@ -93,7 +93,7 @@ export const terminal = {
   git: {
     /** 接在 `site.footerNote` 的兩行之前與之後。 */
     head: 'HEAD -> main',
-    tail: '（完整的歷史在本站原始碼的 repo，這裡只給你看結尾。）',
+    tail: '（這兩行是頁尾的簽名，真正的提交紀錄在 GitHub。）',
     footer: site.footerNote,
     other: 'git: 這裡只有 git log，其他的請到 GitHub。',
   },
