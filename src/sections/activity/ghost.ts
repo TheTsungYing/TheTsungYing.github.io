@@ -439,7 +439,7 @@ export function startActivity(root: HTMLElement) {
     }
     if (count === peak) return pick('peak', ghostLines.peak)
     if (streak[index] >= EMPTY_STREAK) return pick('emptyStreak', ghostLines.emptyStreak(streak[index]))
-    if (day.weekday === 5 && level >= 3) return pick('friday', ghostLines.friday(count))
+    if (day.weekday === 5 && level >= 3) return pick('friday', ghostLines.friday)
     if (count === 0) return pick('empty', ghostLines.empty)
     if (level === 1) return pick('low', ghostLines.low)
     if (level === 2) return pick('mid', ghostLines.mid)

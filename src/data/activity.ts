@@ -24,7 +24,7 @@ export const activityCopy = {
 } as const
 
 /**
- * 幽靈的台詞。`count` 為那一天的次數，`days` 為連續空白的天數。
+ * 幽靈的台詞。`days` 為連續空白的天數。
  * 對話框第一行已經寫出那一天的次數（`activityCopy.day`），所以依等級挑選的台詞不再重複數字。
  */
 export const ghostLines = {
@@ -37,10 +37,7 @@ export const ghostLines = {
   /** 半年內次數最高的那一天。 */
   peak: ['半年最高紀錄。那天不是很順，就是很不順。', '這格是我的鎮宅之寶。'],
   /** 星期五，而且次數在較多的兩個等級。 */
-  friday: (count: number) => [
-    `週五還有 ${count} 次，想趕在週末前收尾吧。`,
-    '週五衝一波，週一再來看測試紅不紅。',
-  ],
+  friday: ['週五還這麼熱鬧，想趕在週末前收尾吧。', '週五衝一波，週一再來看測試紅不紅。'],
   /** 連續多天沒有任何次數（連續三天以上）中的一天。 */
   emptyStreak: (days: number) => [
     `連續 ${days} 天空白。不是偷懶，是在想規格。`,
