@@ -37,6 +37,7 @@ const calendar = await loadContributionCalendar()
   import { startBackToTop } from '../sections/backToTop'
   import { startPoke } from '../sections/poke'
   import { startMotion, startSmoothScroll } from '../sections/reveal'
+  import { startTerminal } from '../sections/terminal/launcher'
 
   const projects = document.getElementById('projects')
   if (projects) {
@@ -74,6 +75,9 @@ const calendar = await loadContributionCalendar()
 
   // 頁尾的幽靈帶你回到頁首。
   startBackToTop()
+
+  // 隱藏的終端機：按 / 或 `、或點頁尾的 >_ 開啟；終端機本體第一次開啟時才下載。
+  startTerminal()
 
   // 貢獻格子裡的幽靈：接近這一塊（前後半個畫面高）才下載程式；沒有這一塊時什麼都不做。
   const activity = document.querySelector<HTMLElement>('.activity')

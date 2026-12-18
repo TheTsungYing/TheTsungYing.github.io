@@ -1,6 +1,7 @@
 import { ExternalLink } from '../components/ExternalLink'
 import { ProfileLinks } from '../components/ProfileLinks'
 import { site } from '../data'
+import { terminal } from '../data/terminal'
 import { container } from '../styles/classes'
 import './footer.css'
 
@@ -28,9 +29,22 @@ export function SiteFooter() {
     <footer className="site-ending border-t border-line bg-horizon" data-reveal="pen">
       <div className={`${container} ending-layout`}>
         <div className="ending-identity" data-reveal-item="">
-          <p className="font-display text-3xl leading-none tracking-[-0.03em] text-fg">
-            {site.name}
-          </p>
+          <div className="ending-sign">
+            <p className="font-display text-3xl leading-none tracking-[-0.03em] text-fg">
+              {site.name}
+            </p>
+            {/* 隱藏的終端機的入口（src/sections/terminal/）。停用 JS 時維持 hidden。 */}
+            <button
+              type="button"
+              className="ending-term"
+              aria-label={terminal.openLabel}
+              aria-haspopup="dialog"
+              aria-keyshortcuts="/ `"
+              hidden
+            >
+              <span aria-hidden="true">&gt;_</span>
+            </button>
+          </div>
           <p className="ending-note">
             {site.footerNote.map((line) => (
               <Trailer key={line} line={line} />

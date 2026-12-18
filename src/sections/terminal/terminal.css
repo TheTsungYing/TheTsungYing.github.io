@@ -1,0 +1,188 @@
+/*
+ * 隱藏的終端機（terminal.ts）。terminal.ts 以 `?inline` 匯入這份樣式，第一次開啟時才插入頁面。
+ *
+ * `<dialog>` 本身是一層透明、與可見區域（visualViewport，由 terminal.ts 寫入 --term-*）同大小的容器，
+ * 視窗置中在裡面；手機鍵盤彈出時容器跟著縮小，輸入列留在畫面內。點容器（視窗以外）即關閉。
+ */
+.term {
+  position: fixed;
+  inset: auto;
+  top: var(--term-top, 0px);
+  left: var(--term-left, 0px);
+  width: var(--term-width, 100%);
+  height: var(--term-height, 100%);
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0.75rem;
+  border: 0;
+  background: transparent;
+  color: var(--color-fg);
+  overflow: hidden;
+}
+
+.term[open] {
+  display: grid;
+  place-items: center;
+}
+
+.term::backdrop {
+  background: rgb(4 6 9 / 0.62);
+}
+
+.term-window {
+  display: flex;
+  flex-direction: column;
+  width: min(44rem, 100%);
+  height: min(28rem, 100%);
+  overflow: hidden;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-md);
+  background: var(--color-horizon);
+  box-shadow: 0 1.5rem 4rem rgb(0 0 0 / 0.55);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  line-height: 1.6;
+}
+
+/* 標題列：左邊三個裝飾圓點，中間是標題，右邊是關閉按鈕。 */
+.term-bar {
+  display: grid;
+  flex: none;
+  grid-template-columns: 2.75rem minmax(0, 1fr) 2.75rem;
+  align-items: center;
+  height: 2.75rem;
+  border-bottom: 1px solid var(--color-line);
+  background: var(--color-surface);
+  color: var(--color-muted);
+  font-size: var(--text-xs);
+}
+
+.term-dots {
+  justify-self: center;
+  width: 0.4375rem;
+  height: 0.4375rem;
+  border-radius: 50%;
+  background: var(--color-line);
+  box-shadow:
+    0.75rem 0 0 var(--color-line),
+    1.5rem 0 0 var(--color-line);
+  translate: -0.375rem 0;
+}
+
+.term-title {
+  overflow: hidden;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.term-close {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  color: var(--color-muted);
+  font-size: var(--text-base);
+  cursor: pointer;
+}
+
+.term-close:hover {
+  color: var(--color-accent);
+}
+
+.term-close:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -4px;
+  color: var(--color-accent);
+}
+
+/* 輸出與輸入列在同一個捲動區，像真的終端機一樣輸入列接在最後一行後面；幽靈在外層，不跟著捲動。 */
+.term-body {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.term-screen {
+  height: 100%;
+  padding: 0.75rem 1rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.term-log p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.term-muted,
+.term-ps {
+  color: var(--color-muted);
+}
+
+.term-dir {
+  color: var(--color-link);
+}
+
+.term-key {
+  color: var(--color-accent);
+}
+
+/* help 的兩欄：指令與說明，說明在窄視窗時於自己的欄內換行。 */
+.term-row {
+  display: grid;
+  grid-template-columns: 14ch minmax(0, 1fr);
+  column-gap: 1ch;
+}
+
+.term-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 1ch;
+  margin-inline: -0.5rem;
+  padding-inline: 0.5rem;
+  border-radius: var(--radius-sm);
+}
+
+/* 輸入列的焦點樣式：左側一條焦點色的細線。 */
+.term-line:focus-within {
+  box-shadow: inset 2px 0 0 var(--color-focus);
+}
+
+.term-input {
+  flex: 1 1 8ch;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--color-fg);
+  caret-color: var(--color-accent);
+  font: inherit;
+}
+
+.term-ghost {
+  position: absolute;
+  right: 1.25rem;
+  bottom: 0;
+  width: 5.5rem;
+  height: auto;
+  transform: translateY(105%);
+  transform-origin: 50% 100%;
+  pointer-events: none;
+  user-select: none;
+}
+
+.term-ghost[data-still] {
+  transform: translateY(14%);
+}
+
+/* 觸控裝置的輸入字級至少 16px，iOS 才不會在聚焦時放大頁面。 */
+@media (pointer: coarse) {
+  .term-window {
+    font-size: var(--text-base);
+  }
+}

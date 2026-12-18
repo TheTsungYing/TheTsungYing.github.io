@@ -148,3 +148,45 @@
     opacity: 0;
   }
 }
+
+/*
+ * 隱藏的終端機的入口：名字右邊一個小小的 `>_`（src/sections/terminal/launcher.ts 顯示它）。
+ * 可點擊範圍 2.75rem 見方，以負邊距收進名字那一行（2.25rem）的高度，不增加頁尾的高度。
+ */
+.ending-sign {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.ending-term {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin-block: -0.25rem;
+  color: var(--color-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  line-height: 1;
+  cursor: pointer;
+}
+
+.ending-term span {
+  padding: 0.25rem 0.3125rem;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-sm);
+}
+
+.ending-term:is(:hover, :focus-visible) {
+  color: var(--color-accent);
+}
+
+.ending-term:is(:hover, :focus-visible) span {
+  border-color: currentColor;
+}
+
+.ending-term[hidden] {
+  display: none;
+}
