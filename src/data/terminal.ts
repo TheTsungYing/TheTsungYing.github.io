@@ -30,6 +30,8 @@ export const terminal = {
   sections,
   /** `ls` 列出的檔案。 */
   file: 'ghost.txt',
+  /** `ls` 列出的另一個檔案：建置時由 src/seo/llms.ts 產生的 /llms.txt，`cat` 時向同源取得並原樣印出。 */
+  llmsFile: 'llms.txt',
   /** `feed` 前往的專案。 */
   feedProject: 'bettabyte' satisfies ProjectSlug,
 
@@ -79,6 +81,8 @@ export const terminal = {
     noFile: 'cat: 要給我一個檔名，例如 cat ghost.txt',
     missing: (path: string) => `cat: ${path}: No such file or directory`,
     directory: (path: string) => `cat: ${path}: Is a directory`,
+    /** `cat llms.txt` 取不到檔案時（離線、網站剛好重新部署）。 */
+    llmsFailed: 'cat: llms.txt: 這次沒讀到檔案，重新整理頁面再試一次。',
   },
 
   /** 幽靈從終端機視窗的下緣探出頭再縮回去；這一行給看不到畫面的人。 */

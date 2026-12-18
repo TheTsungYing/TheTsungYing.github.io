@@ -12,7 +12,7 @@ TsungYing 的個人作品集網站，以 Astro、React（只在建置時渲染�
 | `npm run dev` | 啟動開發伺服器（`astro dev`，預設 <http://localhost:4321/>） |
 | `npm run lint` | 以 oxlint 檢查 `.ts`／`.tsx` |
 | `npm run typecheck` | 以 `astro check` 執行型別檢查，涵蓋 `.astro`、`.ts`、`.tsx` |
-| `npm run build` | 型別檢查後建置至 `dist/`，包含 `index.html`、`404.html`、`sitemap-index.xml`、`sitemap-0.xml` 與 `robots.txt` |
+| `npm run build` | 型別檢查後建置至 `dist/`，包含 `index.html`、`404.html`、`sitemap-index.xml`、`sitemap-0.xml`、`robots.txt` 與 `llms.txt` |
 | `npm run preview` | 在本機預覽 `dist/` 的建置結果 |
 
 `astro check`（`@astrojs/check`）目前不支援 TypeScript 7，因此 `typescript` 固定在 6.x。
@@ -48,6 +48,7 @@ $env:GITHUB_TOKEN = gh auth token; npm run build; Remove-Item Env:GITHUB_TOKEN
 | `capabilities.ts` | 能力項目與佐證專案 |
 | `site.ts` | 網站標題、描述、自我介紹、開發方式聲明、個人連結與三大支柱 |
 | `activity.ts` | GitHub 貢獻格子的說明文字與格子裡幽靈的台詞 |
+| `labels.ts` | 區塊標題、專案小節標題與欄位標籤；頁面、終端機與 `llms.txt` 共用 |
 | `index.ts` | 對外匯出，彙整技術標籤，並在建置時檢查資料一致性 |
 
 ### 專案（`projects.ts`）
@@ -114,17 +115,18 @@ $env:GITHUB_TOKEN = gh auth token; npm run build; Remove-Item Env:GITHUB_TOKEN
 - SEO：head 標籤與 JSON-LD 由 `src/seo/` 從 `src/data/` 的資料產生，`src/layouts/BaseLayout.astro` 輸出。首頁輸出 canonical、Open Graph、Twitter 與 JSON-LD；404 頁只輸出標題與 `noindex`。
 - sitemap：由 `@astrojs/sitemap` 產生 `sitemap-index.xml` 與 `sitemap-0.xml`，只列首頁，404 頁自動排除。
 - robots.txt：由 `src/pages/robots.txt.ts` 產生，指向 `sitemap-index.xml` 的絕對網址。
+- llms.txt：給 AI 讀的 Markdown，把整個網站的內容整理成文字，由 `src/seo/llms.ts` 從 `src/data/` 產生、`src/pages/llms.txt.ts` 輸出。內容依序為介紹、我在意的三件事、開發方式、我負責的工作、主要專案的完整細節與其他專案；每一段文字都取自 `src/data/`，小節標題與欄位標籤和頁面共用同一份資料（`collection`、`site.approach` 與 `labels.ts`），產生器只加上 Markdown 標記與連接用的標點。輸出只取決於 `src/data/`，不讀時間、不連網，不含貢獻格子與專案狀態列的資料，有沒有 `GITHUB_TOKEN` 結果都相同。頁面上沒有連到它的連結，入口是隱藏終端機的 `cat llms.txt`（向同源取得同一個檔案）。修改 `src/data/` 後重新建置即會更新。
 - 網站網址只在 `src/data/site.ts` 的 `site.url` 設定，`astro.config.ts` 的 `site` 由此讀取。
 - 樣式：Tailwind CSS v4。設計值集中在 `src/styles/global.css` 的 `@theme`，元件以 utility class 取用；多個元件共用的 class 組合放在 `src/styles/classes.ts`。
 
 ```text
 astro.config.ts               Astro 設定（React、sitemap 整合與 Tailwind 外掛）
 src/data/                     內容資料
-src/pages/                    頁面與端點（index.astro、404.astro、robots.txt.ts）
+src/pages/                    頁面與端點（index.astro、404.astro、robots.txt.ts、llms.txt.ts）
 src/layouts/                  共用版面（BaseLayout.astro）
 src/sections/                 頁面區塊（React 元件，只在建置時渲染）
 src/components/               共用元件（React 元件，只在建置時渲染）
-src/seo/                      head 標籤、JSON-LD 與 robots.txt 內容
+src/seo/                      head 標籤、JSON-LD、robots.txt 與 llms.txt 內容
 src/styles/                   Tailwind 進入點與設計值（global.css）、共用 class 組合（classes.ts）
 public/                       原樣複製到輸出目錄的靜態檔（圖示與圖片）
 .github/workflows/deploy.yml  部署

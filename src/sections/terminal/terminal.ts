@@ -5,7 +5,7 @@
  *   視窗依 visualViewport 擺放，手機鍵盤彈出時跟著可見區域縮小，輸入列留在畫面內。
  * - Esc、`exit`、標題列的關閉按鈕或點視窗外關閉，焦點回到開啟前的元素。
  *   `cd`、`feed` 先關閉再以一般的頁內連結前往目標，網址、捲動與焦點起點都沿用瀏覽器原生的行為。
- * - 輸入與輸出一律是純文字（textContent），不解讀 HTML、不執行、不連網。
+ * - 輸入與輸出一律是純文字（textContent），不解讀 HTML、不執行；除了動態載入的模組與圖片，只有 `cat llms.txt` 會向同源取得本站的 /llms.txt。
  * - 開啟與關閉各在 200ms 內播完；偏好減少動態效果時直接出現與消失，幽靈不移動。
  * - 文字在 src/data/terminal.ts。`ls` 的區塊來自 `site.sectionPaths`，區塊的 key 就是頁面上該區塊的 id；
  *   主要專案從頁面上的 `article[data-project]` 讀取，錨點 id 是建置時由 projectAnchorId 產生的那一個。
@@ -89,7 +89,7 @@ type Tone = 'muted' | 'dir' | 'key' | 'pass' | 'fail' | 'copy'
 type Segment = string | readonly [text: string, tone: Tone]
 
 type Place =
-  | { readonly kind: 'home' | 'outside' | 'file' | 'missing' }
+  | { readonly kind: 'home' | 'outside' | 'file' | 'llms' | 'missing' }
   | { readonly kind: 'section' | 'project'; readonly id: string; readonly name: string }
 
 function element<K extends keyof HTMLElementTagNameMap>(tag: K, className?: string, text?: string) {
@@ -188,6 +188,7 @@ function resolve(path: string): Place {
   if (path.startsWith('..') || path.startsWith('/')) return { kind: 'outside' }
   const clean = path.replace(/^~\//, '').replace(/^\.\//, '').replace(/\/+$/, '')
   if (clean === copy.file) return { kind: 'file' }
+  if (clean === copy.llmsFile) return { kind: 'llms' }
   const [head, child, ...rest] = clean.split('/')
   const section = copy.sections.find((candidate) => candidate.name === head)
   if (!section || !document.getElementById(section.id)) return { kind: 'missing' }
@@ -312,11 +313,16 @@ function build() {
           ...(all ? ['.env  '] : []),
           ...copy.sections.flatMap((section) => [[`${section.name}/`, 'dir'] as const, '  ']),
           copy.file,
+          '  ',
+          copy.llmsFile,
         ])
         if (all) unlock('dotfiles')
         return
       case 'file':
         say(copy.file)
+        return
+      case 'llms':
+        say(copy.llmsFile)
         return
       case 'section':
         if (place.id === 'projects') names(projects().map((project) => `${project.name}/`), 'dir')
@@ -341,6 +347,7 @@ function build() {
       case 'project':
         return leave(`#${place.id}`)
       case 'file':
+      case 'llms':
         return say(copy.cd.notDirectory(path ?? ''))
       case 'outside':
         return say(copy.cd.outside)
@@ -358,6 +365,7 @@ function build() {
     }
     const place = resolve(path)
     if (place.kind === 'file') return copy.cat.ghost.forEach((text) => say(text))
+    if (place.kind === 'llms') return void showLlms()
     if (place.kind === 'project') return background(showProject(place.name))
     if (place.kind === 'home' || place.kind === 'section') {
       return say(copy.cat.directory(path))
@@ -681,6 +689,21 @@ function build() {
     log.append(box)
   }
 
+  /**
+   * `cat llms.txt`：向同源取得建置時產生的 /llms.txt，整份放進同一個段落、以 textContent 原樣印出，
+   * 與檔案逐字相同（不解析 Markdown）。內容不打包進這個模組，終端機的大小因此不隨內容增加。
+   */
+  async function showLlms() {
+    let text: string | undefined
+    try {
+      const response = await fetch(`/${copy.llmsFile}`)
+      if (response.ok) text = await response.text()
+    } catch {
+      text = undefined
+    }
+    print(() => (text === undefined ? say(copy.cat.llmsFailed, 'muted') : say(text)))
+  }
+
   async function showProject(slug: string) {
     const { projects: all } = await import('../../data/projects')
     const project = all.find((candidate) => candidate.slug === slug)
@@ -788,9 +811,9 @@ function build() {
       case 'cd':
         return [...dirs, ...nested]
       case 'ls':
-        return [...dirs, ...nested, copy.file]
+        return [...dirs, ...nested, copy.file, copy.llmsFile]
       case 'cat':
-        return [copy.file, ...projects().map((project) => `projects/${project.name}`)]
+        return [copy.file, copy.llmsFile, ...projects().map((project) => `projects/${project.name}`)]
       case 'git':
         return ['log']
       case 'sky':
