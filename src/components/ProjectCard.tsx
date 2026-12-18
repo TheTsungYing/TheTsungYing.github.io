@@ -50,6 +50,7 @@ export function ProjectCard({ project, children }: ProjectCardProps) {
   const repo = project.links.find((item) => item.kind === 'repo')
   const [lead, ...extra] = project.decisions
   const companion = companions[project.slug as ProjectSlug]
+  const install = project.install
 
   return (
     <article
@@ -138,6 +139,29 @@ export function ProjectCard({ project, children }: ProjectCardProps) {
             {collection.detail}
             <span className="plus-mark" aria-hidden="true" />
           </summary>
+          {/*
+           * 單行安裝指令放在展開後的內容裡，收合時卡片高度不變。指令是可選取的文字；
+           * 複製按鈕預設隱藏，瀏覽器端確認剪貼簿可用後才顯示（install.ts）。
+           */}
+          {install !== undefined && (
+            <section className={subsectionClass}>
+              <h4 className={subheadingClass}>{collection.install}</h4>
+              <p className={`mb-2 ${metaText}`}>{install.label}</p>
+              <div className="install" data-install="">
+                <code>{install.command}</code>
+                <button
+                  type="button"
+                  aria-label={collection.copyLabel(project.name)}
+                  data-copied={collection.copied}
+                  data-failed={collection.copyFailed}
+                  hidden
+                >
+                  {collection.copy}
+                </button>
+                <span className="sr-only" role="status" />
+              </div>
+            </section>
+          )}
           {project.facts.length > 0 && (
             <section className={subsectionClass}>
               <h4 className={subheadingClass}>可查證的事實</h4>

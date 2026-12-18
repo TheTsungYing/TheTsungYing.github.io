@@ -9,6 +9,12 @@ export const collection = {
   related: '相關專案',
   detail: '完整專案細節',
   collapse: '收合專案',
+  /** 完整專案細節裡的單行安裝指令（projects.ts 的 install）：小節標題、複製按鈕與複製後的回饋。 */
+  install: '自己裝來試試',
+  copy: '複製',
+  copyLabel: (name: string) => `複製 ${name} 的指令`,
+  copied: '已複製',
+  copyFailed: '請手動複製',
   collapseLabel: (name: string) => `收合 ${name} 專案`,
 }
 export const tourCopy = {

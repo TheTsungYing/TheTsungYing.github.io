@@ -33,11 +33,16 @@ const calendar = await loadContributionCalendar()
 <script>
   import { startCapabilities } from '../sections/capabilityControls'
   import { startProjects } from '../sections/projects/controller'
+  import { startInstallCopy } from '../sections/projects/install'
+  import { startBackToTop } from '../sections/backToTop'
   import { startPoke } from '../sections/poke'
   import { startMotion, startSmoothScroll } from '../sections/reveal'
 
   const projects = document.getElementById('projects')
-  if (projects) startProjects(projects)
+  if (projects) {
+    startProjects(projects)
+    startInstallCopy(projects)
+  }
 
   const capabilities = document.getElementById('capabilities')
   if (capabilities) startCapabilities(capabilities)
@@ -66,6 +71,9 @@ const calendar = await loadContributionCalendar()
 
   // 點或戳幽靈的小反應，滑鼠與觸控都有效。
   startPoke()
+
+  // 頁尾的幽靈帶你回到頁首。
+  startBackToTop()
 
   // 貢獻格子裡的幽靈：接近這一塊（前後半個畫面高）才下載程式；沒有這一塊時什麼都不做。
   const activity = document.querySelector<HTMLElement>('.activity')

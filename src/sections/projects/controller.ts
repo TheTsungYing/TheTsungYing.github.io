@@ -102,10 +102,13 @@ export function startProjects(root: HTMLElement) {
   document.addEventListener('visibilitychange', () => slots.forEach(sync))
 
   // 從「我在意的三件事」的專案連結跳轉時先收起清單，再對齊專案，避免收起後目標往上移。
+  // 清單直接收起，不播收合動畫（data-instant），否則收合途中目標仍在上移，捲動會停在錯的位置。
   window.addEventListener('hashchange', () => {
     const card = cards.find((item) => '#' + item.id === location.hash)
     if (!card || !areas?.open) return
+    areas.dataset.instant = ''
     areas.open = false
     card.scrollIntoView({ block: 'start' })
+    requestAnimationFrame(() => requestAnimationFrame(() => delete areas.dataset.instant))
   })
 }

@@ -50,6 +50,16 @@ export interface ProjectImage {
 
 export type ProjectTier = 'featured' | 'secondary'
 
+/** 專案公開 README 裡查得到的單行指令，訪客可以一鍵複製。 */
+export interface InstallCommand {
+  /** 指令前的簡短說明，例如「從 PyPI 安裝」。 */
+  readonly label: string
+  /** 與 README 逐字相同的一行指令，不寫版本號。 */
+  readonly command: string
+  /** 指令所在的 README 段落，供查證，不顯示在頁面上。 */
+  readonly source: string
+}
+
 export interface Project {
   /** 網址錨點與資料關聯用的唯一識別碼，僅限小寫英數與連字號。 */
   readonly slug: string
@@ -74,6 +84,8 @@ export interface Project {
   readonly credits?: readonly Credit[]
   readonly links: readonly ExternalLink[]
   readonly license?: string
+  /** 單行安裝或取得指令；README 沒有單行指令的專案不設定。 */
+  readonly install?: InstallCommand
   readonly image?: ProjectImage
   /** 專案列上的展示縮圖，取自該專案展示的實際畫面，640×400（16:10）。 */
   readonly thumbnail?: ProjectImage

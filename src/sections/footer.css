@@ -64,21 +64,34 @@
     center / contain no-repeat;
 }
 
+/*
+ * 回到頁首：幽靈與往上的細線箭頭，高度與旁邊的連結相同（2.75rem）。
+ * 幽靈圖比連結略高，以負邊距往上超出，不增加頁尾的高度。
+ */
 .ending-up {
-  display: grid;
+  display: inline-flex;
   flex: none;
-  place-items: center;
-  width: 2.75rem;
+  align-items: center;
+  gap: 0.125rem;
   height: 2.75rem;
-  border: 1px solid var(--color-line);
-  border-radius: 50%;
-  color: var(--color-fg);
+  padding-inline: 0.25rem 0.375rem;
+  color: var(--color-muted);
 }
 
 .ending-up:is(:hover, :focus-visible) {
-  border-color: var(--color-accent);
   color: var(--color-accent);
-  border-radius: 50%;
+}
+
+.ending-ghost {
+  display: block;
+  width: 2.5rem;
+  margin-top: -0.5rem;
+}
+
+.ending-ghost img {
+  display: block;
+  width: 100%;
+  height: auto;
 }
 
 /* 768px 以上：左右兩欄，名字與連結對齊同一條基線（各欄的第一條基線）。 */
@@ -110,5 +123,28 @@
   }
   .ending-up:is(:hover, :focus-visible) svg {
     transform: translateY(calc(-1 * var(--motion-nudge)));
+  }
+  .ending-ghost {
+    transition: translate var(--motion-hover) var(--ease-draft);
+  }
+  .ending-up:is(:hover, :focus-visible) .ending-ghost {
+    translate: 0 calc(-1 * var(--motion-nudge));
+  }
+  /*
+   * 點擊後幽靈與箭頭往上飄走並淡出，停在看不見的位置；頁尾離開畫面後 backToTop.ts 移除 data-leaving，
+   * 再捲到頁尾時已回到原位。
+   */
+  .ending-up[data-leaving] :is(.ending-ghost, svg) {
+    animation: ending-leave var(--motion-leave) cubic-bezier(0.33, 0, 0.67, 1) forwards;
+  }
+  .ending-up[data-leaving] svg {
+    animation-duration: calc(var(--motion-leave) * 0.6);
+  }
+}
+
+@keyframes ending-leave {
+  to {
+    transform: translateY(-4.5rem) rotate(-8deg);
+    opacity: 0;
   }
 }

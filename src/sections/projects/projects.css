@@ -835,6 +835,45 @@
     margin: 15px 0 26px;
     max-width: 850px;
   }
+  /* 單行安裝指令：等寬字的指令框與右側的複製按鈕；窄欄時指令在框內換行，不撐寬頁面。 */
+  .install {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: stretch;
+    gap: 8px;
+  }
+  .install code {
+    flex: 1 1 16rem;
+    min-width: 0;
+    padding: 10px 14px;
+    border: 1px solid var(--color-line);
+    border-radius: 8px;
+    background: #ffffff08;
+    color: var(--color-fg);
+    font-family: var(--font-mono);
+    font-size: 13.5px;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+    user-select: all;
+  }
+  .install button {
+    flex: none;
+    min-width: 6.5em;
+    min-height: 44px;
+    padding-inline: 14px;
+    border: 1px solid var(--color-line);
+    border-radius: 8px;
+    color: var(--color-fg);
+    font-size: 14px;
+    cursor: pointer;
+    transition:
+      color var(--motion-hover) var(--ease-draft),
+      border-color var(--motion-hover) var(--ease-draft);
+  }
+  .install button:is(:hover, :focus-visible) {
+    border-color: var(--color-accent);
+    color: var(--color-accent);
+  }
   .case-details > p {
     color: var(--color-muted);
     font-size: 14px;
@@ -962,7 +1001,8 @@
   .measurements .rule {
     stroke-opacity: 0.94;
   }
-  .case details[open]:not(.case-details) > p {
+  /* 收合時內容不顯示，間距不必只在展開時加上；收合動畫期間內容才不會先跳動一下。 */
+  .case details:not(.case-details) > p {
     margin-top: 6px;
   }
   .case .case-details > section h4 {
@@ -1877,6 +1917,38 @@
     *::before,
     *::after {
       transition: none !important;
+    }
+  }
+}
+
+/*
+ * 展開與收合：「我在意的三件事」、每則決定與完整專案細節的內容以固定時間打開、收起，不綁捲動。
+ * 內容區塊（::details-content）的高度在 0 與 auto 之間過渡，同時淡入淡出；收合期間內容保持顯示到過渡結束。
+ * 不支援 ::details-content 或 interpolate-size 的瀏覽器、偏好減少動態效果時維持瞬間切換。
+ * 從「我在意的三件事」的專案連結跳轉時，controller.ts 以 data-instant 讓清單直接收起，目標位置不會在捲動途中上移。
+ */
+@supports (interpolate-size: allow-keywords) and selector(::details-content) {
+  @media (prefers-reduced-motion: no-preference) {
+    #projects :is(.focus-areas, .decision-extra, .case-details) {
+      interpolate-size: allow-keywords;
+      transition: padding-bottom var(--motion-unfold) var(--ease-draft);
+    }
+    #projects :is(.focus-areas, .decision-extra, .case-details)::details-content {
+      block-size: 0;
+      overflow-y: clip;
+      opacity: 0;
+      transition:
+        block-size var(--motion-unfold) var(--ease-draft),
+        opacity var(--motion-unfold) var(--ease-draft),
+        content-visibility var(--motion-unfold) allow-discrete;
+    }
+    #projects :is(.focus-areas, .decision-extra, .case-details)[open]::details-content {
+      block-size: auto;
+      opacity: 1;
+    }
+    #projects .focus-areas[data-instant],
+    #projects .focus-areas[data-instant]::details-content {
+      transition: none;
     }
   }
 }

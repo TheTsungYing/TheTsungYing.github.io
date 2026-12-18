@@ -56,6 +56,11 @@ const projectData = [
       },
     ],
     license: 'MIT',
+    install: {
+      label: '從 PyPI 安裝',
+      command: 'pip install annealbridge',
+      source: 'https://github.com/TheTsungYing/AnnealBridge#quick-start',
+    },
     thumbnail: {
       src: '/images/projects/thumb-annealbridge.webp',
       alt: '四座城市的最佳路線示意，A、B、C、D 依序連線',
@@ -122,6 +127,11 @@ const projectData = [
       },
     ],
     license: 'MIT',
+    install: {
+      label: '用 Git 下載工作室',
+      command: 'git clone https://github.com/TheTsungYing/ai-cad-workshop.git',
+      source: 'https://github.com/TheTsungYing/ai-cad-workshop#開始使用',
+    },
     thumbnail: {
       src: '/images/projects/thumb-ai-cad-workshop.webp',
       alt: '桌邊集線座的立體模型與外尺寸標示',

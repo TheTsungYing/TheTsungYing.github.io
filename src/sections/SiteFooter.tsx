@@ -20,6 +20,8 @@ function Trailer({ line }: { readonly line: string }) {
 
 /**
  * 頁尾：左欄是名字與下方的一句話，右欄是連結與回到頂端，右欄對齊名字的基線。
+ * 回到頂端是幽靈加上細線箭頭；點擊時幽靈往上飄走再回到頁首（backToTop.ts），
+ * 停用 JS 或偏好減少動態效果時是一般的頁內連結。
  */
 export function SiteFooter() {
   return (
@@ -41,9 +43,20 @@ export function SiteFooter() {
             <ExternalLink href={sourceUrl}>本站原始碼</ExternalLink>
           </div>
           <a href="#main" className="ending-up" aria-label="回到頁首">
+            <span className="ending-ghost">
+              <img
+                src="/images/ghost-hello.webp"
+                alt=""
+                width="640"
+                height="669"
+                loading="lazy"
+                decoding="async"
+                draggable={false}
+              />
+            </span>
             <svg
-              width="20"
-              height="20"
+              width="16"
+              height="16"
               viewBox="0 0 24 24"
               stroke="currentColor"
               strokeWidth="1.5"

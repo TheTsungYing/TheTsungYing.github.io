@@ -143,6 +143,9 @@
    */
   --motion-poke: 720ms;
   --motion-hi-delay: 1.2s;
+  /* 專案的 details 展開與收合的時間（projects.css）；頁尾幽靈往上飄走的時間（footer.css）。 */
+  --motion-unfold: 300ms;
+  --motion-leave: 560ms;
 }
 
 /*
