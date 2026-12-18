@@ -1,6 +1,7 @@
 import type { Observer } from 'astronomy-engine'
 import { rad, taichung } from './sky'
 import type { Scene, View } from './sky'
+import type { Starfield, Stars } from './stars'
 import fragment from './sky.frag?raw'
 import albedo from './assets/moon.webp?url'
 import terrain from './assets/bump.webp?url'
@@ -96,13 +97,18 @@ async function build(canvas: HTMLCanvasElement, source: string, maps: Maps, limi
     }
   } else await Promise.all(images.map(async (image, i) => upload(await image, i)))
   if (gl.isContextLost() || gl.getError() !== gl.NO_ERROR) throw new Error('WebGL texture')
-  return { gl, uniform }
+  return { gl, program, uniform }
 }
 
 export async function createSurface(canvas: HTMLCanvasElement) {
-  const { gl, uniform } = await build(canvas, fragment, { albedo, terrain, worldmap, nightmap, clouds, stars, sunmap })
+  const { gl, program, uniform } = await build(canvas, fragment, { albedo, terrain, worldmap, nightmap, clouds, stars, sunmap })
   const ground = uniform('ground')
   const bleed = 230
+  // 真實星空（stars.ts）延後載入；載入前 starGain 為 0，著色器不讀取 starfield。
+  const starGain = uniform('starGain')
+  gl.uniform1i(uniform('starfield'), 7)
+  gl.uniform1f(starGain, 0)
+  let starfield: Starfield | undefined
   /*
    * seconds 是背景動畫累計的秒數，只在動畫迴圈執行時前進（首頁在畫面內、分頁在前景、背景沒有暫停、
    * 未偏好減少動態效果），星光閃爍與流星都依它計算，條件不成立時跟著停住。
@@ -115,8 +121,27 @@ export async function createSurface(canvas: HTMLCanvasElement) {
    * - 只在入夜後出現：太陽低於地平線 8° 開始淡入，12° 以下完整；整體亮度乘上 0.6，只是一道淡淡的光。
    */
   function draw(view: View, seconds: number) {
+    if (starfield) {
+      // 先把星點與星座連線畫進同尺寸的畫面外緩衝，再由首頁著色器逐像素取樣。
+      const texture = starfield.render(seconds, { width: view.width, height: canvas.clientHeight, pixelWidth: canvas.width, pixelHeight: canvas.height })
+      gl.useProgram(program)
+      gl.viewport(0, 0, canvas.width, canvas.height)
+      gl.activeTexture(gl.TEXTURE7)
+      gl.bindTexture(gl.TEXTURE_2D, texture)
+      gl.uniform1f(starGain, starfield.gain())
+    }
     gl.uniform4f(ground, view.radius, view.base + view.radius, bleed, seconds)
     gl.drawArrays(gl.TRIANGLES, 0, 3)
+  }
+  /** 接上延後載入的星空。建立失敗時維持沒有星的天空。 */
+  function attach(field: Stars) {
+    try {
+      starfield = field.bind(gl)
+    } catch {
+      starfield = undefined
+      gl.useProgram(program)
+      gl.uniform1f(starGain, 0)
+    }
   }
   function update(view: View, earth: ReturnType<typeof globe>, sky: Scene, date: Date) {
     const { width } = view, height = canvas.clientHeight
@@ -141,7 +166,7 @@ export async function createSurface(canvas: HTMLCanvasElement) {
     gl.uniform4f(uniform('sol'), sun.x, sun.y, sun.alt, sun.radius)
     gl.uniform4f(uniform('luna'), moon.x, moon.y, moon.alt, moon.radius)
   }
-  return { update, draw }
+  return { update, draw, attach }
 }
 
 /** 天空原型的延續層所需的畫面參數，座標以 CSS 像素、y 向下計。 */

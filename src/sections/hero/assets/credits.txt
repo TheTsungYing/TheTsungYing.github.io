@@ -18,6 +18,17 @@ NASA/GSFC/Arizona State University
 https://svs.gsfc.nasa.gov/4720/
 已修改：兩張皆由先前收錄的 JPEG 重新編碼為有損 WebP；moon.webp 由 2048×1024 縮小為 1024×512；bump.webp 為灰階，尺寸不變。
 
+亮星（stars.bin）
+Wikidata · 帶有 Bright Star Catalogue（HR）編號的天體
+https://www.wikidata.org/
+CC0 1.0 · https://creativecommons.org/publicdomain/zero/1.0/
+取用的屬性：赤經（P6257）、赤緯（P6258）、B 與 V 波段的視星等（P1215）、光譜型（P215）。
+已修改：只保留 V 等於或亮於 5.5 等的星，座標與星等量化後存成二進位檔；顏色取 B−V，沒有 B 星等時以光譜型的典型值估計；少數沒有 V 星等的星，以 Gaia G 或 2MASS K 星等配合光譜型換算。整理方式見 scripts/build-stars.mjs。
+星座連線由本站依常見星圖的畫法整理，端點以 HR 編號指定。
+
+行星位置與星等
+以下方的 Astronomy Engine 計算。
+
 台灣海岸線
 Natural Earth · 1:10m Admin 0, Taiwan
 https://www.naturalearthdata.com/downloads/10m-cultural-vectors/10m-admin-0-countries/

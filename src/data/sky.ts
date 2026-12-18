@@ -1,0 +1,45 @@
+/**
+ * 首頁天空的行星與星座名稱（草稿，待擁有者審定）。只是畫面上的裝飾標示，對輔助技術隱藏。
+ *
+ * 瀏覽器端只有延後載入的星空模組（src/sections/hero/stars.ts）匯入這個檔案；一開始就載入的程式不匯入它。
+ * 星座的鍵是 IAU 的三字母縮寫，必須與星表檔案（scripts/build-stars.mjs 的 figures）一致。
+ */
+
+export const planetNames = {
+  Mercury: '水星',
+  Venus: '金星',
+  Mars: '火星',
+  Jupiter: '木星',
+  Saturn: '土星',
+} as const
+
+export const constellationNames = {
+  Ori: '獵戶座',
+  CMa: '大犬座',
+  CMi: '小犬座',
+  Tau: '金牛座',
+  Gem: '雙子座',
+  Aur: '御夫座',
+  Per: '英仙座',
+  Ari: '白羊座',
+  Cnc: '巨蟹座',
+  Leo: '獅子座',
+  Vir: '室女座',
+  Boo: '牧夫座',
+  Crv: '烏鴉座',
+  Lib: '天秤座',
+  Sco: '天蠍座',
+  Sgr: '人馬座',
+  Oph: '蛇夫座',
+  Her: '武仙座',
+  CrB: '北冕座',
+  Lyr: '天琴座',
+  Cyg: '天鵝座',
+  Aql: '天鷹座',
+  Del: '海豚座',
+  Cru: '南十字座',
+  UMa: '大熊座',
+  Cas: '仙后座',
+  Peg: '飛馬座',
+  And: '仙女座',
+} as const

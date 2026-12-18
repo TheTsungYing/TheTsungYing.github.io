@@ -7,10 +7,11 @@ export const taichung = new Observer(24.15, 120.68, 100)
 export const minute = 60_000
 export const rad = Math.PI / 180
 const halfAngle = 130 * rad
-const limit = Math.cos(halfAngle)
-type Direction = { west: number, up: number, south: number }
+/** 視野的邊緣：方向向量的 south 分量低於此值時在左右各 130° 之外。 */
+export const limit = Math.cos(halfAngle)
+export type Direction = { west: number, up: number, south: number }
 
-function direction(az: number, alt: number): Direction {
+export function direction(az: number, alt: number): Direction {
   const bearing = (az - 180) * rad
   const horizontal = Math.cos(alt * rad)
   return { west: horizontal * Math.sin(bearing), up: Math.sin(alt * rad), south: horizontal * Math.cos(bearing) }
@@ -23,7 +24,7 @@ type Target = Body.Sun | Body.Moon
 const radiusKm = { [Body.Sun]: 695700, [Body.Moon]: 1738.1 }
 const horizonLift = 34 / 60
 
-function apparentAltitude(alt: number, density: number) {
+export function apparentAltitude(alt: number, density: number) {
   return alt + density * Math.max(0, Refraction('normal', alt))
 }
 

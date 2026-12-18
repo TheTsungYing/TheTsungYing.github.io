@@ -1,6 +1,7 @@
 import { Body, Observer, SearchRiseSet } from 'astronomy-engine'
 import { minute, nightSpan, passes, rad, scene, taichung, timeScale, viewport } from './sky'
 import { createSurface, globe, outline } from './render'
+import type { Stars } from './stars'
 
 const pad = (n: number) => String(n).padStart(2, '0')
 const taipei = (value: string) => new Date(value + '+08:00')
@@ -31,6 +32,9 @@ export function start(root: HTMLElement) {
   let clock = params.get('clock') === '1', paths = params.get('paths') === '1'
   let open = clock || paths, moving = !motion.matches, inView = true
   let surface: Awaited<ReturnType<typeof createSurface>> | undefined
+  // 真實星空在首頁天空建立後的閒置時間才載入（stars.ts 與星表檔案），載入失敗時天空維持沒有星。
+  let stars: Stars | undefined
+  let starsRequested = false
   let frame = 0, seconds = 0, lastFrame = 0
   let playFrame = 0, previous = 0, playEnd = 0
   let gap = Infinity
@@ -136,6 +140,7 @@ export function start(root: HTMLElement) {
     // 最近的圓盤邊緣與地平線相隔幾度，負值代表正在穿越。
     gap = Math.min(...[data.sun, data.moon].map(o => Math.abs(o.level) - o.angularRadius))
     surface.update(view, earth, data, moment)
+    stars?.place(moment, site, view, data)
     surface.draw(view, seconds)
     if (!open || !updateControls) return
     const stamp = local(instant), day = stamp.slice(0, 10), hhmm = stamp.slice(11)
@@ -372,13 +377,29 @@ export function start(root: HTMLElement) {
     display()
     schedule()
   }
+  function loadStars() {
+    if (starsRequested) return
+    starsRequested = true
+    const begin = () => import('./stars')
+      .then(({ loadStars }) => loadStars(root, () => surface?.draw(view, seconds)))
+      .then(loaded => {
+        stars = loaded
+        surface?.attach(loaded)
+        paint(false)
+      })
+      .catch(() => {})
+    if ('requestIdleCallback' in window) requestIdleCallback(begin, { timeout: 2500 })
+    else setTimeout(begin, 600)
+  }
   async function init() {
     try {
       surface = await createSurface(canvas)
+      if (stars) surface.attach(stars)
       toggle.disabled = canvas.hidden = false
       resize()
       display()
       schedule()
+      loadStars()
     } catch {
       fallback()
     }

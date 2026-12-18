@@ -13,6 +13,8 @@ uniform vec2 solarGlow; // scale, in field
 uniform float terminatorSoftness; // widens the lunar terminator; the hero leaves it at 0
 uniform vec4 globeAngles; // observer longitude, latitude, subsolar longitude, latitude (radians)
 uniform sampler2D albedo, terrain, clouds, nightmap, worldmap, stars, sunmap;
+uniform sampler2D starfield; // real stars, planets and constellation lines: see stars.ts
+uniform float starGain;
 const float pi=3.14159265359;
 const vec3 ink=vec3(.0392,.0471,.0588);
 float sat(float x){return clamp(x,0.,1.);}
@@ -22,20 +24,6 @@ float hash(vec2 p){
   vec3 t=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));
   t+=dot(t,t.yzx+33.33);
   return fract((t.x+t.y)*t.z);
-}
-
-vec3 sparks(vec2 p,float t){
-  vec2 coords=p/57.;
-  vec2 cell=floor(coords);
-  float ph=hash(cell+83.2);
-  if(ph<.54)return vec3(0.);
-  vec2 local=(fract(coords)-(.15+.7*vec2(hash(cell),hash(cell.yx-3.94))))*57.;
-  float mag=hash(cell+234.13);
-  float intensity=.73+.24*sin(t*(.9+ph*2.)+ph*110.)+.095*sin(t*4.071+ph*61.3);
-  float d=dot(local,local);
-  float glint=exp(-d/(.29+mag*mag*.82))+.098*exp(-d/13.);
-  if(mag>.887)glint+=.24*exp(-min(abs(local.x),abs(local.y))*4.-sqrt(d)*.56);
-  return mix(vec3(.64,.795,1.),vec3(1.,.87,.69),hash(cell+9.21))*intensity*glint*(.4+.69*mag);
 }
 
 // Meteors: see render.ts.
@@ -197,11 +185,20 @@ void main(){
   if(h>=-1.2){
     vec2 dir=rotation(.34)*vec2(p.x-w*.245,p.y-102.);
     vec2 coords=vec2(.5,.492)+dir/vec2(2280.,1140.)+vec2(spin,0.);
-    vec3 field=texture(stars,coords).rgb;
+    // Two mip levels softer: the band keeps its glow and dust lanes, but the texture's own point stars,
+    // which are not at their real positions, no longer read as stars.
+    vec3 field=texture(stars,coords,2.).rgb;
     float mag=max(field.r,max(field.g,field.b));
     vec3 dust=mix(field,vec3(mag),.45)*vec3(1.19,1.21,1.27);
     float textFade=mix(1.,.35,(1.-smoothstep(.17,.43,abs(p.x/w-.5)))*(1.-smoothstep(-45.,70.,p.y)));
-    sky+=(dust*.48+sparks(p,t)*.72)*(1.-day*.76)*textFade;
+    vec3 starlight=vec3(0.);
+    if(starGain>0.){
+      starlight=texelFetch(starfield,ivec2(gl_FragCoord.xy),0).rgb*starGain;
+      // The glare around the Sun and the Moon washes out the stars behind it.
+      if(sol.w>0.)starlight*=smoothstep(1.,5.,length(p-sol.xy)/sol.w);
+      if(luna.w>0.)starlight*=mix(1.,smoothstep(1.,3.2,length(p-luna.xy)/luna.w),.35+.65*rot.w);
+    }
+    sky+=(dust*.48+starlight*.95)*(1.-day*.76)*textFade;
     sky+=vec3(.014,.034,.068)*exp(-h*.009)*(.63+day*1.04);
     sky+=trail(p,t,w)*.6*(1.-smoothstep(-12.,-8.,sol.z));
     haze=vec3(.058,.137,.254)*exp(-h*.047)*(.73+day*1.32)
