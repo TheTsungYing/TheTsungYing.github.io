@@ -137,6 +137,21 @@
   column-gap: 1ch;
 }
 
+/* F 批的指令較長（最長是 cat projects/<專案>），欄寬加大；窄螢幕改成指令一行、說明縮排一行，指令不從中間斷開。 */
+.term-row-wide {
+  grid-template-columns: 20ch minmax(0, 1fr);
+}
+
+@media (max-width: 30rem) {
+  .term-row-wide {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .term-row-wide > :last-child {
+    padding-inline-start: 2ch;
+  }
+}
+
 .term-line {
   display: flex;
   flex-wrap: wrap;
@@ -185,4 +200,86 @@
   .term-window {
     font-size: var(--text-base);
   }
+}
+
+/* —— F 批 —— */
+
+.term-pass {
+  color: var(--color-link);
+}
+
+.term-fail {
+  color: var(--color-accent);
+  font-weight: 700;
+}
+
+/* 剪貼簿不能用時顯示的指令：一點就選取整行。 */
+.term-log .term-copy {
+  user-select: all;
+}
+
+/* neofetch：字元畫與資訊左右並排，放不下時（例如 320px 寬）上下排列。 */
+.term-fetch {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.25rem 2ch;
+  margin-block: 0.25rem;
+}
+
+.term-art {
+  margin: 0;
+  color: var(--color-fg);
+  font: inherit;
+  line-height: 1.35;
+}
+
+.term-info {
+  flex: 1 1 22ch;
+  min-width: 0;
+}
+
+.term-swatches {
+  display: flex;
+  gap: 0.375rem;
+  margin-top: 0.375rem;
+}
+
+.term-swatch {
+  width: 1.25rem;
+  height: 0.75rem;
+  border-radius: 2px;
+}
+
+/* ghostsay 的對話框：在探頭的幽靈左上方。 */
+.term-bubble {
+  position: absolute;
+  right: 4.75rem;
+  bottom: 4.25rem;
+  max-width: min(18rem, 70%);
+  padding: 0.375rem 0.625rem;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-fg);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  pointer-events: none;
+}
+
+.term-bubble::after {
+  content: '';
+  position: absolute;
+  right: -0.375rem;
+  bottom: 0.625rem;
+  width: 0.625rem;
+  height: 0.625rem;
+  border-right: 1px solid var(--color-line);
+  border-bottom: 1px solid var(--color-line);
+  background: var(--color-surface);
+  rotate: -45deg;
+}
+
+.term-bubble[hidden] {
+  display: none;
 }

@@ -6,6 +6,10 @@ const pad = (n: number) => String(n).padStart(2, '0')
 const taipei = (value: string) => new Date(value + '+08:00')
 const attribute = (node: Element, name: string, value: unknown) => node.setAttribute(name, String(value))
 
+/** 首頁天空目前的狀態，給隱藏的終端機（src/sections/terminal/）讀取時刻與地點；天空還沒啟動時是 undefined。 */
+let active: Sky | undefined
+export const activeSky = () => active
+
 export function start(root: HTMLElement) {
   const get = <T extends Element = HTMLElement>(id: string) => root.querySelector<T>('#' + id)!
   const button = (id: string) => get<HTMLButtonElement>(id)
@@ -383,11 +387,13 @@ export function start(root: HTMLElement) {
   canvas.addEventListener('webglcontextrestored', init)
   void init()
 
-  return {
+  const api = {
     ready: () => Boolean(surface),
     observing: () => open,
     still: () => !moving || motion.matches,
     instant: () => instant,
+    /** 是否跟著現在的時間走；天空不在畫面上時 `instant` 不更新，讀取現在時刻要自己取時鐘。 */
+    live: () => live,
     site: () => site,
     night,
     dusk(progress: number) {
@@ -396,6 +402,8 @@ export function start(root: HTMLElement) {
       if (!open) paint(false)
     },
   }
+  active = api
+  return api
 }
 
 export type Sky = ReturnType<typeof start>

@@ -98,4 +98,174 @@ export const terminal = {
   sudo: `${user} 不在 sudoers 名單裡。這件事會被回報給幽靈。`,
   rm: 'rm: 這裡是靜態網站，刪掉之後重新整理又會回來。',
   unknown: (command: string) => `${command}: command not found（打 help 看看有什麼）`,
+
+  // —— F 批：追加的指令（草稿）——
+
+  /** 需要動態載入的指令（sky、moon、ghost、cat projects/…）載入失敗時。 */
+  loadFailed: '這個指令的程式沒載入成功，重新整理頁面再試一次。',
+
+  /** 接在 `help` 原本的列表之後；`hint` 是 `help` 的最後一行。 */
+  helpMore: {
+    groups: [
+      {
+        heading: '操控網站：',
+        rows: [
+          ['sky night|now', '天空切到夜晚／回到現在'],
+          ['moon', '今天的月相與日月升落'],
+          ['open <專案>', '打開那個專案'],
+          ['ghost goto <月/日>', '叫格子裡的幽靈飛去那天'],
+          ['ghost sleep|wake', '叫它睡覺／起床'],
+          ['flow play', '重播開發流程圖'],
+        ],
+      },
+      {
+        heading: '工程師會想打的：',
+        rows: [
+          ['neofetch', '這個網站的系統資訊'],
+          ['cat projects/<專案>', '專案摘要、使用技術與連結'],
+          ['<安裝指令>', '跟專案卡片上的一樣，就幫你複製'],
+          ['test', '現場檢查這一頁'],
+          ['ghostsay <文字>', '讓幽靈替你說話'],
+        ],
+      },
+    ],
+    hint: '還有幾個沒列出來的指令，找到的會記在 achievements。',
+  },
+
+  sky: {
+    night: (time: string, place: string) => `天空調到 ${time}（${place}）。打 sky now 回到現在。`,
+    now: '天空回到現在的時間。',
+    usage: 'sky 後面接 night 或 now，例如 sky night',
+    unavailable: '這台瀏覽器畫不出首頁的天空（需要 WebGL 2），這個指令只好放假。',
+    noNight: '這個地點最近沒有天黑，夜晚調不出來。',
+  },
+
+  /** 地點的寫法：台中，或按過「使用所在地」之後的裝置所在地。 */
+  places: {
+    taichung: '台中（24.15° N，120.68° E）',
+    device: '所在地（裝置時區）',
+  },
+
+  moon: {
+    heading: (place: string, stamp: string) => `${place}，${stamp}`,
+    phase: (name: string, percent: string) => `月相：${name}，受光 ${percent}%`,
+    /** 依受光比例與盈虧命名。 */
+    names: {
+      new: '新月',
+      waxingCrescent: '眉月',
+      firstQuarter: '上弦月',
+      waxingGibbous: '盈凸月',
+      full: '滿月',
+      waningGibbous: '虧凸月',
+      lastQuarter: '下弦月',
+      waningCrescent: '殘月',
+    },
+    rows: { sunrise: '日出', sunset: '日落', moonrise: '月出', moonset: '月落' },
+    none: '這天沒有',
+    note: '和首頁觀測工具同一套計算；升落依標準大氣折射與日月上緣估算。',
+  },
+
+  open: {
+    usage: 'open 後面接專案名稱，例如 open annealbridge',
+    going: (name: string) => `打開 ${name}。`,
+    missing: (name: string) => `open: ${name}: 沒有這個專案（ls projects 看看有哪些）`,
+  },
+
+  ghostCommand: {
+    usage: 'ghost 後面可以接 goto <月/日>、sleep、wake；只打 ghost 會在這裡探頭。',
+    noGrid: '這次建置沒有貢獻格子，幽靈今天不住那裡。',
+    badDate: (text: string) => `ghost: 看不懂「${text}」，日期請寫成 月/日，例如 ghost goto 12/1`,
+    outside: (from: string, to: string) => `格子只有 ${from} 到 ${to}，那天不在裡面。`,
+    goto: (day: string) => `幽靈飛去 ${day}。`,
+    sleep: '幽靈去睡了。',
+    asleep: '它已經在睡了。',
+    wake: '叫醒幽靈。',
+    awake: '它本來就醒著，彈了一下表示有聽到。',
+    still: '減少動態效果開著，幽靈不打瞌睡，也不用叫醒。',
+  },
+
+  flow: {
+    play: '捲到開發流程圖，從頭播一次。',
+    still: '減少動態效果開著，流程圖直接顯示完成的樣子。',
+    usage: 'flow 後面接 play',
+    missing: '這一頁沒有流程圖。',
+  },
+
+  neofetch: {
+    art: ['   .-----.', '  /       \\', ' |  o   o  |', ' |         |', ' |         |', ' |/\\/\\/\\/\\/|'],
+    title: `${user}@${host}`,
+    /** 都是 README 與 package.json 查得到的事實，不寫版本號與數量。 */
+    rows: [
+      ['OS', 'GitHub Pages'],
+      ['Host', new URL(site.url).host],
+      ['Framework', 'Astro（靜態輸出）'],
+      ['UI', 'React（只在建置時渲染）'],
+      ['CSS', 'Tailwind CSS'],
+      ['Language', 'TypeScript'],
+      ['Sky', 'Astronomy Engine'],
+      ['Font', '系統字型＋俐方體 11 號'],
+      ['Shell', '你正在用的這個'],
+      ['Theme', '深色'],
+    ],
+  },
+
+  /** 標題與專案卡片相同（「使用技術」「建立於」）。 */
+  catProject: {
+    stack: '使用技術：',
+    credits: '建立於：',
+    links: '連結：',
+  },
+
+  install: {
+    copied: (command: string) => `已複製「${command}」，貼到你自己的終端機試試。`,
+    manual: '剪貼簿不能用，請手動複製這一行：',
+    cannot: '這裡是瀏覽器裡的終端機，裝不了東西。想試的話，專案卡片的「自己裝來試試」有真的指令。',
+  },
+
+  test: {
+    heading: '檢查目前這一頁：',
+    pass: 'PASS',
+    fail: 'FAIL',
+    items: {
+      anchors: '頁內錨點都有對應的 id',
+      images: '圖片都有替代文字',
+      h1: '全頁只有一個 h1',
+      rel: '對外連結都有 rel="noreferrer"',
+      ids: 'id 沒有重複',
+      headings: '標題階層沒有跳級',
+    },
+    allPass: '全部通過。這不是 AI 自己回報的，是剛剛真的檢查過的。',
+    someFail: '有項目沒過，上面列了前幾個。',
+  },
+
+  ghostsay: {
+    usage: 'ghostsay 後面接要說的話，例如 ghostsay 你好',
+    said: (text: string) => `幽靈說：「${text}」`,
+    tooLong: (max: number) => `（太長了，幽靈只記得前 ${max} 個字）`,
+  },
+
+  /** 不列在 help、Tab 也不補完的指令。 */
+  hidden: {
+    vim: '要離開 vim 嗎？在這裡打 :q 沒用，但按 Esc 真的會關掉終端機。',
+    emacs: 'emacs 太大，這台終端機裝不下。',
+    nano: 'nano 是好選擇，可惜這裡沒有檔案可以改。',
+    code: '編輯器開在我的電腦上，不在你的瀏覽器裡。',
+    env: ['# 真正的金鑰不會放在公開的網站上。', 'GHOST=friendly', 'SECRETS=none'],
+    claude: 'Claude Code 和 Codex 寫了這個網站大部分的程式，可是這裡叫不到它們。規格和驗收還是我來。',
+    codex: 'Codex 也有份，頁尾有寫。今天不在這台終端機上。',
+    found: (name: string) => `（找到彩蛋：${name}。打 achievements 看進度）`,
+  },
+
+  achievements: {
+    heading: (found: number, total: number) => `已找到 ${found} / ${total} 個彩蛋`,
+    names: {
+      editor: '離不開的編輯器',
+      dotfiles: '隱藏檔現身',
+      env: '偷看 .env',
+      claude: '呼叫 Claude',
+      codex: '呼叫 Codex',
+    },
+    unknown: '???',
+    memoryOnly: '（這個瀏覽器不能儲存，進度只到關掉這一頁為止）',
+  },
 } as const

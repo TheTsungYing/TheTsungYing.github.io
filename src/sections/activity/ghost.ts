@@ -24,6 +24,41 @@ import { CELL, PITCH, columnCount, dayAt, decodeCalendar } from './calendar'
 
 type Mode = 'hold' | 'intro' | 'awake' | 'sleep' | 'hidden' | 'drag' | 'still'
 
+/**
+ * 隱藏的終端機（src/sections/terminal/）指揮幽靈的介面。
+ * - 回覆：`ok` 照做；`already` 本來就是那個狀態；`still` 減少動態效果時不做這個動作；`outside` 日期不在格子裡。
+ * - 開場還沒播或正在播、躲起來或被拎著時，先停在最後一天再接指令（與偏好改變時的 settle 相同）。
+ */
+export type GhostReply = 'ok' | 'already' | 'still' | 'outside'
+export interface GhostControl {
+  /** 飄到那一天並回報；格子不到一年，同一個月日最多一天。 */
+  goto(month: number, date: number): GhostReply
+  sleep(): GhostReply
+  wake(): GhostReply
+}
+
+let control: GhostControl | undefined
+const waiting = new Set<(control: GhostControl) => void>()
+
+/** 等貢獻格子的幽靈啟動完成（index.astro 在格子接近畫面時才載入並啟動；格子第一次排版完成後才算數）。 */
+export function whenGhost(): Promise<GhostControl> {
+  if (control) return Promise.resolve(control)
+  return new Promise((resolve) => waiting.add(resolve))
+}
+
+/** 從頁面上的格子查某個月日：格子的第一天、最後一天，以及那一天（不在格子裡時為 undefined）。不需要幽靈已啟動。 */
+export function findGridDay(svg: SVGSVGElement, month: number, date: number) {
+  const calendar = decodeCalendar(svg)
+  if (!calendar) return undefined
+  const count = calendar.counts.length
+  let day: CalendarDay | undefined
+  for (let index = 0; index < count; index++) {
+    const candidate = dayAt(calendar, index)
+    if (candidate.month === month && candidate.date === date) day = candidate
+  }
+  return { first: dayAt(calendar, 0), last: dayAt(calendar, count - 1), day }
+}
+
 /** 時間（毫秒）。 */
 const TIME = {
   /** 游標停在同一格多久才飛過去，快速劃過時不會一路追。 */
@@ -879,11 +914,15 @@ export function startActivity(root: HTMLElement) {
   )
   watcher.observe(plot)
 
-  new ResizeObserver(() => {
+  const relayout = () => {
     if (mode === 'drag' || mode === 'intro' || mode === 'hold') return
     const spot = mode === 'hidden' ? { x: anchorOf(current).x, y: plot.clientHeight + 1 } : anchorOf(current)
     place(spot)
     if (!bubble.hidden) hush()
+  }
+  new ResizeObserver(() => {
+    relayout()
+    if (!control) publish()
   }).observe(plot)
 
   svg.addEventListener('pointermove', onGridMove, { passive: true })
@@ -898,4 +937,55 @@ export function startActivity(root: HTMLElement) {
   document.addEventListener('pointermove', onDocumentMove, { passive: true })
   document.addEventListener('visibilitychange', syncRunning)
   reduced.addEventListener('change', applyPreference)
+
+  // ── 給終端機的介面 ────────────────────────────────────
+
+  function takeOver() {
+    if (mode === 'hold' || mode === 'intro' || mode === 'hidden' || mode === 'drag') settle('awake')
+  }
+
+  const api: GhostControl = {
+    goto(month, date) {
+      const day = days.findLast((candidate) => candidate.month === month && candidate.date === date)
+      if (!day) return 'outside'
+      dwellDay = day
+      if (mode === 'still') {
+        reportStill(day, TIME.sayTap)
+        return 'ok'
+      }
+      takeOver()
+      if (mode === 'sleep') wake(true)
+      goTo(day, () => report(day, TIME.sayTap))
+      touched()
+      return 'ok'
+    },
+    sleep() {
+      if (mode === 'still') return 'still'
+      if (mode === 'sleep') return 'already'
+      takeOver()
+      doze()
+      return 'ok'
+    },
+    wake() {
+      if (mode === 'still') return 'still'
+      if (mode === 'sleep') {
+        wake()
+        return 'ok'
+      }
+      takeOver()
+      // 被下一段動作取代時 hop 會 reject；這裡不需要等它播完。
+      hop().catch(() => {})
+      return 'already'
+    },
+  }
+
+  /**
+   * 格子第一次排版（ResizeObserver 的第一次回呼）之後才交出介面：在那之前下的指令，
+   * 飛行會被排版時的 place() 取消、回報的對話框也會被收起。
+   */
+  function publish() {
+    control = api
+    for (const resolve of waiting) resolve(api)
+    waiting.clear()
+  }
 }

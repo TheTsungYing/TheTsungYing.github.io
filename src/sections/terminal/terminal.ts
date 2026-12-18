@@ -9,8 +9,13 @@
  * - 開啟與關閉各在 200ms 內播完；偏好減少動態效果時直接出現與消失，幽靈不移動。
  * - 文字在 src/data/terminal.ts。`ls` 的區塊來自 `site.sectionPaths`，區塊的 key 就是頁面上該區塊的 id；
  *   主要專案從頁面上的 `article[data-project]` 讀取，錨點 id 是建置時由 projectAnchorId 產生的那一個。
+ * - 操控網站的指令（F 批）都走各區塊既有的程式：天空與月相見 almanac.ts，貢獻格子的幽靈見
+ *   activity/ghost.ts 的 `whenGhost()`，流程圖按既有的重播按鈕，專案打開卡片既有的 details。
+ *   這些模組與專案資料在用到時才動態載入，與頁面共用同一份。
  */
 import { terminal as copy } from '../../data/terminal'
+import type { GhostControl } from '../activity/ghost'
+import { checkOrder, runCheck } from './checks'
 // 以字串匯入、建立終端機時才插入頁面：直接匯入的話，Astro 會把它併進首頁一開始就載入的樣式。
 import styles from './terminal.css?inline'
 
@@ -23,12 +28,32 @@ const TIME = {
   /** 幽靈探頭一次的總時間；減少動態效果時靜止顯示的時間。 */
   ghost: 1800,
   ghostStill: 1400,
+  /** `ghostsay`：探頭並說話的總時間；減少動態效果時靜止顯示的時間。 */
+  ghostSay: 3600,
+  ghostSayStill: 3000,
+  /** `test` 每一項之間的間隔：六項加總結在 1.5 秒內出完。 */
+  testStep: 200,
+  /** 前往目標後，等它進到畫面內再動作的最長時間；等幽靈模組啟動的最長時間。 */
+  arrive: 3000,
+  ghostWait: 6000,
 } as const
+
+/** `ghostsay` 最多說幾個字。 */
+const SAY_MAX = 40
+/** 彩蛋進度存在瀏覽器本機的鍵。 */
+const FOUND_KEY = 'tsungying:terminal:found'
+/** 不列在 help 的編輯器名稱，對應到 data 裡的回應。 */
+const EDITORS = { vi: 'vim', vim: 'vim', nvim: 'vim', emacs: 'emacs', nano: 'nano', code: 'code' } as const
+/** 會被當成「安裝」的指令開頭；整行與專案的 install.command 相同時改為複製。 */
+const INSTALLERS = new Set(['pip', 'pip3', 'npm', 'npx', 'pnpm', 'yarn'])
 
 /** 輸出最多保留的行數，超過時移除最舊的。 */
 const MAX_LINES = 400
 const EASE_OUT = 'cubic-bezier(0.16, 1, 0.3, 1)'
-const COMMANDS = ['help', 'ls', 'cd', 'whoami', 'cat', 'ghost', 'feed', 'git', 'clear', 'exit', 'pwd'] as const
+const COMMANDS = [
+  'help', 'ls', 'cd', 'whoami', 'cat', 'ghost', 'feed', 'git', 'clear', 'exit', 'pwd',
+  'sky', 'moon', 'open', 'flow', 'neofetch', 'test', 'ghostsay',
+] as const
 
 /** 幽靈從視窗下緣探出頭、左右晃一下、再縮回去。只動 transform。 */
 const PEEK: Keyframe[] = [
@@ -39,7 +64,28 @@ const PEEK: Keyframe[] = [
   { offset: 1, transform: 'translateY(105%) rotate(6deg)' },
 ]
 
-type Tone = 'muted' | 'dir' | 'key'
+/** `ghostsay`：同樣探頭，但停久一點讓人讀完對話框。 */
+const PEEK_SAY: Keyframe[] = [
+  { offset: 0, transform: 'translateY(105%) rotate(6deg)', easing: EASE_OUT },
+  { offset: 0.16, transform: 'translateY(12%) rotate(-4deg)', easing: 'ease-in-out' },
+  { offset: 0.26, transform: 'translateY(16%) rotate(3deg)', easing: 'ease-in-out' },
+  { offset: 0.38, transform: 'translateY(14%) rotate(0deg)' },
+  { offset: 0.86, transform: 'translateY(14%) rotate(0deg)', easing: 'cubic-bezier(0.5, 0, 0.75, 0)' },
+  { offset: 1, transform: 'translateY(105%) rotate(6deg)' },
+]
+const BUBBLE_SAY: Keyframe[] = [
+  { offset: 0, opacity: 0 },
+  { offset: 0.18, opacity: 0 },
+  { offset: 0.24, opacity: 1 },
+  { offset: 0.8, opacity: 1 },
+  { offset: 0.86, opacity: 0 },
+  { offset: 1, opacity: 0 },
+]
+
+type Egg = keyof typeof copy.achievements.names
+const EGGS = Object.keys(copy.achievements.names) as Egg[]
+
+type Tone = 'muted' | 'dir' | 'key' | 'pass' | 'fail' | 'copy'
 type Segment = string | readonly [text: string, tone: Tone]
 
 type Place =
@@ -69,6 +115,71 @@ function projects() {
   return Array.from(document.querySelectorAll<HTMLElement>('#projects article[data-project]'))
     .filter((card) => card.id && card.dataset.project)
     .map((card) => ({ id: card.id, name: card.dataset.project as string }))
+}
+
+/** 專案名稱比對：不分大小寫，忽略空白與連字號（`AI CAD Workshop` 與 `ai-cad-workshop` 相同）。 */
+const loose = (text: string) => text.toLowerCase().replace(/[^a-z0-9]/g, '')
+
+/** 等某個元素進到畫面內（大部分）再動作；超過 TIME.arrive 也照做。 */
+function whenInView(target: Element, then: () => void) {
+  // 比視窗高很多的目標（例如窄螢幕上的流程圖）到不了固定比例，門檻改以佔滿視窗的六成五為準。
+  const ratio = Math.min(0.35, (window.innerHeight * 0.65) / Math.max(1, target.getBoundingClientRect().height))
+  let done = false
+  const finish = () => {
+    if (done) return
+    done = true
+    watcher.disconnect()
+    window.clearTimeout(timer)
+    then()
+  }
+  const watcher = new IntersectionObserver((entries) => {
+    if (entries.some((entry) => entry.isIntersecting && entry.intersectionRatio >= ratio)) finish()
+  }, { threshold: [ratio] })
+  const timer = window.setTimeout(finish, TIME.arrive)
+  watcher.observe(target)
+}
+
+const isEgg = (value: unknown): value is Egg => typeof value === 'string' && (EGGS as readonly string[]).includes(value)
+
+/** 讀取與儲存找到的彩蛋。瀏覽器不能儲存時只記在這次開啟的頁面裡。 */
+function createFound() {
+  const found = new Set<Egg>()
+  let stored = true
+  /** 已儲存的進度；內容損毀時當作沒有。存取本身失敗（停用儲存）時丟出例外。 */
+  const load = (): readonly Egg[] => {
+    const raw = localStorage.getItem(FOUND_KEY)
+    try {
+      const saved: unknown = JSON.parse(raw ?? '[]')
+      return Array.isArray(saved) ? saved.filter(isEgg) : []
+    } catch {
+      return []
+    }
+  }
+  try {
+    for (const egg of load()) found.add(egg)
+  } catch {
+    stored = false
+  }
+  return {
+    found,
+    get stored() {
+      return stored
+    },
+    /** 第一次找到時回傳 true。 */
+    add(egg: Egg) {
+      if (found.has(egg)) return false
+      found.add(egg)
+      try {
+        // 先併入其他分頁在這段期間找到的，再一起存回去，彼此不會覆蓋。
+        for (const saved of load()) found.add(saved)
+        localStorage.setItem(FOUND_KEY, JSON.stringify(EGGS.filter((candidate) => found.has(candidate))))
+        stored = true
+      } catch {
+        stored = false
+      }
+      return true
+    },
+  }
 }
 
 /** 把 `cd`、`ls`、`cat` 的參數對應到頁面上的位置。只有一層區塊，`projects` 底下多一層專案。 */
@@ -129,6 +240,8 @@ function build() {
   let settled = true
   let leaving = false
   let entering: Animation[] = []
+  /** 目前這一輪 `test` 的編號；`clear` 或再執行一次 `test` 時加一，舊一輪剩下的輸出就不再印出。 */
+  let testRun = 0
   const past: string[] = []
   let cursor = 0
   let draft = ''
@@ -168,25 +281,39 @@ function build() {
 
   // —— 指令 ——
 
-  function help() {
-    say(copy.help.heading)
-    for (const [key, text] of copy.help.rows) {
-      const row = element('p', 'term-row')
+  function rows(items: readonly (readonly [string, string])[], className = 'term-row') {
+    for (const [key, text] of items) {
+      const row = element('p', className)
       row.append(element('span', 'term-key', key), element('span', undefined, text))
       log.append(row)
     }
+  }
+
+  function help() {
+    say(copy.help.heading)
+    rows(copy.help.rows)
+    for (const group of copy.helpMore.groups) {
+      say(group.heading)
+      // F 批的指令比較長，用較寬的欄；原本的列表維持原樣。
+      rows(group.rows, 'term-row term-row-wide')
+    }
     say(copy.help.footer, 'muted')
+    say(copy.helpMore.hint, 'muted')
   }
 
   function list(args: readonly string[]) {
     const path = args.find((arg) => !arg.startsWith('-'))
     const place = path === undefined ? ({ kind: 'home' } as const) : resolve(path)
+    // `-a`、`-la`、`--all` 之類：家目錄多一個 .env。
+    const all = args.some((arg) => arg === '--all' || /^-[a-z]*a/i.test(arg))
     switch (place.kind) {
       case 'home':
         line([
+          ...(all ? ['.env  '] : []),
           ...copy.sections.flatMap((section) => [[`${section.name}/`, 'dir'] as const, '  ']),
           copy.file,
         ])
+        if (all) unlock('dotfiles')
         return
       case 'file':
         say(copy.file)
@@ -225,9 +352,14 @@ function build() {
   function read(args: readonly string[]) {
     const path = args[0]
     if (path === undefined) return say(copy.cat.noFile)
+    if (['.env', './.env', '~/.env'].includes(path)) {
+      copy.hidden.env.forEach((text) => say(text, 'muted'))
+      return unlock('env')
+    }
     const place = resolve(path)
     if (place.kind === 'file') return copy.cat.ghost.forEach((text) => say(text))
-    if (place.kind === 'home' || place.kind === 'section' || place.kind === 'project') {
+    if (place.kind === 'project') return background(showProject(place.name))
+    if (place.kind === 'home' || place.kind === 'section') {
       return say(copy.cat.directory(path))
     }
     return say(copy.cat.missing(path))
@@ -242,7 +374,18 @@ function build() {
   let ghost: HTMLImageElement | undefined
   let ghostRun: Animation | undefined
   let ghostTimer = 0
-  function summon() {
+  let bubble: HTMLElement | undefined
+  let bubbleRun: Animation | undefined
+  /** 幽靈探頭；有 `text` 時（ghostsay）停久一點並用對話框說出來。 */
+  function summon(text?: string) {
+    bubbleRun?.cancel()
+    if (bubble) bubble.hidden = true
+    if (text !== undefined) {
+      bubble ??= hidden(element('p', 'term-bubble'))
+      bubble.textContent = text
+      bubble.hidden = false
+      body.append(bubble)
+    }
     if (!ghost) {
       ghost = element('img', 'term-ghost')
       ghost.src = '/images/ghost-hello.webp'
@@ -256,31 +399,56 @@ function build() {
     const img = ghost
     ghostRun?.cancel()
     window.clearTimeout(ghostTimer)
+    const note = text === undefined ? undefined : bubble
     if (reduced.matches) {
       img.dataset.still = ''
-      ghostTimer = window.setTimeout(() => delete img.dataset.still, TIME.ghostStill)
+      ghostTimer = window.setTimeout(() => {
+        delete img.dataset.still
+        if (note) note.hidden = true
+      }, note ? TIME.ghostSayStill : TIME.ghostStill)
       return
     }
     delete img.dataset.still
-    ghostRun = img.animate(PEEK, { duration: TIME.ghost })
+    if (!note) {
+      ghostRun = img.animate(PEEK, { duration: TIME.ghost })
+      return
+    }
+    ghostRun = img.animate(PEEK_SAY, { duration: TIME.ghostSay })
+    bubbleRun = note.animate(BUBBLE_SAY, { duration: TIME.ghostSay, fill: 'forwards' })
+    bubbleRun.onfinish = () => {
+      note.hidden = true
+    }
+  }
+
+  /** 讓指令在畫面上停一下，關閉後再做 `go`（前往某處、操作頁面）。 */
+  function depart(go: () => void) {
+    // 非同步指令載入期間訪客可能已經關掉（或正在關掉）終端機，或另一個指令已經在前往；這時不再移動頁面。
+    if (!dialog.open || closing || leaving) return
+    leaving = true
+    window.setTimeout(() => {
+      void dismiss().then(go)
+    }, TIME.leave)
   }
 
   /** 讓指令在畫面上停一下，關閉後以一般的頁內連結前往。 */
   function leave(hash: string) {
-    leaving = true
-    window.setTimeout(() => {
-      void dismiss().then(() => {
-        const link = element('a')
-        link.href = hash
-        link.click()
-      })
-    }, TIME.leave)
+    depart(() => {
+      const link = element('a')
+      link.href = hash
+      link.click()
+    })
   }
 
   function run(raw: string) {
     const [first, ...args] = raw.trim().split(/\s+/).filter(Boolean)
     if (first === undefined) return
-    switch (first.toLowerCase()) {
+    const name = first.toLowerCase()
+    if (INSTALLERS.has(name) || (name === 'git' && args[0] === 'clone')) return install(raw.trim())
+    if (Object.hasOwn(EDITORS, name)) {
+      say(copy.hidden[EDITORS[name as keyof typeof EDITORS]])
+      return unlock('editor')
+    }
+    switch (name) {
       case 'help':
         return help()
       case 'ls':
@@ -293,6 +461,7 @@ function build() {
       case 'cat':
         return read(args)
       case 'ghost':
+        if (args.length) return background(commandGhost(args))
         summon()
         return say(copy.ghost, 'muted')
       case 'feed': {
@@ -304,6 +473,7 @@ function build() {
       case 'git':
         return args[0] === 'log' ? gitLog() : say(copy.git.other)
       case 'clear':
+        ++testRun
         return log.replaceChildren()
       case 'exit':
       case 'logout':
@@ -314,9 +484,291 @@ function build() {
         return say(copy.sudo)
       case 'rm':
         return say(copy.rm)
+      case 'sky':
+        return background(sky(args[0]?.toLowerCase()))
+      case 'moon':
+        return background(moon())
+      case 'open':
+        return openProject(args.join(' '))
+      case 'flow':
+        return flow(args[0]?.toLowerCase())
+      case 'neofetch':
+        return neofetch()
+      case 'test':
+        return test()
+      case 'ghostsay':
+        return ghostsay(raw.trim().slice(first.length).trim())
+      case 'claude':
+      case 'codex':
+        say(copy.hidden[name])
+        return unlock(name)
+      case 'achievements':
+        return achievements()
       default:
         return say(copy.unknown(first))
     }
+  }
+
+  // —— F 批：操控網站 ——
+
+  /** 非同步指令的輸出：印完後捲到最後一行。 */
+  const print = (write: () => void) => {
+    write()
+    scrollEnd()
+  }
+
+  /** 非同步指令：動態載入失敗（例如頁面開著時網站剛好重新部署）時回一句，終端機照常可用。 */
+  const background = (task: Promise<unknown>) => {
+    void task.catch(() => print(() => say(copy.loadFailed, 'muted')))
+  }
+
+  const placeName = (atTaichung: boolean) => (atTaichung ? copy.places.taichung : copy.places.device)
+
+  async function sky(action: string | undefined) {
+    if (action !== 'night' && action !== 'now') return say(copy.sky.usage)
+    const { skyNight, skyNow } = await import('./almanac')
+    const reply = action === 'night' ? skyNight() : skyNow()
+    print(() => {
+      if (reply.kind === 'unavailable') return say(copy.sky.unavailable)
+      if (reply.kind === 'noNight') return say(copy.sky.noNight)
+      say(reply.kind === 'night' ? copy.sky.night(reply.stamp, placeName(reply.atTaichung)) : copy.sky.now)
+      leave('#main')
+    })
+  }
+
+  function phaseName(fraction: number, waxing: boolean) {
+    const names = copy.moon.names
+    if (fraction < 0.03) return names.new
+    if (fraction > 0.97) return names.full
+    if (fraction >= 0.45 && fraction <= 0.55) return waxing ? names.firstQuarter : names.lastQuarter
+    if (fraction < 0.45) return waxing ? names.waxingCrescent : names.waningCrescent
+    return waxing ? names.waxingGibbous : names.waningGibbous
+  }
+
+  async function moon() {
+    const { almanac } = await import('./almanac')
+    const data = almanac()
+    print(() => {
+      if (!data) return say(copy.sky.unavailable)
+      say(copy.moon.heading(placeName(data.atTaichung), data.stamp))
+      say(copy.moon.phase(phaseName(data.phase, data.waxing), (100 * data.phase).toFixed(1)))
+      for (const key of ['sunrise', 'sunset', 'moonrise', 'moonset'] as const) {
+        line([[copy.moon.rows[key], 'key'], '  ', data[key] ?? copy.moon.none])
+      }
+      say(copy.moon.note, 'muted')
+    })
+  }
+
+  function openProject(query: string) {
+    if (!query) return say(copy.open.usage)
+    // 只剩非英數字元（例如中文）時不比對，免得空字串配上任何名稱。
+    const card = !loose(query) ? undefined : Array.from(document.querySelectorAll<HTMLElement>('#projects article[data-project]')).find(
+      (candidate) =>
+        loose(candidate.dataset.project ?? '') === loose(query) ||
+        loose(candidate.querySelector('.case-name')?.getAttribute('aria-label') ?? '') === loose(query),
+    )
+    if (!card?.id) return say(copy.open.missing(query))
+    say(copy.open.going(card.querySelector('.case-name')?.getAttribute('aria-label') ?? card.dataset.project ?? query))
+    depart(() => {
+      const link = element('a')
+      link.href = `#${card.id}`
+      link.click()
+      // 到了之後打開「完整專案細節」，讓人看到它展開。
+      whenInView(card, () => {
+        const details = card.querySelector<HTMLDetailsElement>('details.case-details')
+        if (details) details.open = true
+      })
+    })
+  }
+
+  /** 已經啟動的貢獻格子幽靈；還沒啟動（格子沒接近過畫面）時是 undefined。 */
+  async function ghostIfReady() {
+    const { whenGhost } = await import('../activity/ghost')
+    return Promise.race([whenGhost(), new Promise<undefined>((resolve) => window.setTimeout(resolve, 0))])
+  }
+
+  /** 前往格子；幽靈還沒啟動時等它啟動（接近畫面時 index.astro 會載入）再下指令。 */
+  function toGrid(grid: HTMLElement, command: ((control: GhostControl) => unknown) | undefined) {
+    depart(() => {
+      grid.scrollIntoView({ block: 'center' })
+      if (!command) return
+      void import('../activity/ghost').then(({ whenGhost }) =>
+        Promise.race([whenGhost(), new Promise<undefined>((resolve) => window.setTimeout(resolve, TIME.ghostWait))]),
+      )
+        .then((control) => {
+          if (control) command(control)
+        })
+        // 終端機已經關閉，載入失敗時沒有地方回報；幽靈維持原本的樣子。
+        .catch(() => undefined)
+    })
+  }
+
+  async function commandGhost(args: readonly string[]) {
+    const action = args[0].toLowerCase()
+    const grid = document.querySelector<HTMLElement>('.activity')
+    const svg = grid?.querySelector<SVGSVGElement>('.activity-grid')
+    if (action !== 'goto' && action !== 'sleep' && action !== 'wake') return say(copy.ghostCommand.usage)
+    if (!grid || !svg) return say(copy.ghostCommand.noGrid)
+
+    if (action === 'goto') {
+      const text = args[1]
+      if (text === undefined) return say(copy.ghostCommand.usage)
+      const match = /^(\d{1,2})[/.-](\d{1,2})$/.exec(text)
+      if (!match) return say(copy.ghostCommand.badDate(text))
+      const month = Number(match[1])
+      const date = Number(match[2])
+      // 格子的日期直接從頁面上的格子解出來，範圍與幽靈看到的相同。
+      const { findGridDay } = await import('../activity/ghost')
+      const lookup = findGridDay(svg, month, date)
+      if (!lookup) return print(() => say(copy.ghostCommand.noGrid))
+      const { first, last, day } = lookup
+      return print(() => {
+        if (!day) {
+          say(copy.ghostCommand.outside(`${first.month}/${first.date}`, `${last.month}/${last.date}`))
+          return
+        }
+        say(copy.ghostCommand.goto(`${month}/${date}`))
+        toGrid(grid, (control) => control.goto(month, date))
+      })
+    }
+
+    if (reduced.matches) return say(copy.ghostCommand.still)
+    const control = await ghostIfReady()
+    print(() => {
+      const reply = control ? (action === 'sleep' ? control.sleep() : control.wake()) : 'ok'
+      if (reply === 'still') return say(copy.ghostCommand.still)
+      if (action === 'sleep') say(reply === 'already' ? copy.ghostCommand.asleep : copy.ghostCommand.sleep)
+      else say(reply === 'already' ? copy.ghostCommand.awake : copy.ghostCommand.wake)
+      // 已經啟動的幽靈已經照做了，只要捲過去；還沒啟動的到了再下指令。
+      toGrid(grid, control ? undefined : (ready) => (action === 'sleep' ? ready.sleep() : ready.wake()))
+    })
+  }
+
+  function flow(action: string | undefined) {
+    if (action !== 'play') return say(copy.flow.usage)
+    const map = document.querySelector<HTMLElement>('.flow-map')
+    const replay = document.querySelector<HTMLButtonElement>('#workflow-replay')
+    if (!map || !replay) return say(copy.flow.missing)
+    const still = reduced.matches
+    say(still ? copy.flow.still : copy.flow.play)
+    depart(() => {
+      map.scrollIntoView({ block: 'center' })
+      // 走 index.astro 既有的重播；減少動態效果時重播本來就不播放。
+      if (!still) whenInView(map, () => replay.click())
+    })
+  }
+
+  // —— F 批：工程師會想打的 ——
+
+  function neofetch() {
+    const box = element('div', 'term-fetch')
+    const art = hidden(element('pre', 'term-art', copy.neofetch.art.join('\n')))
+    const info = element('div', 'term-info')
+    info.append(element('p', 'term-key', copy.neofetch.title), hidden(element('p', 'term-muted', '-'.repeat(copy.neofetch.title.length))))
+    for (const [key, value] of copy.neofetch.rows) {
+      const row = element('p')
+      row.append(element('span', 'term-key', key), `: ${value}`)
+      info.append(row)
+    }
+    const swatches = hidden(element('p', 'term-swatches'))
+    for (const color of ['fg', 'muted', 'link', 'accent', 'focus', 'line']) {
+      const swatch = element('span', 'term-swatch')
+      swatch.style.background = `var(--color-${color})`
+      swatches.append(swatch)
+    }
+    info.append(swatches)
+    box.append(art, info)
+    log.append(box)
+  }
+
+  async function showProject(slug: string) {
+    const { projects: all } = await import('../../data/projects')
+    const project = all.find((candidate) => candidate.slug === slug)
+    print(() => {
+      if (!project) return say(copy.cat.missing(`projects/${slug}`))
+      say(project.name, 'key')
+      say(project.summary)
+      say(copy.catProject.stack + project.stack.join('、'))
+      // 建立在第三方作品上的專案，和卡片一樣標明出處。
+      if (project.credits?.length) {
+        say(copy.catProject.credits)
+        for (const credit of project.credits) say(`  ${credit.label}  ${credit.href}：${credit.note}`)
+      }
+      say(copy.catProject.links)
+      for (const link of project.links) say(`  ${link.label}  ${link.href}`)
+    })
+  }
+
+  /**
+   * 整行與某個專案的安裝指令相同時複製。指令直接讀卡片上已經渲染好的那一行（與 projects.ts 同源），
+   * 剪貼簿寫入因此仍在送出指令的同一個使用者操作裡，不會因為等待下載而被瀏覽器拒絕。
+   */
+  function install(command: string) {
+    const match = Array.from(document.querySelectorAll('#projects [data-install] code'), (code) => code.textContent ?? '').find(
+      (candidate) => candidate === command,
+    )
+    if (!match) return say(copy.install.cannot)
+    const manual = () =>
+      print(() => {
+        say(copy.install.manual)
+        say(match, 'copy')
+      })
+    if (!window.isSecureContext || !navigator.clipboard?.writeText) return manual()
+    navigator.clipboard.writeText(match).then(() => print(() => say(copy.install.copied(match))), manual)
+  }
+
+  function test() {
+    say(copy.test.heading)
+    const run = ++testRun
+    let failed = false
+    const step = (index: number) => {
+      if (run !== testRun) return
+      const id = checkOrder[index]
+      if (id === undefined) {
+        print(() => say(failed ? copy.test.someFail : copy.test.allPass, 'muted'))
+        return
+      }
+      let problems: readonly string[]
+      try {
+        problems = runCheck(id)
+      } catch (error) {
+        // 檢查本身出錯也算沒通過，照實印出，後面幾項照常進行。
+        problems = [error instanceof Error ? error.message : String(error)]
+      }
+      if (problems.length) failed = true
+      print(() => {
+        line([problems.length ? [copy.test.fail, 'fail'] : [copy.test.pass, 'pass'], '  ', copy.test.items[id]])
+        for (const problem of problems) say(`      ${problem}`, 'muted')
+      })
+      if (reduced.matches) step(index + 1)
+      else window.setTimeout(() => step(index + 1), TIME.testStep)
+    }
+    step(0)
+  }
+
+  function ghostsay(text: string) {
+    if (!text) return say(copy.ghostsay.usage)
+    const characters = Array.from(text)
+    const words = characters.slice(0, SAY_MAX).join('')
+    summon(words)
+    say(copy.ghostsay.said(words), 'muted')
+    if (characters.length > SAY_MAX) say(copy.ghostsay.tooLong(SAY_MAX), 'muted')
+  }
+
+  // —— F 批：藏起來的 ——
+
+  const found = createFound()
+
+  function unlock(egg: Egg) {
+    if (found.add(egg)) say(copy.hidden.found(copy.achievements.names[egg]), 'muted')
+  }
+
+  function achievements() {
+    say(copy.achievements.heading(found.found.size, EGGS.length))
+    for (const egg of EGGS) {
+      say(found.found.has(egg) ? `  ${copy.achievements.names[egg]}` : `  ${copy.achievements.unknown}`, found.found.has(egg) ? undefined : 'muted')
+    }
+    if (!found.stored) say(copy.achievements.memoryOnly, 'muted')
   }
 
   // —— 輸入 ——
@@ -338,9 +790,17 @@ function build() {
       case 'ls':
         return [...dirs, ...nested, copy.file]
       case 'cat':
-        return [copy.file]
+        return [copy.file, ...projects().map((project) => `projects/${project.name}`)]
       case 'git':
         return ['log']
+      case 'sky':
+        return ['night', 'now']
+      case 'ghost':
+        return ['goto', 'sleep', 'wake']
+      case 'flow':
+        return ['play']
+      case 'open':
+        return projects().map((project) => project.name)
       default:
         return []
     }
@@ -417,8 +877,10 @@ function build() {
     for (const animation of entering) animation.cancel()
     entering = []
     ghostRun?.cancel()
+    bubbleRun?.cancel()
     window.clearTimeout(ghostTimer)
     if (ghost) delete ghost.dataset.still
+    if (bubble) bubble.hidden = true
     const target = opener
     opener = null
     if (target instanceof HTMLElement && target !== document.body && target.isConnected) {
@@ -497,6 +959,7 @@ function build() {
       }
       opener = from
       settled = false
+      leaving = false
       fit()
       viewport?.addEventListener('resize', fit)
       viewport?.addEventListener('scroll', fit)
