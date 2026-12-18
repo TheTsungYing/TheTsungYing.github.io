@@ -1,12 +1,14 @@
 import { Fragment } from 'react'
 import { site } from '../data'
+import { collection } from '../data/exhibits'
+import { sectionTitles } from '../data/labels'
 import { link } from '../styles/classes'
 
 const navItems = [
-  { href: '#projects', label: '主要專案' },
+  { href: '#projects', label: collection.title },
   { href: '#approach', label: site.approach.title },
-  { href: '#capabilities', label: '我負責的工作' },
-  { href: '#more', label: '其他專案' },
+  { href: '#capabilities', label: sectionTitles.capabilities },
+  { href: '#more', label: sectionTitles.more },
 ] as const
 
 function SkyToggle() {

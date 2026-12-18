@@ -4,6 +4,7 @@ import { SectionPath } from '../components/SectionPath'
 import { SplitText } from '../components/SplitText'
 import { capabilities, findProject, projectAnchorId, projects, site, techIndex } from '../data'
 import type { Project } from '../data'
+import { capabilityLabels, sectionTitles } from '../data/labels'
 import { container, displayTitle, inlineList, metaText, section } from '../styles/classes'
 import { pixelText } from '../styles/pixelFont'
 import { CapabilityIcon } from './CapabilityArt'
@@ -128,11 +129,11 @@ function WorkMap() {
   return (
     <div className="cap-map" data-explorer="">
       <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2" data-reveal-item="">
-        <h2 id="capabilities-title" className={displayTitle} aria-label="我負責的工作">
+        <h2 id="capabilities-title" className={displayTitle} aria-label={sectionTitles.capabilities}>
           <SectionPath path={site.sectionPaths.capabilities} />
-          <SplitText text={pixelText('我負責的工作')} />
+          <SplitText text={pixelText(sectionTitles.capabilities)} />
         </h2>
-        <span className="cap-label cap-enhanced ml-auto">佐證專案</span>
+        <span className="cap-label cap-enhanced ml-auto">{capabilityLabels.evidence}</span>
       </div>
       <div className="cap-circuit cap-enhanced" data-reveal="">
         <div className="cap-jobs">
@@ -170,7 +171,7 @@ function WorkMap() {
             <p id={`${workId(work.id)}-copy`}>{work.description}</p>
             <div className="cap-static">
               <p className="cap-label-text" id={`capability-${work.id}-evidence`}>
-                佐證專案
+                {capabilityLabels.evidence}
               </p>
               <ul className={inlineList} aria-labelledby={`capability-${work.id}-evidence`}>
                 {work.evidence.map((slug) => (

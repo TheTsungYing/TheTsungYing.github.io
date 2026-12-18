@@ -5,6 +5,7 @@
  * 第一次開啟時才動態載入這個檔案；頁尾按鈕的名稱由 SiteFooter 於建置時取用。
  * 回應一律以純文字輸出；訪客輸入的內容出現在回應裡時也是純文字。
  */
+import { projectLabels } from './labels'
 import type { ProjectSlug } from './projects'
 import { site } from './site'
 
@@ -209,11 +210,11 @@ export const terminal = {
     ],
   },
 
-  /** 標題與專案卡片相同（「使用技術」「建立於」）。 */
+  /** 標題與專案卡片共用 labels.ts（「使用技術」「建立於」「連結」）。 */
   catProject: {
-    stack: '使用技術：',
-    credits: '建立於：',
-    links: '連結：',
+    stack: `${projectLabels.stack}：`,
+    credits: `${projectLabels.credits}：`,
+    links: `${projectLabels.links}：`,
   },
 
   install: {

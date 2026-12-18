@@ -5,6 +5,7 @@ import { SectionPath } from '../components/SectionPath'
 import { SplitText } from '../components/SplitText'
 import { TagList } from '../components/TagList'
 import { projectAnchorId, secondaryProjects, site } from '../data'
+import { projectLabels, sectionTitles } from '../data/labels'
 import { container, displayTitle, heading3, metaText } from '../styles/classes'
 import { pixelText } from '../styles/pixelFont'
 import './secondary.css'
@@ -44,9 +45,9 @@ export function SecondaryProjects() {
   return (
     <section id="more" className="pt-12" aria-labelledby="more-title">
       <div className={container}>
-        <h2 id="more-title" className={displayTitle} aria-label="其他專案" data-reveal="" data-reveal-item="">
+        <h2 id="more-title" className={displayTitle} aria-label={sectionTitles.more} data-reveal="" data-reveal-item="">
           <SectionPath path={site.sectionPaths.more} />
-          <SplitText text={pixelText('其他專案')} />
+          <SplitText text={pixelText(sectionTitles.more)} />
         </h2>
         <ul className="mt-6">
           {secondaryProjects.map((project) => (
@@ -78,7 +79,7 @@ export function SecondaryProjects() {
                 </p>
                 <TagList
                   items={project.stack}
-                  label={`${project.name} 使用技術`}
+                  label={`${project.name} ${projectLabels.stack}`}
                   className="side-stack"
                 />
               </div>

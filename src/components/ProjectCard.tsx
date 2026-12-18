@@ -1,4 +1,5 @@
 import { collection, statusCopy } from '../data/exhibits'
+import { projectLabels } from '../data/labels'
 import type { ReactNode } from 'react'
 import { ProjectMark } from './ProjectMark'
 import { SplitText } from './SplitText'
@@ -94,7 +95,7 @@ export function ProjectCard({ project, status, children }: ProjectCardProps) {
 
       {lead !== undefined && (
         <section className="decisions">
-          <h4>我做的決定</h4>
+          <h4>{projectLabels.decisions}</h4>
           <div className="decision-lead">
             <p className={`decision-title text-balance${companion ? ' has-ghost' : ''}`}>
               {lead.title}
@@ -115,8 +116,8 @@ export function ProjectCard({ project, status, children }: ProjectCardProps) {
             </p>
             <p>{lead.detail}</p>
             {lead.source && (
-              <ExternalLink href={lead.source} label={`「${lead.title}」的出處`}>
-                出處
+              <ExternalLink href={lead.source} label={`「${lead.title}」的${projectLabels.source}`}>
+                {projectLabels.source}
               </ExternalLink>
             )}
           </div>
@@ -128,8 +129,8 @@ export function ProjectCard({ project, status, children }: ProjectCardProps) {
                     <summary>{decision.title}</summary>
                     <p>{decision.detail}</p>
                     {decision.source && (
-                      <ExternalLink href={decision.source} label={`「${decision.title}」的出處`}>
-                        出處
+                      <ExternalLink href={decision.source} label={`「${decision.title}」的${projectLabels.source}`}>
+                        {projectLabels.source}
                       </ExternalLink>
                     )}
                   </details>
@@ -186,7 +187,7 @@ export function ProjectCard({ project, status, children }: ProjectCardProps) {
           )}
           {project.facts.length > 0 && (
             <section className={subsectionClass}>
-              <h4 className={subheadingClass}>可查證的事實</h4>
+              <h4 className={subheadingClass}>{projectLabels.facts}</h4>
               <ul className={bulletList}>
                 {project.facts.map((fact) => (
                   <li key={fact}>{fact}</li>
@@ -197,7 +198,7 @@ export function ProjectCard({ project, status, children }: ProjectCardProps) {
 
           {project.caveats.length > 0 && (
             <section className={subsectionClass}>
-              <h4 className={subheadingClass}>範圍與限制</h4>
+              <h4 className={subheadingClass}>{projectLabels.caveats}</h4>
               <ul className={bulletList}>
                 {project.caveats.map((caveat) => (
                   <li key={caveat}>{caveat}</li>
@@ -208,7 +209,7 @@ export function ProjectCard({ project, status, children }: ProjectCardProps) {
 
           {credits.length > 0 && (
             <section className={subsectionClass}>
-              <h4 className={subheadingClass}>建立於</h4>
+              <h4 className={subheadingClass}>{projectLabels.credits}</h4>
               <ul className={bulletList}>
                 {credits.map((credit) => (
                   <li key={credit.href}>
@@ -221,21 +222,21 @@ export function ProjectCard({ project, status, children }: ProjectCardProps) {
 
           {project.stack.length > 0 && (
             <section className={subsectionClass}>
-              <h4 className={subheadingClass}>使用技術</h4>
-              <TagList items={project.stack} label={`${project.name} 使用技術`} />
+              <h4 className={subheadingClass}>{projectLabels.stack}</h4>
+              <TagList items={project.stack} label={`${project.name} ${projectLabels.stack}`} />
             </section>
           )}
 
           {project.links.length > 0 && (
             <section className={subsectionClass}>
-              <h4 className={subheadingClass}>連結</h4>
+              <h4 className={subheadingClass}>{projectLabels.links}</h4>
               <ProjectLinks project={project} />
             </section>
           )}
 
           {project.license !== undefined && (
             <section className={subsectionClass}>
-              <h4 className={subheadingClass}>授權</h4>
+              <h4 className={subheadingClass}>{projectLabels.license}</h4>
               <p>{project.license}</p>
             </section>
           )}

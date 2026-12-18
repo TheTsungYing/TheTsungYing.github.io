@@ -1,0 +1,29 @@
+/**
+ * 原本寫死在元件裡的區塊標題、小節標題與欄位標籤。頁面元件、隱藏終端機與 `/llms.txt`
+ * （src/seo/llms.ts）共用這一份，三處的用字因此一定相同。只放標題與標籤，不放句子。
+ *
+ * 瀏覽器端一開始就載入的程式不匯入這個檔案；只有建置時渲染的元件與第一次開啟才載入的終端機用到它。
+ */
+
+/** 首頁以下有大標題的區塊中，標題沒有其他來源的兩個（「主要專案」見 exhibits.ts 的 `collection.title`，「開發方式」見 `site.approach.title`）。 */
+export const sectionTitles = {
+  capabilities: '我負責的工作',
+  more: '其他專案',
+} as const
+
+/** 主要專案卡片的小節標題，以及決定旁出處連結的文字。 */
+export const projectLabels = {
+  decisions: '我做的決定',
+  source: '出處',
+  facts: '可查證的事實',
+  caveats: '範圍與限制',
+  credits: '建立於',
+  stack: '使用技術',
+  links: '連結',
+  license: '授權',
+} as const
+
+/** 「我負責的工作」每一項底下佐證專案清單的標籤。 */
+export const capabilityLabels = {
+  evidence: '佐證專案',
+} as const
