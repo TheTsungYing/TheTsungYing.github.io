@@ -15,19 +15,17 @@ interface SplitTextProps {
  * 英文以空白分詞，詞內不斷行。`--c` 是字的順序，`--n` 是字數，樣式在 `src/styles/motion.css`。
  */
 export function SplitText({ text }: SplitTextProps) {
-  let index = 0
-  const parts = text.split(/(\s+)/).filter(Boolean)
-  const count = parts.reduce((sum, part) => (/\s/.test(part) ? sum : sum + [...graphemes.segment(part)].length), 0)
+  const { tokens, count } = tokenize(text)
   return (
     <span className="split-text" aria-hidden="true" style={{ '--n': count } as CSSProperties}>
-      {parts.map((part, wordIndex) =>
-        /\s/.test(part) ? (
-          part
+      {tokens.map((token, tokenIndex) =>
+        typeof token === 'string' ? (
+          token
         ) : (
-          <span key={wordIndex} className="split-word">
-            {Array.from(graphemes.segment(part), ({ segment }) => (
-              <span key={index} className="split-char" style={{ '--c': index++ } as CSSProperties}>
-                {segment}
+          <span key={tokenIndex} className="split-word">
+            {token.chars.map((char, offset) => (
+              <span key={offset} className="split-char" style={{ '--c': token.start + offset } as CSSProperties}>
+                {char}
               </span>
             ))}
           </span>
@@ -35,4 +33,27 @@ export function SplitText({ text }: SplitTextProps) {
       )}
     </span>
   )
+}
+
+/** 一個詞：拆開的字，以及第一個字在整段文字中的順序。 */
+interface Word {
+  readonly chars: readonly string[]
+  readonly start: number
+}
+
+/** 空白原樣保留為字串，其餘拆成詞。字的順序在這裡算完，render 階段只讀取。 */
+function tokenize(text: string): { readonly tokens: readonly (string | Word)[]; readonly count: number } {
+  const tokens: (string | Word)[] = []
+  let count = 0
+  for (const part of text.split(/(\s+)/)) {
+    if (part === '') continue
+    if (/\s/.test(part)) {
+      tokens.push(part)
+      continue
+    }
+    const chars = Array.from(graphemes.segment(part), ({ segment }) => segment)
+    tokens.push({ chars, start: count })
+    count += chars.length
+  }
+  return { tokens, count }
 }
