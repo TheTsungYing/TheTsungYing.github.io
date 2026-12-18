@@ -38,20 +38,21 @@ vec3 sparks(vec2 p,float t){
   return mix(vec3(.64,.795,1.),vec3(1.,.87,.69),hash(cell+9.21))*intensity*glint*(.4+.69*mag);
 }
 
+// Meteors: see render.ts.
 vec3 trail(vec2 p,float t,float w){
-  float n=floor((t+1.8)/10.7);
-  float i=mod(t+1.8,10.7)-3.3;
-  if(i<=0.||i>1.25)return vec3(0.);
-  float q=i/1.25;
-  float side=mod(n,2.)<.5?1.:-1.;
+  float n=floor(t/7.);
+  float i=t-n*7.-1.-4.*hash(vec2(n,3.));
+  if(n<1.||hash(vec2(n,5.))<.48||i<=0.||i>.8)return vec3(0.);
+  float q=i/.8;
+  float side=hash(vec2(n,11.))<.5?1.:-1.;
   float scale=mix(.57,1.,smoothstep(350.,980.,w));
-  vec2 head=vec2(w*(.26+.08*hash(vec2(n,7.))),18.+hash(vec2(n,9.))*81.);
+  vec2 head=vec2(w*(.08+.14*hash(vec2(n,7.))),30.+hash(vec2(n,9.))*65.);
   if(side<0.)head.x=w-head.x;
   vec2 dir=normalize(vec2(-side,.46+.34*hash(vec2(n,45.))));
-  vec2 delta=(p-head)-dir*scale*(q*351.-29.);
+  vec2 delta=(p-head)-dir*scale*(q*230.-20.);
   float x=dot(delta,dir),y=abs(dot(delta,vec2(dir.y,-dir.x)));
-  float f=smoothstep(0.,.21,q)*(1.-smoothstep(.58,.99,q));
-  float tail=exp(-abs(x)/scale*.021)*(1.-smoothstep(-.8,1.8,x))*smoothstep(-154.*scale,-50.*scale,x);
+  float f=smoothstep(0.,.18,q)*(1.-smoothstep(.55,1.,q));
+  float tail=exp(-abs(x)/scale*.028)*(1.-smoothstep(-.8,1.8,x))*smoothstep(-110.*scale,-36.*scale,x);
   return vec3(.83,.91,1.)*f*((.95*exp(-sq(y/.67))+.14*exp(-sq(y/2.9)))*tail+exp(-dot(delta,delta)*.29)*1.4);
 }
 
@@ -202,7 +203,7 @@ void main(){
     float textFade=mix(1.,.35,(1.-smoothstep(.17,.43,abs(p.x/w-.5)))*(1.-smoothstep(-45.,70.,p.y)));
     sky+=(dust*.48+sparks(p,t)*.72)*(1.-day*.76)*textFade;
     sky+=vec3(.014,.034,.068)*exp(-h*.009)*(.63+day*1.04);
-    sky+=trail(p,t,w)*(.79-.56*day);
+    sky+=trail(p,t,w)*.6*(1.-smoothstep(-12.,-8.,sol.z));
     haze=vec3(.058,.137,.254)*exp(-h*.047)*(.73+day*1.32)
         +vec3(.356,.128,.046)*nearLight*exp(-h*.019);
     sky+=haze;

@@ -103,6 +103,17 @@ export async function createSurface(canvas: HTMLCanvasElement) {
   const { gl, uniform } = await build(canvas, fragment, { albedo, terrain, worldmap, nightmap, clouds, stars, sunmap })
   const ground = uniform('ground')
   const bleed = 230
+  /*
+   * seconds 是背景動畫累計的秒數，只在動畫迴圈執行時前進（首頁在畫面內、分頁在前景、背景沒有暫停、
+   * 未偏好減少動態效果），星光閃爍與流星都依它計算，條件不成立時跟著停住。
+   *
+   * 流星（sky.frag 的 trail；著色器原始碼會原樣送到瀏覽器，說明寫在這裡）：
+   * - 時間每 7 秒一格，約一半的格子在格內第 1～5 秒的隨機時刻劃過一顆，平均十幾秒一顆、間隔不固定，
+   *   每顆 0.8 秒播完。第一格（動畫開始後 7 秒內）沒有流星，偏好減少動態效果時停在 0 秒，不會出現。
+   * - 起點在名字與職稱兩側：x 為寬度的 8%～22%（或對稱的另一側），y 為天空上緣下方 30～95px，
+   *   往外下方劃出畫面，不經過名字、職稱、簡介與幽靈的對話框。
+   * - 只在入夜後出現：太陽低於地平線 8° 開始淡入，12° 以下完整；整體亮度乘上 0.6，只是一道淡淡的光。
+   */
   function draw(view: View, seconds: number) {
     gl.uniform4f(ground, view.radius, view.base + view.radius, bleed, seconds)
     gl.drawArrays(gl.TRIANGLES, 0, 3)
