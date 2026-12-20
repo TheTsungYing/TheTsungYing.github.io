@@ -168,6 +168,7 @@ export async function startNight(sky: Sky, hero: HTMLElement, shown: Promise<voi
       band: [1.2, -.55 + .6 * state.q],
       veils,
       lunar: [fade, 1, cap, smooth(.8, 1, state.q)],
+      quality: sky.quality(),
     }
     return { next, settled }
   }

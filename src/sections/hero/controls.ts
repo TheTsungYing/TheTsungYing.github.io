@@ -323,8 +323,43 @@ export function start(root: HTMLElement) {
     )
   }
 
+  /*
+   * 自動降級：以實際重畫的間隔判斷裝置是否跑得動。背景動畫每 40 ms 重畫一次，取整到螢幕的幀間隔後，
+   * 30 Hz 到 144 Hz 的螢幕都在 40～67 ms 之間；每 30 次重畫取一次中位數，連續兩次超過 70 ms（每秒
+   * 不到約 14 次）才降一級。第一級把畫布解析度降到 0.6 倍，第二級停止連續動畫，只在時刻與尺寸改變時
+   * 重畫。迴圈開始後 5 秒內不判斷；切換分頁、迴圈重新開始或單次停頓超過 1 秒時重新起算，不把載入與
+   * 切換的卡頓算進去。只往下降，不回升。
+   */
+  let level = 0, slow = 0, since = 0, tickAt = 0, drawAt = 0
+  let spans: number[] = []
+  function watch(t: number, drew: boolean) {
+    const gap = t - tickAt
+    tickAt = t
+    if (!since || gap > 1000) {
+      since = t
+      spans = []
+      drawAt = 0
+      return
+    }
+    if (!drew) return
+    if (drawAt && t - since > 5000) spans.push(t - drawAt)
+    drawAt = t
+    if (spans.length < 30) return
+    const median = spans.sort((a, b) => a - b)[15]
+    spans = []
+    slow = median > 70 ? slow + 1 : 0
+    if (slow < 2) return
+    slow = since = 0
+    level++
+    if (level === 1) {
+      surface?.lower(.6)
+      paint(false)
+    } else schedule()
+  }
   function animate(t: number) {
-    if (t - lastFrame >= 40) {
+    const due = t - lastFrame >= 40
+    watch(t, due)
+    if (due) {
       seconds += Math.min(.16, (t - (lastFrame || t)) / 1000)
       lastFrame = t
       if (live) {
@@ -338,16 +373,17 @@ export function start(root: HTMLElement) {
         } else surface?.draw(view, seconds)
       } else if (!playFrame) surface?.draw(view, seconds)
     }
-    frame = requestAnimationFrame(animate)
+    // 降到第二級時 watch 已呼叫 schedule 停止迴圈，這一幀之後不再排下一幀。
+    if (level < 2) frame = requestAnimationFrame(animate)
   }
   function schedule() {
     cancelAnimationFrame(frame)
-    lastFrame = 0
-    button('motion').hidden = motion.matches
+    lastFrame = since = 0
+    button('motion').hidden = motion.matches || level > 1
     attribute(button('motion'), 'aria-pressed', moving)
     button('motion').querySelector('span')!.textContent = moving ? '暫停背景' : '播放背景'
     attribute(get('motionIcon'), 'd', moving ? 'M6 5h4v14H6ZM14 5h4v14h-4Z' : 'M7 4 20 12 7 20Z')
-    if (surface && moving && !motion.matches && !document.hidden && inView) frame = requestAnimationFrame(animate)
+    if (surface && moving && level < 2 && !motion.matches && !document.hidden && inView) frame = requestAnimationFrame(animate)
   }
   function tick() {
     if (live && !document.hidden && inView) {
@@ -368,7 +404,7 @@ export function start(root: HTMLElement) {
   new IntersectionObserver(([entry]) => { inView = entry.isIntersecting; tick(); schedule() }).observe(root)
   new ResizeObserver(resize).observe(sky)
   // 暫停背景或偏好減少動態效果時沒有動畫迴圈，仍保留時鐘更新。
-  window.setInterval(() => { if (!moving) tick() }, 1000)
+  window.setInterval(() => { if (!moving || level > 1) tick() }, 1000)
 
   function fallback() {
     surface = undefined
@@ -411,7 +447,9 @@ export function start(root: HTMLElement) {
   const api = {
     ready: () => Boolean(surface),
     observing: () => open,
-    still: () => !moving || motion.matches,
+    still: () => !moving || motion.matches || level > 1,
+    /** 自動降級後的解析度倍率，延續層沿用。 */
+    quality: () => level ? .6 : 1,
     instant: () => instant,
     /** 是否跟著現在的時間走；天空不在畫面上時 `instant` 不更新，讀取現在時刻要自己取時鐘。 */
     live: () => live,

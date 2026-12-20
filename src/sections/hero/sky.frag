@@ -17,6 +17,7 @@ uniform sampler2D starfield; // real stars, planets and constellation lines: see
 uniform float starGain;
 uniform sampler2D milkyway; // the Milky Way at its real position on the sky: see galaxy.ts
 uniform float milkyGain;    // extra brightness of the Milky Way once the sky is dark: see render.ts
+uniform int stage;          // 0 whole sky; 1 the still sky into a buffer for the composite pass: see render.ts
 const float pi=3.14159265359;
 const vec3 ink=vec3(.0392,.0471,.0588);
 float sat(float x){return clamp(x,0.,1.);}
@@ -164,10 +165,38 @@ vec3 earth(vec2 radial,float depth,float day,float side,float nearLight,float tw
   return planet;
 }
 
+// Coverage of the Sun and Moon disks, as in sunDisk and moonDisk: the share of the sky behind them that is hidden.
+float sunCover(vec2 p,float radius){
+  float d=length(p-sol.xy)/radius;
+  return d<1.06?1.-smoothstep(1.-.75/radius,1.+.75/radius,d):0.;
+}
+float moonCover(vec2 p,float radius,float h,float pixel){
+  float low=exp(-max(h,0.)*.042);
+  float feather=.76*pixel+.92*low;
+  return 1.-smoothstep(-feather,feather,(length(p-luna.xy)/radius-1.)*radius);
+}
+float textFade(vec2 p,float w){
+  return mix(1.,.35,(1.-smoothstep(.17,.43,abs(p.x/w-.5)))*(1.-smoothstep(-45.,70.,p.y)));
+}
+// Everything in the sky that changes between frames: twinkling stars and meteors. The rest of the sky only
+// changes with the time of day, so it is drawn once into a buffer (stage 1) and the moving part added on top
+// by a small composite pass (render.ts).
+vec3 moving(vec2 p,float w){
+  vec3 light=trail(p,ground.w,w)*.6*(1.-smoothstep(-12.,-8.,sol.z));
+  if(starGain>0.){
+    vec3 starlight=texelFetch(starfield,ivec2(gl_FragCoord.xy),0).rgb*starGain;
+    // The glare around the Sun and the Moon washes out the stars behind it.
+    if(sol.w>0.)starlight*=smoothstep(1.,5.,length(p-sol.xy)/sol.w);
+    if(luna.w>0.)starlight*=mix(1.,smoothstep(1.,3.2,length(p-luna.xy)/luna.w),.35+.65*rot.w);
+    light+=starlight*.95*(1.-smoothstep(-10.,26.,sol.z)*.76)*textFade(p,w);
+  }
+  return light;
+}
+
 void main(){
 
   vec2 p=vec2(uv.x*size.x,(1.-uv.y)*size.y-ground.z);
-  float w=size.x,t=ground.w;
+  float w=size.x;
   float radius=ground.x;
   vec2 radial=p-vec2(.5*w,ground.y);
   float h=length(radial)-radius;
@@ -184,6 +213,8 @@ void main(){
   float nearLight=light*alignment;
   vec3 sky=vec3(.008,.012,.022);
   vec3 haze=vec3(0.);
+  // Stars and meteors are added at the end, scaled by keep: every step below that covers the sky scales keep too.
+  float keep=h>=-1.2?1.:0.;
   if(h>=-1.2){
     vec3 field=texelFetch(milkyway,ivec2(gl_FragCoord.xy),0).rgb;
     // The extra gain fades in with darkness, so daylight and twilight keep their old, faint band.
@@ -192,17 +223,8 @@ void main(){
     field*=1.-.55*rot.w*rot.w*smoothstep(-2.,25.,luna.z);
     float mag=max(field.r,max(field.g,field.b));
     vec3 dust=mix(field,vec3(mag),.45)*vec3(1.19,1.21,1.27);
-    float textFade=mix(1.,.35,(1.-smoothstep(.17,.43,abs(p.x/w-.5)))*(1.-smoothstep(-45.,70.,p.y)));
-    vec3 starlight=vec3(0.);
-    if(starGain>0.){
-      starlight=texelFetch(starfield,ivec2(gl_FragCoord.xy),0).rgb*starGain;
-      // The glare around the Sun and the Moon washes out the stars behind it.
-      if(sol.w>0.)starlight*=smoothstep(1.,5.,length(p-sol.xy)/sol.w);
-      if(luna.w>0.)starlight*=mix(1.,smoothstep(1.,3.2,length(p-luna.xy)/luna.w),.35+.65*rot.w);
-    }
-    sky+=(dust*.48+starlight*.95)*(1.-day*.76)*textFade;
+    sky+=dust*.48*(1.-day*.76)*textFade(p,w);
     sky+=vec3(.014,.034,.068)*exp(-h*.009)*(.63+day*1.04);
-    sky+=trail(p,t,w)*.6*(1.-smoothstep(-12.,-8.,sol.z));
     haze=vec3(.058,.137,.254)*exp(-h*.047)*(.73+day*1.32)
         +vec3(.356,.128,.046)*nearLight*exp(-h*.019);
     sky+=haze;
@@ -210,7 +232,9 @@ void main(){
   }
   if(h<1.2){
     vec3 planet=earth(radial,max(0.,-h),day,side,nearLight,dusk);
-    sky=mix(planet,sky,smoothstep(-.7,.7,h));
+    float open=smoothstep(-.7,.7,h);
+    sky=mix(planet,sky,open);
+    keep*=open;
   }
   float air=exp(-abs(h)/3.5);
   float edge=exp(-abs(h)/.84);
@@ -228,8 +252,14 @@ void main(){
   // Earth occludes both bodies at the same geometric horizon.
   if(h>-.7){
     float horizon=smoothstep(-.7,.7,h);
-    if(sol.w>0.)sky=mix(sky,sunDisk(sky,p,sol.w,dusk),horizon);
-    if(luna.w>0.)sky=mix(sky,moonDisk(sky,p,luna.w,h,pixel,haze),horizon);
+    if(sol.w>0.){
+      sky=mix(sky,sunDisk(sky,p,sol.w,dusk),horizon);
+      keep*=1.-horizon*sunCover(p,sol.w);
+    }
+    if(luna.w>0.){
+      sky=mix(sky,moonDisk(sky,p,luna.w,h,pixel,haze),horizon);
+      keep*=1.-horizon*moonCover(p,luna.w,h,pixel);
+    }
   }
   // The illuminated atmospheric rim is in front of the entire sky.
   sky+=rim*(.37*air+.48*edge)*(1.-nearLight*.82);
@@ -239,7 +269,9 @@ void main(){
 
   float edgeMask=1.-smoothstep(.54,.96,abs(p.x/w-.5)*2.);
   float readability=1.-.84*edgeMask*smoothstep(ground.y-radius+67.,ground.y-radius+147.,p.y);
-  sky=mix(ink,sky,min(below,bottom)*edgeFade*readability);
+  float shown=min(below,bottom)*edgeFade*readability;
+  sky=mix(ink,sky,shown);
+  keep*=shown;
   sky+=vec3((hash(floor(gl_FragCoord.xy))-.5)/252.);
-  color=vec4(sky,1.);
+  color=stage==1?vec4(sky,keep):vec4(sky+keep*moving(p,w),1.);
 }
