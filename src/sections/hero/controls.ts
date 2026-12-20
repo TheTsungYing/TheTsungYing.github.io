@@ -29,6 +29,8 @@ export function start(root: HTMLElement) {
   let live = !/^(19\d\d|20\d\d|2100)-\d\d-\d\dT\d\d:\d\d$/.test(at)
     || !Number.isFinite(+taipei(at)) || local(taipei(at)) !== at
   let instant = live ? new Date() : taipei(at)
+  // ?at= 指定的時刻；播放今晚結束後回到這裡，沒有指定時回到現在。
+  const fixed = live ? undefined : instant
   let clock = params.get('clock') === '1', paths = params.get('paths') === '1'
   let open = clock || paths, moving = !motion.matches, inView = true
   let surface: Awaited<ReturnType<typeof createSurface>> | undefined
@@ -37,6 +39,14 @@ export function start(root: HTMLElement) {
   let starsRequested = false
   let frame = 0, seconds = 0, lastFrame = 0
   let playFrame = 0, previous = 0, playEnd = 0
+  // 播放速度（天空時間與實際時間的倍率）。播放一天固定 2400 倍；播放今晚依夜長調整，冬夏都約 19 秒播完，
+  // 加上升落附近放慢的時間，整段約 20 到 25 秒。
+  let rate = 2400
+  // 播放中的序列：面板的「播放一天」或首頁的「播放今晚」，同一時間只有一個。
+  let playing: '' | 'day' | 'tonight' = ''
+  const tonight = button('tonight')
+  const tonightText = tonight.querySelector('span')!
+  const tonightLabel = tonightText.textContent
   let gap = Infinity
   let scale: ReturnType<typeof timeScale> | undefined
   let scaleDay = ''
@@ -58,7 +68,7 @@ export function start(root: HTMLElement) {
     return span
   }
   function shown() {
-    if (!dusk || open) return instant
+    if (!dusk || open || playing) return instant
     const s = night()
     return s ? new Date(s.evening(dusk)) : instant
   }
@@ -142,8 +152,9 @@ export function start(root: HTMLElement) {
     surface.update(view, earth, data, moment, site)
     stars?.place(moment, site, view, data)
     surface.draw(view, seconds)
-    if (!open || !updateControls) return
     const stamp = local(instant), day = stamp.slice(0, 10), hhmm = stamp.slice(11)
+    if (playing === 'tonight') tonightText.textContent = hhmm
+    if (!open || !updateControls) return
     const city = site === taichung ? '台中' : '所在地'
     const offset = site === taichung ? 480 : -instant.getTimezoneOffset()
     get('zone').textContent = (site === taichung ? city : '裝置時區') + ' UTC' + (offset < 0 ? '−' : '+')
@@ -182,23 +193,57 @@ export function start(root: HTMLElement) {
   button('mapPin').onclick = () => magnify(get('islandDetail').hasAttribute('hidden'))
   button('hideMap').onclick = () => { magnify(false); button('mapPin').focus({ preventScroll: true }) }
 
-  function playback(on: boolean) {
-    if (Boolean(playFrame) === on) return
-    if (on) {
-      const day = local(instant).slice(0, 10)
+  /*
+   * 播放今晚的範圍：從回到的時刻（?at= 指定的時刻或現在）所在的當地日期，日落前的最後一個整分播到隔天
+   * 日出後的第一個整分，與面板的日出、日落捷徑取同樣的整分。還沒到當天的日出時，播的是前一天日落到
+   * 當天日出，也就是正在經歷的這一晚。極區等找不到升落時沒有範圍，按鈕隱藏。
+   */
+  function tonightRange() {
+    const from = fixed ?? new Date()
+    const start = new Date(midnight(local(from).slice(0, 10)))
+    const rise = SearchRiseSet(Body.Sun, site, 1, start, 1)
+    const set = rise && +rise.date > +from
+      ? SearchRiseSet(Body.Sun, site, -1, rise.date, -1.5)
+      : SearchRiseSet(Body.Sun, site, -1, start, 1)
+    const end = set && SearchRiseSet(Body.Sun, site, 1, set.date, 1.5)
+    if (!set || !end) return undefined
+    return [Math.floor(+set.date / minute) * minute, Math.ceil(+end.date / minute) * minute] as const
+  }
+  function playback(next: typeof playing) {
+    if (next === playing) return
+    cancelAnimationFrame(playFrame)
+    playFrame = 0
+    playing = ''
+    const range = next === 'day'
+      ? [midnight(local(instant).slice(0, 10)), midnight(local(instant).slice(0, 10), 1440) - minute] as const
+      : next === 'tonight' ? tonightRange() : undefined
+    if (next && range) {
+      playing = next
       live = false
-      instant = new Date(midnight(day))
+      instant = new Date(range[0])
+      playEnd = range[1]
+      rate = next === 'tonight' ? (range[1] - range[0]) / 19000 : 2400
       paint()
-      playEnd = midnight(day, 1440) - minute
       previous = performance.now()
       playFrame = requestAnimationFrame(advance)
-    } else {
-      cancelAnimationFrame(playFrame)
-      playFrame = 0
     }
-    attribute(button('play'), 'aria-pressed', on)
-    attribute(button('play'), 'aria-label', on ? '暫停' : '播放一天')
-    attribute(get('playerIcon'), 'd', on ? 'M6 5h4v14H6ZM14 5h4v14h-4Z' : 'M7 4 20 12 7 20Z')
+    const day = playing === 'day', night = playing === 'tonight'
+    const pause = 'M6 5h4v14H6ZM14 5h4v14h-4Z', play = 'M7 4 20 12 7 20Z'
+    attribute(button('play'), 'aria-pressed', day)
+    attribute(button('play'), 'aria-label', day ? '暫停' : '播放一天')
+    attribute(get('playerIcon'), 'd', day ? pause : play)
+    attribute(tonight, 'aria-label', night ? tonight.dataset.pause : tonight.dataset.play)
+    attribute(get('tonightIcon'), 'd', night ? pause : play)
+    tonight.toggleAttribute('data-playing', night)
+    if (!night) tonightText.textContent = tonightLabel
+  }
+  /** 播放今晚播完或按下暫停：回到 ?at= 指定的時刻，沒有指定時回到現在（等同面板的「現在」）。 */
+  function home() {
+    if (fixed) seek(fixed)
+    else seek(new Date(), true)
+  }
+  function stopTonight() {
+    if (playing === 'tonight') home()
   }
   function advance(t: number) {
     if (t - previous < (gap > 1 ? 32 : 14)) {
@@ -207,20 +252,21 @@ export function start(root: HTMLElement) {
     }
     const elapsed = Math.min(75, t - previous)
     previous = t
-    // 只在播放一天時放慢升落。以每分鐘 0.28° 保守估計接觸前可跳過的時間。
+    // 只在播放時放慢升落。以每分鐘 0.28° 保守估計接觸前可跳過的時間。
     const clear = Math.max(0, gap) * minute / .28
-    const step = Math.min(elapsed * 2400, clear + Math.min(3200, elapsed * 100))
+    const step = Math.min(elapsed * rate, clear + Math.min(3200, elapsed * 100))
     instant = new Date(Math.min(playEnd, +instant + step))
     paint()
-    if (+instant >= playEnd) playback(false)
-    else playFrame = requestAnimationFrame(advance)
+    if (+instant < playEnd) playFrame = requestAnimationFrame(advance)
+    else if (playing === 'tonight') home()
+    else playback('')
   }
   function display() {
     if (!open) {
       clock = paths = false
       magnify(false)
     }
-    if (!clock) playback(false)
+    if (!clock && playing === 'day') playback('')
     toggle.title = open ? '收起星空控制' : '顯示星空控制'
     attribute(toggle, 'aria-label', toggle.title)
     attribute(toggle, 'aria-expanded', open)
@@ -251,6 +297,11 @@ export function start(root: HTMLElement) {
       button('mapPin').style.left = earth.x + 'px'
       button('mapPin').style.top = earth.y + 'px'
     }
+    // 播放今晚放在左下角，按鈕右緣下方的地平線再往上留 12px。按鈕高 30px，寬約 104px。
+    const left = Math.round(Math.max(12, width * .04))
+    const edgeX = left + 104 - width / 2
+    tonight.style.left = left + 'px'
+    tonight.style.top = Math.round(view.base + radius - Math.sqrt(radius ** 2 - edgeX ** 2) - 42) + 'px'
     paint()
   }
   toggle.onclick = () => { open = !open; display() }
@@ -265,14 +316,14 @@ export function start(root: HTMLElement) {
   })
 
   function seek(d: Date, now = false) {
-    playback(false)
+    playback('')
     live = now
     instant = d
     paint()
   }
   button('live').onclick = () => seek(new Date(), true)
   // 按下滑桿就交回控制權，手動操作直接顯示所選時間，不排入播放序列。
-  range.onpointerdown = () => playback(false)
+  range.onpointerdown = () => playback('')
   range.oninput = () => {
     if (scale) seek(new Date(scale.instant(range.valueAsNumber)))
   }
@@ -297,7 +348,8 @@ export function start(root: HTMLElement) {
   }
   button('sunrise').onclick = () => seekSun(1)
   button('sunset').onclick = () => seekSun(-1)
-  button('play').onclick = () => playback(!playFrame)
+  button('play').onclick = () => playback(playing === 'day' ? '' : 'day')
+  tonight.onclick = () => playing === 'tonight' ? home() : playback('tonight')
 
   const locate = button('locate')
   function relocate(observer: Observer, message: string) {
@@ -309,9 +361,10 @@ export function start(root: HTMLElement) {
     magnify(false)
     resize()
     display()
+    offerTonight()
   }
   locate.onclick = () => {
-    playback(false)
+    playback('')
     if (site !== taichung) return relocate(taichung, '')
     if (!navigator.geolocation) return relocate(taichung, '瀏覽器不支援定位，仍使用台中。')
     locate.disabled = true
@@ -335,7 +388,8 @@ export function start(root: HTMLElement) {
   function watch(t: number, drew: boolean) {
     const gap = t - tickAt
     tickAt = t
-    if (!since || gap > 1000) {
+    // 播放序列每一幀都重畫整個天空，播放期間與播完後的 5 秒不列入判斷。
+    if (!since || gap > 1000 || playing) {
       since = t
       spans = []
       drawAt = 0
@@ -371,7 +425,7 @@ export function start(root: HTMLElement) {
           instant = new Date(now)
           paint(newSecond)
         } else surface?.draw(view, seconds)
-      } else if (!playFrame) surface?.draw(view, seconds)
+      } else if (!playing) surface?.draw(view, seconds)
     }
     // 降到第二級時 watch 已呼叫 schedule 停止迴圈，這一幀之後不再排下一幀。
     if (level < 2) frame = requestAnimationFrame(animate)
@@ -380,10 +434,16 @@ export function start(root: HTMLElement) {
     cancelAnimationFrame(frame)
     lastFrame = since = 0
     button('motion').hidden = motion.matches || level > 1
+    offerTonight()
     attribute(button('motion'), 'aria-pressed', moving)
     button('motion').querySelector('span')!.textContent = moving ? '暫停背景' : '播放背景'
     attribute(get('motionIcon'), 'd', moving ? 'M6 5h4v14H6ZM14 5h4v14h-4Z' : 'M7 4 20 12 7 20Z')
     if (surface && moving && level < 2 && !motion.matches && !document.hidden && inView) frame = requestAnimationFrame(animate)
+  }
+  /** 播放今晚與暫停背景一樣：偏好減少動態效果、降到第二級或天空沒有建立時不顯示。 */
+  function offerTonight() {
+    if (motion.matches || level > 1 || !surface) stopTonight()
+    tonight.hidden = motion.matches || level > 1 || !surface || !tonightRange()
   }
   function tick() {
     if (live && !document.hidden && inView) {
@@ -397,11 +457,20 @@ export function start(root: HTMLElement) {
     schedule()
   })
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) playback(false)
+    if (document.hidden) {
+      stopTonight()
+      playback('')
+    }
     tick()
     schedule()
   })
-  new IntersectionObserver(([entry]) => { inView = entry.isIntersecting; tick(); schedule() }).observe(root)
+  new IntersectionObserver(([entry]) => {
+    inView = entry.isIntersecting
+    // 首頁捲出畫面時播放今晚停止並回到現在，回來時不會停在半夜。
+    if (!inView) stopTonight()
+    tick()
+    schedule()
+  }).observe(root)
   new ResizeObserver(resize).observe(sky)
   // 暫停背景或偏好減少動態效果時沒有動畫迴圈，仍保留時鐘更新。
   window.setInterval(() => { if (!moving || level > 1) tick() }, 1000)

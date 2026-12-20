@@ -2,6 +2,7 @@
  * 首頁天空的行星與星座名稱（草稿，待擁有者審定）。只是畫面上的裝飾標示，對輔助技術隱藏。
  *
  * 瀏覽器端只有延後載入的星空模組（src/sections/hero/stars.ts）匯入這個檔案；一開始就載入的程式不匯入它。
+ * 「播放今晚」按鈕的文字由 Horizon.astro 在建置時寫進 HTML。
  * 星座的鍵是 IAU 的三字母縮寫，必須與星表檔案（scripts/build-stars.mjs 的 figures）一致。
  */
 
@@ -42,4 +43,11 @@ export const constellationNames = {
   Cas: '仙后座',
   Peg: '飛馬座',
   And: '仙女座',
+} as const
+
+/** 首頁天空左下角「播放今晚」按鈕：按鈕文字、播放前與播放中的 aria-label。播放中的按鈕文字是播到的時刻。 */
+export const tonightLabels = {
+  label: '播放今晚',
+  play: '播放今晚的星空',
+  pause: '暫停',
 } as const

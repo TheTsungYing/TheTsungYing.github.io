@@ -1,5 +1,6 @@
 ---
 import { site } from '../../data'
+import { tonightLabels } from '../../data/sky'
 import { Ghost, Intro, ProfileActions, Tagline } from '../Hero'
 import credits from './assets/credits.txt?url&no-inline'
 import './scroll.css'
@@ -56,6 +57,10 @@ import './ghost.css'
           <div>24.15° N　120.68° E</div>
         </figure>
       </div>
+      <button id="tonight" type="button" aria-label={tonightLabels.play} data-play={tonightLabels.play} data-pause={tonightLabels.pause} hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path id="tonightIcon" d="M7 4 20 12 7 20Z" /></svg>
+        <span>{tonightLabels.label}</span>
+      </button>
     </div>
     <Ghost />
   </div>
@@ -219,6 +224,12 @@ import './ghost.css'
   #credits a { white-space: nowrap; text-decoration: underline; text-underline-offset: 3px; margin-left: 6px }
   #instruments #motion { font-size: 13px; gap: 6px }
   #mapOverlay { position: absolute; inset: 0; pointer-events: none }
+  /* 播放今晚：天空左下角、地平線上方的小膠囊，位置由 controls.ts 依地平線弧面設定。視覺高 30px，上下各 8px 的透明外距補足 44px 以上的觸控目標。 */
+  #sky #tonight { position: absolute; z-index: 2; display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 11px 0 9px; border-radius: 15px; background: #0a0c0fd0; border: 1px solid #e3d6c137; color: #e9e5dd; font-size: 12px; font-weight: 500; line-height: 1; letter-spacing: .04em; white-space: nowrap; font-variant-numeric: tabular-nums }
+  #sky #tonight::before { content: ""; position: absolute; inset: -8px -2px }
+  #sky #tonight:hover,#sky #tonight[data-playing] { background: #231e19; border-color: #d3af87; color: #ffe6cf }
+  #sky #tonight svg { width: 11px; height: 11px; fill: var(--color-horizon-gold); flex: none }
+  #sky #tonight span { width: 4.3em; text-align: center }
   #sky #mapPin { z-index: 2; display: grid; place-items: center; position: absolute; overflow: visible; border: none; color: #ffe2b7; font-size: 12px; font-weight: 500; cursor: pointer }
   #sky #mapPin:hover { box-shadow: none }
   .locatorDot { height: 8px; width: 8px; border: 1px solid #372214; border-radius: 100%; background: #ffcf88; box-shadow: 0 0 0 2px #23100596,0 0 0 3px #ffe7c9ba,0 0 13px 2px #ffa35580 }

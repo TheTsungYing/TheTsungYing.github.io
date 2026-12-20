@@ -332,7 +332,7 @@ export async function loadStars(root: HTMLElement, redraw: () => void) {
   let guardsStale = true
   function measureGuards() {
     const base = sky.getBoundingClientRect()
-    const selectors = ['#hero-title', '#hero-title + p', '.sky-tagline', '.sky-copy', '.actions', '.ghost-spot img', '.ghost-hi', '#instruments .toggles']
+    const selectors = ['#hero-title', '#hero-title + p', '.sky-tagline', '.sky-copy', '.actions', '.ghost-spot img', '.ghost-hi', '#instruments .toggles', '#tonight']
     guards = selectors.flatMap(selector => Array.from(root.querySelectorAll(selector), node => {
       const b = node.getBoundingClientRect()
       return { left: b.left - base.left - 6, right: b.right - base.left + 6, top: b.top - base.top - 6, bottom: b.bottom - base.top + 6 }
@@ -340,6 +340,9 @@ export async function loadStars(root: HTMLElement, redraw: () => void) {
     guardsStale = false
   }
   new ResizeObserver(() => { guardsStale = true; layout() }).observe(root)
+  // 「播放今晚」按鈕隱藏的元素量不到大小，不列入避讓。按鈕顯示、隱藏或移動時重新量測。
+  const tonight = root.querySelector('#tonight')
+  if (tonight) new MutationObserver(() => { guardsStale = true; layout() }).observe(tonight, { attributes: true, attributeFilter: ['hidden', 'style'] })
   void document.fonts.ready.then(() => { guardsStale = true; layout() })
 
   const overlaps = (a: Box, b: Box) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom
