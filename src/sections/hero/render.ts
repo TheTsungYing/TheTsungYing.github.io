@@ -1,4 +1,5 @@
 import type { Observer } from 'astronomy-engine'
+import { createGalaxy } from './galaxy'
 import { rad, taichung } from './sky'
 import type { Scene, View } from './sky'
 import type { Starfield, Stars } from './stars'
@@ -47,6 +48,9 @@ export function globe(view: View, site: Observer) {
 }
 
 type Maps = Record<string, string>
+
+type MilkyLevel = 'medium' | 'bright'
+const milkyGain: Record<MilkyLevel, number> = { medium: 5.5, bright: 8 }
 
 const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve))
 
@@ -109,6 +113,12 @@ export async function createSurface(canvas: HTMLCanvasElement) {
   gl.uniform1i(uniform('starfield'), 7)
   gl.uniform1f(starGain, 0)
   let starfield: Starfield | undefined
+  // 銀河依真實天球座標畫進畫面外緩衝（galaxy.ts），首頁著色器在 TEXTURE8 逐像素取樣；milky.webp 在 TEXTURE5。
+  const galaxy = createGalaxy(gl, 5)
+  gl.useProgram(program)
+  gl.uniform1i(uniform('milkyway'), 8)
+  // 入夜後銀河的增益：medium 為預設，網址加 ?milky=bright 切換。白天與暮光維持原本的亮度。
+  gl.uniform1f(uniform('milkyGain'), milkyGain[new URLSearchParams(location.search).get('milky') === 'bright' ? 'bright' : 'medium'])
   /*
    * seconds 是背景動畫累計的秒數，只在動畫迴圈執行時前進（首頁在畫面內、分頁在前景、背景沒有暫停、
    * 未偏好減少動態效果），星光閃爍與流星都依它計算，條件不成立時跟著停住。
@@ -121,6 +131,11 @@ export async function createSurface(canvas: HTMLCanvasElement) {
    * - 只在入夜後出現：太陽低於地平線 8° 開始淡入，12° 以下完整；整體亮度乘上 0.6，只是一道淡淡的光。
    */
   function draw(view: View, seconds: number) {
+    const milkyway = galaxy.render(view.width, canvas.clientHeight, canvas.width, canvas.height)
+    gl.useProgram(program)
+    gl.viewport(0, 0, canvas.width, canvas.height)
+    gl.activeTexture(gl.TEXTURE8)
+    gl.bindTexture(gl.TEXTURE_2D, milkyway)
     if (starfield) {
       // 先把星點與星座連線畫進同尺寸的畫面外緩衝，再由首頁著色器逐像素取樣。
       const texture = starfield.render(seconds, { width: view.width, height: canvas.clientHeight, pixelWidth: canvas.width, pixelHeight: canvas.height })
@@ -143,7 +158,7 @@ export async function createSurface(canvas: HTMLCanvasElement) {
       gl.uniform1f(starGain, 0)
     }
   }
-  function update(view: View, earth: ReturnType<typeof globe>, sky: Scene, date: Date) {
+  function update(view: View, earth: ReturnType<typeof globe>, sky: Scene, date: Date, site: Observer) {
     const { width } = view, height = canvas.clientHeight
     const density = Math.min(devicePixelRatio || 1, 1.55, 1760 / width)
     const w = Math.round(width * density), h = Math.round(height * density)
@@ -159,12 +174,12 @@ export async function createSurface(canvas: HTMLCanvasElement) {
     gl.uniform2f(uniform('size'), width, height)
     gl.uniform4f(uniform('globeAngles'), earth.lon, earth.lat, sky.longitude, sky.latitude)
     gl.uniform1f(uniform('cloudDrift'), elapsed / 2592000000 % 1)
-    gl.uniform1f(uniform('spin'), elapsed / 86164090 % 1)
     gl.uniform2f(uniform('solarGlow'), sky.scale, Number(sun.visible || (!sun.above && Math.abs(sun.az - 180) <= 130)))
     gl.uniform4f(uniform('rot'), lib.elon * rad, lib.elat * rad, sky.roll, phase)
     gl.uniform3f(uniform('sunlight'), planar * Math.cos(light), planar * Math.sin(light), depth)
     gl.uniform4f(uniform('sol'), sun.x, sun.y, sun.alt, sun.radius)
     gl.uniform4f(uniform('luna'), moon.x, moon.y, moon.alt, moon.radius)
+    galaxy.place(view, site, date)
   }
   return { update, draw, attach }
 }

@@ -139,7 +139,7 @@ export function start(root: HTMLElement) {
     const data = scene(moment, site, view)
     // 最近的圓盤邊緣與地平線相隔幾度，負值代表正在穿越。
     gap = Math.min(...[data.sun, data.moon].map(o => Math.abs(o.level) - o.angularRadius))
-    surface.update(view, earth, data, moment)
+    surface.update(view, earth, data, moment, site)
     stars?.place(moment, site, view, data)
     surface.draw(view, seconds)
     if (!open || !updateControls) return

@@ -15,6 +15,8 @@ uniform vec4 globeAngles; // observer longitude, latitude, subsolar longitude, l
 uniform sampler2D albedo, terrain, clouds, nightmap, worldmap, stars, sunmap;
 uniform sampler2D starfield; // real stars, planets and constellation lines: see stars.ts
 uniform float starGain;
+uniform sampler2D milkyway; // the Milky Way at its real position on the sky: see galaxy.ts
+uniform float milkyGain;    // extra brightness of the Milky Way once the sky is dark: see render.ts
 const float pi=3.14159265359;
 const vec3 ink=vec3(.0392,.0471,.0588);
 float sat(float x){return clamp(x,0.,1.);}
@@ -183,11 +185,11 @@ void main(){
   vec3 sky=vec3(.008,.012,.022);
   vec3 haze=vec3(0.);
   if(h>=-1.2){
-    vec2 dir=rotation(.34)*vec2(p.x-w*.245,p.y-102.);
-    vec2 coords=vec2(.5,.492)+dir/vec2(2280.,1140.)+vec2(spin,0.);
-    // Two mip levels softer: the band keeps its glow and dust lanes, but the texture's own point stars,
-    // which are not at their real positions, no longer read as stars.
-    vec3 field=texture(stars,coords,2.).rgb;
+    vec3 field=texelFetch(milkyway,ivec2(gl_FragCoord.xy),0).rgb;
+    // The extra gain fades in with darkness, so daylight and twilight keep their old, faint band.
+    field*=mix(1.,milkyGain,1.-smoothstep(-14.,-4.,sol.z));
+    // Moonlight washes out the band: up to 55% fainter under a full Moon high in the sky.
+    field*=1.-.55*rot.w*rot.w*smoothstep(-2.,25.,luna.z);
     float mag=max(field.r,max(field.g,field.b));
     vec3 dust=mix(field,vec3(mag),.45)*vec3(1.19,1.21,1.27);
     float textFade=mix(1.,.35,(1.-smoothstep(.17,.43,abs(p.x/w-.5)))*(1.-smoothstep(-45.,70.,p.y)));
