@@ -45,6 +45,22 @@ export const constellationNames = {
   And: '仙女座',
 } as const
 
+/**
+ * 首頁天空的深空天體名稱（草稿，待擁有者審定）。鍵與 src/sections/hero/stars.ts 的 deepSky 清單一致，
+ * 位置、亮度與大小的出處寫在那裡。
+ */
+export const deepSkyNames = {
+  M31: '仙女座星系',
+  M42: '獵戶座大星雲',
+  M45: '昴宿星團',
+  M44: '鬼宿星團',
+  DoubleCluster: '英仙座雙星團',
+  M8: '礁湖星雲',
+  M7: '托勒密星團',
+  OmegaCen: '半人馬座 ω 星團',
+  M13: '武仙座大星團',
+} as const
+
 /** 首頁天空左下角「播放今晚」按鈕：按鈕文字、播放前與播放中的 aria-label。播放中的按鈕文字是播到的時刻。 */
 export const tonightLabels = {
   label: '播放今晚',

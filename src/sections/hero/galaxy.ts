@@ -127,6 +127,8 @@ export function createGalaxy(gl: WebGL2RenderingContext, starsUnit: number) {
   let elementCount = 0
   let matrix = new Float32Array(9)
   let dirty = true
+  // 延後載入的星空模組畫在銀河上的深空天體（stars.ts），與銀河同時重畫，沿用銀河的夜間增益與月光規則。
+  let overlay: ((width: number, height: number) => void) | undefined
 
   /** 依畫面尺寸與觀測點高度鋪網格。y 從投影的天頂上方到兩側地平線下方。 */
   function mesh(view: View, site: Observer) {
@@ -193,6 +195,10 @@ export function createGalaxy(gl: WebGL2RenderingContext, starsUnit: number) {
         dirty = true
       }
     },
+    cover(draw: typeof overlay) {
+      overlay = draw
+      dirty = true
+    },
     /** 只在有變動時重畫銀河緩衝，回傳給首頁著色器取樣的貼圖。 */
     render(width: number, height: number, pixelWidth: number, pixelHeight: number) {
       if (pixelWidth !== size.w || pixelHeight !== size.h) {
@@ -216,6 +222,7 @@ export function createGalaxy(gl: WebGL2RenderingContext, starsUnit: number) {
         gl.uniformMatrix3fv(uniform('toGalactic'), false, matrix)
         gl.bindVertexArray(array)
         gl.drawElements(gl.TRIANGLES, elementCount, gl.UNSIGNED_SHORT, 0)
+        overlay?.(width, height)
         gl.bindVertexArray(null)
         gl.bindFramebuffer(gl.FRAMEBUFFER, null)
       }

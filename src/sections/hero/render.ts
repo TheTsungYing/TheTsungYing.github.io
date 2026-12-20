@@ -223,6 +223,7 @@ export async function createSurface(canvas: HTMLCanvasElement) {
   function attach(field: Stars) {
     try {
       starfield = field.bind(gl)
+      galaxy.cover(starfield.cover)
     } catch {
       starfield = undefined
       gl.useProgram(program)

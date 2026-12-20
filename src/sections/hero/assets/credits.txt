@@ -29,6 +29,15 @@ CC0 1.0 · https://creativecommons.org/publicdomain/zero/1.0/
 行星位置與星等
 以下方的 Astronomy Engine 計算。
 
+深空天體的位置、大小與星等
+OpenNGC · Mattia Verga
+https://github.com/mattiaverga/OpenNGC
+CC BY-SA 4.0 · https://creativecommons.org/licenses/by-sa/4.0/
+取用 NGC 224、869、884、1976、2632、5139、6205、6475、6523 與 Mel 022 的赤經、赤緯、角直徑、方位角與 V 星等。
+半人馬座 ω 星團（NGC 5139）與武仙座大星團（NGC 6205）的總星等取自 Harris, W. E. 1996, AJ, 112, 1487（2010 版）
+https://physics.mcmaster.ca/~harris/mwgc.dat
+已修改：只取上述數值寫進程式；光團依角直徑與星等畫成柔和的光，大小約為真實的四倍、亮度比肉眼所見更明顯，為示意。
+
 台灣海岸線
 Natural Earth · 1:10m Admin 0, Taiwan
 https://www.naturalearthdata.com/downloads/10m-cultural-vectors/10m-admin-0-countries/

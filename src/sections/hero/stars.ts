@@ -1,6 +1,6 @@
 import { Atmosphere, Body, Equator, Horizon, Illumination, Rotation_EQJ_HOR } from 'astronomy-engine'
 import type { Observer } from 'astronomy-engine'
-import { constellationNames, planetNames } from '../../data/sky'
+import { constellationNames, deepSkyNames, planetNames } from '../../data/sky'
 import { apparentAltitude, direction, limit, rad } from './sky'
 import type { Direction, Scene, View } from './sky'
 import catalogue from './assets/stars.bin?url'
@@ -53,6 +53,49 @@ const planets: { body: Body, key: Planet, color: [number, number, number] }[] = 
   { body: Body.Mercury, key: 'Mercury', color: [.95, .88, .8] },
 ]
 
+/*
+ * 深空天體：台中緯度升得起來、黑暗天空下肉眼看得到的星團、星雲與星系。座標為 J2000。
+ * 出處：座標、大小（角直徑，弧分）與方位角取自 OpenNGC（昴宿取自其 addendum 的 Mel 022）；
+ * 視星等取自 OpenNGC，半人馬座 ω 與武仙座大星團改用 Harris（2010）球狀星團表的總星等 V_t。
+ * glow 為 false 的天體（昴宿）成員星已在星表裡畫出，只加名稱，不再疊一層光。
+ * 有多個部分的天體（英仙座雙星團）各畫一團光，名稱放在中間。
+ */
+type DeepKey = keyof typeof deepSkyNames
+type Sexagesimal = readonly [number, number, number]
+type DeepPart = { ra: Sexagesimal, dec: Sexagesimal, mag: number, major: number, minor?: number, angle?: number }
+const deepSky: { key: DeepKey, host?: Constellation, glow: boolean, parts: DeepPart[] }[] = [
+  { key: 'M31', host: 'And', glow: true, parts: [{ ra: [0, 42, 44.35], dec: [41, 16, 8.6], mag: 3.44, major: 177.83, minor: 69.66, angle: 35 }] },
+  { key: 'M42', host: 'Ori', glow: true, parts: [{ ra: [5, 35, 16.48], dec: [-5, 23, 22.8], mag: 4, major: 90, minor: 60 }] },
+  { key: 'M45', host: 'Tau', glow: false, parts: [{ ra: [3, 47, 28.6], dec: [24, 6, 19], mag: 1.2, major: 150 }] },
+  { key: 'M44', host: 'Cnc', glow: true, parts: [{ ra: [8, 40, 22.2], dec: [19, 40, 19.4], mag: 3.1, major: 108.6 }] },
+  {
+    key: 'DoubleCluster', host: 'Per', glow: true, parts: [
+      { ra: [2, 18, 58.56], dec: [57, 7, 2.1], mag: 3.7, major: 14.4 },
+      { ra: [2, 22, 32.1], dec: [57, 8, 38.8], mag: 3.8, major: 10.5 },
+    ],
+  },
+  { key: 'M8', host: 'Sgr', glow: true, parts: [{ ra: [18, 3, 41.27], dec: [-24, 22, 48.6], mag: 5.8, major: 45, minor: 30 }] },
+  { key: 'M7', host: 'Sco', glow: true, parts: [{ ra: [17, 53, 51.18], dec: [-34, 47, 34.2], mag: 3.3, major: 22.2 }] },
+  { key: 'OmegaCen', glow: true, parts: [{ ra: [13, 26, 45.89], dec: [-47, 28, 36.7], mag: 3.68, major: 27 }] },
+  { key: 'M13', host: 'Her', glow: true, parts: [{ ra: [16, 41, 41.63], dec: [36, 27, 40.7], mag: 5.78, major: 16.5 }] },
+]
+const deepParts = deepSky.reduce((n, d) => n + (d.glow ? d.parts.length : 0), 0)
+// 第一個數為負時整個值為負；赤經 0 時的 0 也要當成正值。
+const sexagesimal = ([a, b, c]: Sexagesimal) => (a < 0 ? -1 : 1) * (Math.abs(a) + b / 60 + c / 3600)
+/**
+ * 深空天體的亮度等級：medium 為預設，網址加 ?deep=bright 切換到較亮的一級。數值是 3.5 等天體的峰值，畫進銀河緩衝，
+ * 之後與銀河一起乘上夜間增益、受月光沖淡。峰值只依星等決定（差距壓成一半），不依面積攤薄：照實際的面亮度，
+ * 大的天體（仙女座星系）會淡到看不見。
+ */
+const deepGain = params.get('deep') === 'bright' ? .15 : .085
+/**
+ * 光團的大小（示意）：以角直徑當作高斯半徑，約是真實大小的四倍；真實大小在 1280 寬時只有幾個像素，看不出是一團光。
+ * 短軸至少是長軸的一半（天空上與畫面上都是），仙女座星系才是一團拉長的霧而不是一條線。小於最小高斯半徑（CSS 像素）時攤開成一小團。
+ */
+const deepSize = 1
+const deepFlat = .5
+const deepSpread = 9
+
 type Point = { x: number, y: number }
 type Box = { left: number, top: number, right: number, bottom: number }
 
@@ -65,6 +108,8 @@ export type Starfield = {
   render(seconds: number, frame: Frame): WebGLTexture
   /** 星空整體的亮度，載入後從 0 淡入到 1。 */
   gain(): number
+  /** 在銀河緩衝已綁定、剛畫完銀河時呼叫：以相加混色畫上深空天體的光團。 */
+  cover(width: number, height: number): void
 }
 
 // B−V 與顏色：偏藍、白、黃白、橘、橘紅。比真實的星色略飽和，讓差別在小點上也看得出來。
@@ -96,6 +141,16 @@ function brightness(magnitude: number) {
 function extinction(altitude: number) {
   const h = Math.max(0, altitude)
   return .2 * (1 / (Math.sin(h * rad) + .50572 * (h + 6.07995) ** -1.6364) - 1)
+}
+
+/**
+ * 低空偏紅：大氣對藍光的消光比紅光多，接近地平線的星略偏黃紅。以消光量（大氣質量）決定幅度，
+ * 地平線附近藍色剩 76%、綠色剩 91%；高度 12° 起逐漸收掉，20° 以上不變。幅度刻意壓低，只在對照時看得出來。
+ */
+function redden(altitude: number, loss = extinction(altitude)): [number, number, number] {
+  const k = Math.min(1, Math.max(0, (altitude - 12) / 8))
+  const a = Math.min(1, loss / 1.8) * (1 - k * k * (3 - 2 * k))
+  return [1, 1 - .09 * a, 1 - .24 * a]
 }
 
 function compile(gl: WebGL2RenderingContext, vertex: string, fragment: string) {
@@ -177,6 +232,31 @@ void main(){
   color=vec4(vec3(.5,.62,.84)*.62*level*coverage,0.);
 }`
 
+const deepVertex = header + `
+layout(location=0) in vec2 position;
+layout(location=1) in vec2 local; // offset from the centre in gaussian radii
+layout(location=2) in vec3 tone;  // colour times peak
+out vec2 spread;
+out vec3 light;
+void main(){
+  gl_Position=place(position);
+  spread=local;
+  light=tone;
+}`
+
+const deepFragment = `#version 300 es
+precision highp float;
+in vec2 spread;
+in vec3 light;
+out vec4 color;
+void main(){
+  vec3 v=light*exp(-.5*dot(spread,spread));
+  // The buffer has 8 bits per channel and the night gain scales it up several times: round up or down at random
+  // so the faint edge of the glow turns into fine grain instead of rings.
+  float n=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453);
+  color=vec4(floor(v*255.+n)/255.,0.);
+}`
+
 type Figure = { key: Constellation, name: string, segments: [number, number][] }
 
 async function read() {
@@ -240,6 +320,10 @@ export async function loadStars(root: HTMLElement, redraw: () => void) {
   let bodies: { sun: Scene['sun'], moon: Scene['moon'] } | undefined
   let night = 1
   const planetSpots: { key: Planet, x: number, y: number }[] = []
+  // 深空天體的光團：每個部分 6 個頂點，每個頂點 x, y, s, t（以高斯半徑為單位的位置）, r, g, b。
+  const deepVertices = new Float32Array(deepParts * 6 * 7)
+  let deepCount = 0
+  const deepSpots: { key: DeepKey, host?: Constellation, x: number, y: number, reach: number, opacity: number }[] = []
 
   function place(date: Date, site: Observer, current: View, scene: Scene) {
     view = current
@@ -250,9 +334,11 @@ export async function loadStars(root: HTMLElement, redraw: () => void) {
     const r = Rotation_EQJ_HOR(date, site).rot
     const density = Atmosphere(site.height).density
     pointCount = 0
-    const push = (p: Point, rgb: ArrayLike<number>, offset: number, magnitude: number, twinkle: number) => {
-      const { peak, sigma } = brightness(magnitude)
-      points.set([p.x, p.y, rgb[offset], rgb[offset + 1], rgb[offset + 2], peak, sigma, twinkle], pointCount * 8)
+    const push = (p: Point, rgb: ArrayLike<number>, offset: number, altitude: number, magnitude: number, twinkle: number) => {
+      const loss = extinction(altitude)
+      const { peak, sigma } = brightness(magnitude + loss)
+      const [r, g, b] = redden(altitude, loss)
+      points.set([p.x, p.y, rgb[offset] * r, rgb[offset + 1] * g, rgb[offset + 2] * b, peak, sigma, twinkle], pointCount * 8)
       pointCount++
     }
     const toScreen = (dir: Direction) => current.project(dir)
@@ -277,7 +363,7 @@ export async function loadStars(root: HTMLElement, redraw: () => void) {
       screen[i * 2] = p.x
       screen[i * 2 + 1] = p.y
       visible[i] = apparent > 0 ? 1 : 0
-      push(p, data.color, i * 3, data.magnitude[i] + extinction(apparent / rad), phase[i])
+      push(p, data.color, i * 3, apparent / rad, data.magnitude[i], phase[i])
     }
     planetSpots.length = 0
     for (const { body, key, color } of planets) {
@@ -288,8 +374,68 @@ export async function loadStars(root: HTMLElement, redraw: () => void) {
       const dir = direction(azimuth, apparent)
       if (dir.south < limit) continue
       const p = toScreen(dir)
-      push(p, color, 0, Illumination(body, date).mag + extinction(apparent), -1)
+      push(p, color, 0, apparent, Illumination(body, date).mag, -1)
       if (apparent > .3) planetSpots.push({ key, ...p })
+    }
+    // 深空天體：中心與沿長軸、短軸各偏一個高斯半徑的點，都用同一套轉換與投影，畫面上的光團隨投影變形。
+    deepCount = 0
+    deepSpots.length = 0
+    const sky = (v: readonly number[]) => {
+      const north = r[0][0] * v[0] + r[1][0] * v[1] + r[2][0] * v[2]
+      const west = r[0][1] * v[0] + r[1][1] * v[1] + r[2][1] * v[2]
+      const up = r[0][2] * v[0] + r[1][2] * v[1] + r[2][2] * v[2]
+      const altitude = apparentAltitude(Math.asin(Math.max(-1, Math.min(1, up))) / rad, density)
+      const level = Math.hypot(north, west) || 1e-9
+      const cos = Math.cos(altitude * rad)
+      const dir = { west: cos * west / level, up: Math.sin(altitude * rad), south: -cos * north / level }
+      return { altitude, inside: dir.south >= limit, ...toScreen(dir) }
+    }
+    // 只在天文暮光結束前後顯示：太陽低於 −9° 開始淡入，−18° 以下完整。
+    const dark = 1 - Math.min(1, Math.max(0, (scene.sun.alt + 18) / 9))
+    for (const object of deepSky) {
+      let sx = 0, sy = 0, shown = 0, reach = 0
+      for (const part of object.parts) {
+        const ra = sexagesimal(part.ra) * 15 * rad, dec = sexagesimal(part.dec) * rad
+        const v = [Math.cos(dec) * Math.cos(ra), Math.cos(dec) * Math.sin(ra), Math.sin(dec)]
+        const centre = sky(v)
+        if (!centre.inside || centre.altitude < 0) continue
+        sx += centre.x
+        sy += centre.y
+        shown++
+        // 長軸方向：方位角由北往東量。角直徑當作高斯半徑（見 deepSize）。
+        const east = [-Math.sin(ra), Math.cos(ra), 0]
+        const up = [-Math.sin(dec) * Math.cos(ra), -Math.sin(dec) * Math.sin(ra), Math.cos(dec)]
+        const angle = (part.angle ?? 0) * rad
+        const axes = ([[part.major, angle], [Math.max(part.minor ?? part.major, part.major * deepFlat), angle + Math.PI / 2]] as const).map(([size, turn]) => {
+          const t = Math.tan(size / 60 * deepSize * rad)
+          const q = sky(v.map((c, k) => c + (up[k] * Math.cos(turn) + east[k] * Math.sin(turn)) * t))
+          let dx = q.x - centre.x, dy = q.y - centre.y
+          const length = Math.hypot(dx, dy)
+          if (length < deepSpread) [dx, dy] = length > 1e-6 ? [dx * deepSpread / length, dy * deepSpread / length] : [deepSpread, 0]
+          return [dx, dy, Math.max(length, deepSpread)] as const
+        })
+        const a = axes[0]
+        // 視野兩側的投影把天空上下壓扁，光團會被壓成一條線、像流星。短軸改用畫面上與長軸垂直的方向，
+        // 長度至少是長軸的 deepFlat 倍。
+        const across = Math.abs(-a[1] / a[2] * axes[1][0] + a[0] / a[2] * axes[1][1])
+        const minor = Math.max(across, a[2] * deepFlat, deepSpread)
+        const b = [-a[1] / a[2] * minor, a[0] / a[2] * minor, minor] as const
+        reach = Math.max(reach, a[2] * 2, b[2] * 2)
+        if (!object.glow || !dark) continue
+        // 峰值依星等與低空消光（見 deepGain）；有多個部分的天體（雙星團）各分一份，合起來與一個天體相當。
+        const peak = deepGain * dark * 10 ** (-.2 * (part.mag + extinction(centre.altitude) - 3.5)) / object.parts.length
+        const [tr, tg, tb] = redden(centre.altitude)
+        const tone = [.92 * tr * peak, .95 * tg * peak, tb * peak]
+        const corners = [[-3, -3], [3, -3], [-3, 3], [3, 3]]
+        for (const k of [0, 1, 2, 2, 1, 3]) {
+          const [s, t] = corners[k]
+          deepVertices.set([centre.x + s * a[0] + t * b[0], centre.y + s * a[1] + t * b[1], s, t, ...tone], deepCount * 7)
+          deepCount++
+        }
+      }
+      if (shown === object.parts.length && dark > 0) {
+        deepSpots.push({ key: object.key, host: object.host, x: sx / shown, y: sy / shown, reach, opacity: dark })
+      }
     }
     // 星座連線：兩端都在地平線上才畫，線段兩端各留一小段空隙，不壓在星上。
     lineCount = 0
@@ -316,7 +462,7 @@ export async function loadStars(root: HTMLElement, redraw: () => void) {
 
   // ---- 名稱標示 ----
   const spans = new Map<string, { node: HTMLSpanElement, width: number }>()
-  function label(id: string, text: string, kind: 'planet' | 'figure') {
+  function label(id: string, text: string, kind: 'planet' | 'figure' | 'deep') {
     let entry = spans.get(id)
     if (!entry) {
       const node = document.createElement('span')
@@ -388,6 +534,27 @@ export async function loadStars(root: HTMLElement, redraw: () => void) {
       if (!choice) continue
       taken.push(choice)
       shown.set(figure.key, { x: choice.left, y: choice.top, opacity: target * night })
+    }
+    /*
+     * 深空天體的名稱只在所屬星座正在看（游標靠近或輕點）時出現，排在星座名稱之後，不搶它們的位置。
+     * 平時不常駐：名稱多半落在星座最密的地方（例如獵戶座腰帶旁），常駐會蓋住星。
+     * 沒有畫連線的星座（半人馬座 ω 星團）沿用星座名稱的常駐規則。
+     */
+    for (const spot of deepSpots) {
+      const target = spot.host ? spot.host === active ? 1 : 0 : view.width < crowded ? 0 : restingLevel
+      if (target === 0) continue
+      const { width } = label(spot.key, deepSkyNames[spot.key], 'deep')
+      const gap = spot.reach + 4
+      const options = [
+        { left: spot.x + gap, top: spot.y - height / 2 },
+        { left: spot.x - gap - width, top: spot.y - height / 2 },
+        { left: spot.x - width / 2, top: spot.y + gap },
+        { left: spot.x - width / 2, top: spot.y - gap - height },
+      ]
+      const choice = options.map(o => ({ ...o, right: o.left + width, bottom: o.top + height })).find(box => fits(box, taken))
+      if (!choice) continue
+      taken.push(choice)
+      shown.set(spot.key, { x: choice.left, y: choice.top, opacity: target * spot.opacity })
     }
     for (const [id, { node }] of spans) {
       const spot = shown.get(id)
@@ -498,6 +665,17 @@ export async function loadStars(root: HTMLElement, redraw: () => void) {
       gl.vertexAttribPointer(location, 2, gl.FLOAT, false, 16, offset * 4)
     }
     gl.bindVertexArray(null)
+    const deepProgram = compile(gl, deepVertex, deepFragment)
+    const deepArray = gl.createVertexArray()!
+    const deepBuffer = gl.createBuffer()!
+    gl.bindVertexArray(deepArray)
+    gl.bindBuffer(gl.ARRAY_BUFFER, deepBuffer)
+    gl.bufferData(gl.ARRAY_BUFFER, deepVertices.byteLength, gl.DYNAMIC_DRAW)
+    for (const [location, size, offset] of [[0, 2, 0], [1, 2, 2], [2, 3, 4]]) {
+      gl.enableVertexAttribArray(location)
+      gl.vertexAttribPointer(location, size, gl.FLOAT, false, 28, offset * 4)
+    }
+    gl.bindVertexArray(null)
     const texture = gl.createTexture()!
     const framebuffer = gl.createFramebuffer()!
     let size = { w: 0, h: 0 }
@@ -505,6 +683,19 @@ export async function loadStars(root: HTMLElement, redraw: () => void) {
 
     return {
       gain,
+      cover(width, height) {
+        if (!deepCount) return
+        gl.bindBuffer(gl.ARRAY_BUFFER, deepBuffer)
+        gl.bufferSubData(gl.ARRAY_BUFFER, 0, deepVertices, 0, deepCount * 7)
+        gl.useProgram(deepProgram)
+        gl.uniform3f(gl.getUniformLocation(deepProgram, 'frame'), width, height, bleed)
+        gl.enable(gl.BLEND)
+        gl.blendFunc(gl.ONE, gl.ONE)
+        gl.bindVertexArray(deepArray)
+        gl.drawArrays(gl.TRIANGLES, 0, deepCount)
+        gl.bindVertexArray(null)
+        gl.disable(gl.BLEND)
+      },
       render(seconds, frame) {
         if (frame.pixelWidth !== size.w || frame.pixelHeight !== size.h) {
           size = { w: frame.pixelWidth, h: frame.pixelHeight }
