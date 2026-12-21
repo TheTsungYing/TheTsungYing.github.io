@@ -272,7 +272,14 @@ const { skyNote, skyPanelText: text, skyScriptText, tonightLabels } = content.sk
   .rangeRow { margin: 0 0 8px }
   #instruments #events button { font-size: 13px; min-height: 40px; padding-inline: 2px }
   #events { display: grid; grid-template-columns: 1fr 1.2fr 1fr; gap: 5px }
+  /* 英文的場景名稱（Nearly full moon、Summer afternoon）三欄放不下，改兩欄三列。 */
+  #events:lang(en) { grid-template-columns: 1fr 1fr }
   .actions :global(a) { font-size: 15px; padding-inline: 17px }
+  }
+  /* 英文的「Featured projects」較長：360px 以下字級與內距縮小，兩個按鈕仍與中文一樣並排在同一列。 */
+  @media(max-width:360px){
+  .actions:lang(en) { column-gap: 8px }
+  .actions:lang(en) :global(a) { font-size: 14px; padding-inline: 11px; gap: 8px }
   }
   @media(max-width:560px){
   .locatorTag { right: auto; left: 50%; top: calc(50% + 23px); transform: translateX(-50%); font-size: 11px; line-height: 15px }

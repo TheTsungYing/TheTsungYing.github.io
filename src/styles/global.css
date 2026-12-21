@@ -209,4 +209,12 @@
     outline-offset: 2px;
     border-radius: var(--radius-sm);
   }
+
+  /*
+   * 英文的標題與摘要換行時，避免最後一行只剩一個字。只用在英文頁，中文的換行不變；
+   * 在 base 層，元件另外設定的 text-wrap（例如 balance）優先。
+   */
+  :lang(en) :is(h2, h3, h4, summary, strong) {
+    text-wrap: pretty;
+  }
 }

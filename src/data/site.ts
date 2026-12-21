@@ -75,7 +75,8 @@ const workflowSteps = [
   },
 ] as const satisfies readonly WorkflowStep[]
 
-type WorkflowStepId = (typeof workflowSteps)[number]['id']
+/** 開發流程步驟的 id；其他語言的步驟文字以它對應。 */
+export type WorkflowStepId = (typeof workflowSteps)[number]['id']
 
 const workflowLoops = [
   {
@@ -91,6 +92,9 @@ const workflowLoops = [
     reason: '審查或實測發現問題時，退回實作修正。',
   },
 ] as const satisfies readonly WorkflowLoop<WorkflowStepId>[]
+
+/** 流程退回情況的 id；其他語言的說明以它對應。 */
+export type WorkflowLoopId = (typeof workflowLoops)[number]['id']
 
 // 名字、職稱與標語另外寫成常數，分享預覽圖的替代文字直接由這三項組成，不另寫句子。
 const name = 'TsungYing'

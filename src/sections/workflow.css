@@ -364,6 +364,8 @@
   }
 
   .flow-title { font-size: clamp(.8125rem, 1.35vw, 1rem); }
+  /* 英文站名較寬：768px 時相鄰的「Cross-check」與「Review」幾乎相連，字級下限改為 12px，1280px 起與中文相同。 */
+  .flow-title:lang(en) { font-size: clamp(.75rem, 1.25vw, 1rem); }
   .flow-ghost {
     display: block;
     width: clamp(12.5rem, 20vw, 16rem);
@@ -392,6 +394,56 @@
 @media (min-width: 69rem) {
   .flow-return-hit { grid-column: 2; }
   .flow-ghost { grid-row: 2 / 5; }
+}
+
+/*
+ * 英文：站名比中文長（最長的「Draft the spec, split into batches」），不能整句排成一行。
+ * 站名在站點下方換行、置中，寬度上限讓相鄰站名不相碰；底線跟著每一行。
+ * 退回路線的名稱與說明標題可以換行，標記（我、等我核准）保持完整。
+ */
+.flow-title:lang(en) {
+  max-width: 6.4em;
+  white-space: normal;
+  text-wrap: balance;
+  line-height: 1.25;
+}
+/* 點選範圍向下延伸到第三行站名。 */
+.flow-hit:lang(en) { height: calc(var(--icon) + 3.5rem); }
+.flow-name:lang(en) {
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+.flow-return-name:lang(en) {
+  flex-wrap: wrap;
+  white-space: normal;
+  row-gap: .15rem;
+}
+.flow-return-name:lang(en) > span { white-space: nowrap; }
+.flow-detail strong:lang(en) { flex-wrap: wrap; row-gap: .2rem; }
+.flow-detail small:lang(en) { white-space: nowrap; }
+
+/*
+ * 英文的手機版流程圖：站名換成二到三行，三列之間的距離不夠。
+ * - 流程圖加高（站點與路線都以高度的百分比定位，一起拉開），「Each batch, in order」移到第一列站名與第二列之間的空白，
+ *   加寬到放得下兩側的括號線。
+ * - 「Cross-check」位於左側退回路線旁：站名比圖示寬時，左緣對齊圖示左緣，不往左超出到路線上。
+ *   第 6 個站點是 Workflow.tsx 中 small.stops 第 6 組座標（左欄第二列）。
+ */
+@media (width < 48rem) {
+  .flow-map:lang(en) { --height: clamp(25rem, 116vw, 30rem); }
+  .flow-batch:lang(en) {
+    left: 3%;
+    width: 68%;
+    top: 36.5%;
+  }
+  .flow-option:nth-of-type(6) .flow-title:lang(en) {
+    transform: translateX(max(-50%, -.5 * var(--icon)));
+  }
+}
+
+/* 英文的退回路線名稱較長：名稱欄加寬，「Review / Test and release → Implement」在 768px 以上排成一行，兩張卡片一致。 */
+@media (min-width: 48rem) {
+  .flow-return-hit:lang(en) { grid-template-columns: 21rem 1fr 1.6rem; }
 }
 
 /* 文字版共用原生展開控制。首尾標題標示範圍，展開後沿同一欄閱讀。 */

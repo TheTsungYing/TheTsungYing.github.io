@@ -13,6 +13,7 @@ import * as activity from './activity'
 import { capabilities } from './capabilities'
 import * as exhibits from './exhibits'
 import {
+  buildTechIndex,
   emailHref,
   featuredProjects,
   findProject,
@@ -25,13 +26,23 @@ import {
   techIndex,
 } from './index'
 import type { TechUsage } from './index'
+import * as enActivity from './en/activity'
+import { capabilityTexts as enCapabilityTexts } from './en/capabilities'
+import * as enExhibits from './en/exhibits'
+import * as enLabels from './en/labels'
+import { projectTexts as enProjectTexts } from './en/projects'
+import { pillarTexts as enPillarTexts, siteText as enSiteText } from './en/site'
+import * as enSky from './en/sky'
+import { localizeCapabilities, localizePillars, localizeProjects, localizeSite, projectCollections } from './localize'
 import * as labels from './labels'
 import { localeOf } from './locales'
 import type { Locale, LocaleId } from './locales'
 import type { ProjectData, ProjectSlug } from './projects'
 import * as sky from './sky'
 import * as terminal from './terminal'
-import type { Capability, Pillar, PillarId, Project, Site } from './types'
+import type { CapabilityId } from './capabilities'
+import type { WorkflowLoopId, WorkflowStepId } from './site'
+import type { Capability, Pillar, PillarId, Project, SectionId, Site, WorkflowLabels } from './types'
 
 /**
  * 把中文資料的型別放寬成「同樣結構、任意文字」：字串字面值變成 `string`，函式保留參數、回傳值放寬，
@@ -87,6 +98,38 @@ export type DecisionIds<S extends ProjectSlug> = Extract<ProjectData, { readonly
 /** 其他語言的全部專案文字：每個 slug 都要有，每個專案的每一則決定都要有。 */
 export type ProjectTexts = { readonly [S in ProjectSlug]: ProjectText<DecisionIds<S>> }
 
+/**
+ * 其他語言的網站文字。名字、網址、帳號、信箱、個人連結、區塊路徑與分享預覽圖的檔案共用 site.ts 的那一份；
+ * 分享預覽圖的替代文字由名字、`role` 與 `tagline` 組成。流程步驟與退回情況以 id 對應，不依陣列順序。
+ * 404 頁（`notFound`）在之後的批次翻譯，這裡不提供。
+ */
+export interface SiteText {
+  readonly role: string
+  readonly tagline: string
+  readonly description: string
+  readonly intro: readonly string[]
+  readonly greeting: string
+  readonly footerNote: readonly string[]
+  readonly approach: {
+    readonly title: string
+    readonly statement: string
+    readonly responsibilities: readonly string[]
+    readonly workflow: { readonly [Id in WorkflowStepId]: DecisionText }
+    readonly workflowLoops: { readonly [Id in WorkflowLoopId]: { readonly reason: string } }
+    readonly workflowLabels: WorkflowLabels
+    readonly workflowNote: string
+  }
+}
+
+/** 其他語言的「我在意的三件事」，以支柱的 id 對應。 */
+export type PillarTexts = { readonly [Id in PillarId]: { readonly title: string; readonly description: string } }
+
+/** 其他語言的「我負責的工作」，以能力的 id 對應；佐證專案共用 capabilities.ts 的那一份。 */
+export type CapabilityTexts = { readonly [Id in CapabilityId]: { readonly title: string; readonly description: string } }
+
+/** 頁首導覽列的連結文字，鍵是區塊的 id。沒有提供時使用區塊的大標題。 */
+export type NavLabels = { readonly [Id in SectionId]: string }
+
 /** 一種語言頁面需要的全部內容。頁面、`<head>` 與 `/llms.txt` 都只從這裡取用。 */
 export interface SiteContent {
   readonly locale: Locale
@@ -111,8 +154,14 @@ export interface SiteContent {
   readonly sky: Localized<typeof sky>
   /** 貢獻格子與幽靈台詞（activity.ts）。 */
   readonly activity: Localized<typeof activity>
-  /** 隱藏的終端機（terminal.ts）。 */
-  readonly terminal: Localized<typeof terminal>
+  /**
+   * 頁首導覽列的連結文字；區塊大標題太長的語言才提供，沒有時使用大標題。
+   */
+  readonly navLabels?: NavLabels
+  /**
+   * 隱藏的終端機（terminal.ts）。尚未翻譯的語言不提供：頁尾不輸出終端機按鈕，也就不註冊快速鍵。
+   */
+  readonly terminal?: Localized<typeof terminal>
 }
 
 const zhHant: SiteContent = {
@@ -135,8 +184,25 @@ const zhHant: SiteContent = {
   terminal,
 }
 
+/** 英文：文字取自 src/data/en/，其餘沿用繁體中文的資料。終端機尚未翻譯，不提供。 */
+const en: SiteContent = {
+  locale: localeOf('en'),
+  site: localizeSite(site, enSiteText),
+  emailHref,
+  sourceRepository,
+  pillars: localizePillars(pillars, enPillarTexts),
+  ...projectCollections(localizeProjects(projects, enProjectTexts), buildTechIndex),
+  capabilities: localizeCapabilities(capabilities, enCapabilityTexts),
+  labels: enLabels,
+  navLabels: enLabels.navLabels,
+  exhibits: enExhibits,
+  sky: enSky,
+  activity: enActivity,
+}
+
 const contents: Readonly<Record<LocaleId, SiteContent>> = {
   'zh-Hant': zhHant,
+  en,
 }
 
 /** 取得某一種語言的全部內容。 */

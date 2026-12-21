@@ -30,6 +30,14 @@ export const locales = [
     ogLocale: 'zh_TW',
     published: true,
   },
+  {
+    id: 'en',
+    path: '/en/',
+    htmlLang: 'en',
+    hreflang: 'en',
+    ogLocale: 'en_US',
+    published: false,
+  },
 ] as const satisfies readonly Locale[]
 
 export type LocaleId = (typeof locales)[number]['id']

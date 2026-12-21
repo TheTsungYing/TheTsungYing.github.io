@@ -10,6 +10,10 @@
   --proof: 42.5%;
   --gutter: .5rem;
 }
+/* 英文的工作名稱較長：窄螢幕時左欄加寬，減少折行。 */
+@media (max-width: 38.99rem) {
+  .cap-map:lang(en) { --jobs: 44%; }
+}
 
 #capabilities :is(button, summary) { cursor: pointer; touch-action: manipulation; }
 #capabilities button { text-align: left; border-radius: var(--radius-md); }

@@ -5,7 +5,7 @@ import type { Capability } from './types'
  * 作者實際負責的工作類型，以專案佐證。
  * `evidence` 的 slug 由型別檢查，寫錯或專案被移除時建置會失敗。
  */
-export const capabilities: readonly Capability<ProjectSlug>[] = [
+const capabilityData = [
   {
     id: 'agent-tooling',
     title: '設計 agent 用的介面',
@@ -36,4 +36,9 @@ export const capabilities: readonly Capability<ProjectSlug>[] = [
     description: '套件發佈、版本相容性、跨平台持續整合與使用文件。',
     evidence: ['annealbridge', 'ai-cad-workshop', 'bettabyte'],
   },
-]
+] as const satisfies readonly Capability<ProjectSlug>[]
+
+export const capabilities: readonly Capability<ProjectSlug>[] = capabilityData
+
+/** 能力項目的 id；其他語言的標題與說明以它對應。 */
+export type CapabilityId = (typeof capabilityData)[number]['id']

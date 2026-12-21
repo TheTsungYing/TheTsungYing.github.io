@@ -32,7 +32,8 @@ export interface TechUsage {
   readonly projects: readonly Project[]
 }
 
-function buildTechIndex(source: readonly Project[]): readonly TechUsage[] {
+/** 由專案清單彙整技術標籤；其他語言的專案清單也用同一套規則（src/data/localize.ts）。 */
+export function buildTechIndex(source: readonly Project[]): readonly TechUsage[] {
   const usage = new Map<string, Project[]>()
   for (const project of source) {
     for (const name of project.stack) {

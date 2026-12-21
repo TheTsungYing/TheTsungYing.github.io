@@ -2,14 +2,15 @@ import { Fragment } from 'react'
 import type { SiteContent } from '../data/content'
 import { link } from '../styles/classes'
 
-/** 頁內導覽的四個連結：錨點固定，文字取自該語言的區塊標題。 */
+/** 頁內導覽的四個連結：錨點固定，文字取自該語言的導覽短詞，沒有提供時用區塊標題。 */
 function navItemsOf(content: SiteContent) {
   const { sectionTitles } = content.labels
+  const short = content.navLabels
   return [
-    { href: '#projects', label: content.exhibits.collection.title },
-    { href: '#approach', label: content.site.approach.title },
-    { href: '#capabilities', label: sectionTitles.capabilities },
-    { href: '#more', label: sectionTitles.more },
+    { href: '#projects', label: short?.projects ?? content.exhibits.collection.title },
+    { href: '#approach', label: short?.approach ?? content.site.approach.title },
+    { href: '#capabilities', label: short?.capabilities ?? sectionTitles.capabilities },
+    { href: '#more', label: short?.more ?? sectionTitles.more },
   ] as const
 }
 

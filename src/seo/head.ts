@@ -155,6 +155,8 @@ export function renderHead(content: SiteContent): string {
   const tags: readonly string[] = [
     `<title>${escapeHtml(title)}</title>`,
     metaName('description', site.description),
+    // 尚未公開的語言頁（locales.ts 的 published 為 false）不讓搜尋引擎索引，也不列入 sitemap（astro.config.ts）。
+    ...(content.locale.published ? [] : [metaName('robots', 'noindex')]),
     `<link rel="canonical" href="${escapeHtml(site.url)}">`,
     metaName('author', site.name),
     metaName('theme-color', THEME_COLOR),

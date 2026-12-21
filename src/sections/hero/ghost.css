@@ -57,3 +57,29 @@
     scale: 0.85;
   }
 }
+
+/*
+ * 英文的招呼較長（約 264px），不超出畫面左右的留白。
+ * - 656px 以下：沿用窄螢幕的靠右排法。中間寬度若從幽靈頭頂往右排，對話框會超出畫面右緣被裁掉。
+ * - 400px 以下：寬度上限 11rem，在字詞間換成兩行，左緣才不會蓋到地平線左側的「Tonight」播放按鈕。
+ */
+#horizon .ghost-hi:lang(en) {
+  max-width: calc(100vw - 1.75rem);
+}
+@media (width < 41rem) {
+  #horizon .ghost-hi:lang(en) {
+    left: auto;
+    right: calc(100px - 50vw + 0.875rem);
+    bottom: 97%;
+    padding-inline: 0.625rem;
+  }
+}
+@media (width < 25rem) {
+  #horizon .ghost-hi:lang(en) {
+    max-width: 11rem;
+    text-wrap: balance;
+  }
+  #horizon .ghost-hi:lang(en) > span {
+    white-space: normal;
+  }
+}

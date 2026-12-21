@@ -132,6 +132,13 @@
   height: auto;
 }
 
+/* 英文的「Source code for this site」較長：768px 以下幽靈與連結的間距只留回到頁首按鈕本身的內距，320px 寬時連結文字與箭頭仍在同一行。 */
+@media (width < 48rem) {
+  .ending-actions:lang(en) {
+    column-gap: 0;
+  }
+}
+
 /* 768px 以上：左右兩欄，名字與連結對齊同一條基線（各欄的第一條基線）。 */
 @media (min-width: 48rem) {
   .site-ending {

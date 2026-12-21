@@ -68,17 +68,20 @@ export function SiteFooter({
             <p className="font-display text-3xl leading-none tracking-[-0.03em] text-fg">
               {site.name}
             </p>
-            {/* 隱藏的終端機的入口（src/sections/terminal/）。停用 JS 時維持 hidden。 */}
-            <button
-              type="button"
-              className="ending-term"
-              aria-label={content.terminal.terminal.openLabel}
-              aria-haspopup="dialog"
-              aria-keyshortcuts="/ `"
-              hidden
-            >
-              <span aria-hidden="true">&gt;_</span>
-            </button>
+            {/* 隱藏的終端機的入口（src/sections/terminal/）。停用 JS 時維持 hidden。
+                終端機尚未翻譯的語言不輸出按鈕，瀏覽器端也就不註冊快速鍵。 */}
+            {content.terminal !== undefined && (
+              <button
+                type="button"
+                className="ending-term"
+                aria-label={content.terminal.terminal.openLabel}
+                aria-haspopup="dialog"
+                aria-keyshortcuts="/ `"
+                hidden
+              >
+                <span aria-hidden="true">&gt;_</span>
+              </button>
+            )}
           </div>
           <p className="ending-note">
             {site.footerNote.map((line) => (
