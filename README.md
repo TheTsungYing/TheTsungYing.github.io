@@ -14,8 +14,17 @@ TsungYing 的個人作品集網站，以 Astro、React（只在建置時渲染�
 | `npm run typecheck` | 以 `astro check` 執行型別檢查，涵蓋 `.astro`、`.ts`、`.tsx` |
 | `npm run build` | 型別檢查後建置至 `dist/`，包含 `index.html`、`404.html`、`sitemap-index.xml`、`sitemap-0.xml`、`robots.txt` 與 `llms.txt` |
 | `npm run preview` | 在本機預覽 `dist/` 的建置結果 |
+| `npm run check:site` | 建置結果的靜態檢查（不需要瀏覽器），見下方「建置結果的檢查」 |
+| `npm run check:browser` | 以無頭 Chrome 或 Edge 檢查三種寬度的橫向捲動與 console 錯誤 |
 
 `astro check`（`@astrojs/check`）目前不支援 TypeScript 7，因此 `typescript` 固定在 6.x。
+
+### 建置結果的檢查
+
+兩支檢查都讀 `npm run build` 產生的 `dist/`，只依賴 Node.js 內建模組，任何一項不通過時結束碼為 1。CI 在建置之後依序執行，失敗時不上傳、不部署。
+
+- `npm run check:site`（`scripts/check-site.mjs`）：靜態解析每一個 HTML 檔。頁內錨點（`href="#…"`）都有對應的 id；指向本站的 `href`、`src`、`srcset`、`poster`、head 的圖片網址與 CSS 的 `url()` 檔案都存在；全頁一個 h1、標題階層不跳級；連到其他網站的連結都有 `rel="noreferrer"`（mailto 與站內連結除外）；og:image 宣告的寬高、icon 的 `sizes` 與 `<img>` 宣告的寬高比和圖檔相同。
+- `npm run check:browser`（`scripts/check-site-browser.mjs`）：以本機的 127.0.0.1 提供 `dist/`，用無頭瀏覽器透過 DevTools Protocol 開啟每一頁，在 320、768、1280 寬由上到下捲過整頁，確認沒有橫向捲動、console 沒有錯誤（含資源 404）。瀏覽器依序找環境變數 `BROWSER_PATH`、本機安裝的 Edge 或 Chrome、Linux 的 `google-chrome` 等指令；CI 使用 runner 內建的 Google Chrome，在 CI 的 Linux 上關閉 Chrome 的沙箱（只載入本機的建置結果）。結束時依本次的暫存設定檔關閉所有瀏覽器程序並確認沒有殘留。
 
 ### GitHub 貢獻格子
 
@@ -141,7 +150,7 @@ public/                       原樣複製到輸出目錄的靜態檔（圖示�
 
 ## 部署
 
-推送到 `main` 分支後，GitHub Actions 會依序執行安裝、程式碼檢查、型別檢查與建置，再將 `dist/` 發佈到 GitHub Pages。也可以在 Actions 頁面手動執行 workflow。
+推送到 `main` 分支後，GitHub Actions 會依序執行安裝、程式碼檢查、型別檢查、建置與建置結果的檢查，再將 `dist/` 發佈到 GitHub Pages。也可以在 Actions 頁面手動執行 workflow。
 
 另外每天 UTC 00:23（台灣 08:23）排程重建一次，讓貢獻格子與專案狀態列更新到當天。建置步驟使用 Actions 內建的 `GITHUB_TOKEN`，workflow 的權限維持 `contents: read`。公開 repo 連續 60 天沒有活動時，GitHub 會停用排程，需要到 Actions 頁面重新啟用。
 

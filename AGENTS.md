@@ -54,7 +54,7 @@ TsungYing 的個人作品集：Astro 建置的單頁靜態網站，部署於 Git
 
 ## 完成的定義
 
-1. `npm run lint`、`npm run typecheck`、`npm run build` 全部通過。
+1. `npm run lint`、`npm run typecheck`、`npm run build`、`npm run check:site`、`npm run check:browser` 全部通過。
 2. 以 `npm run preview` 在 320、768、1280 三種寬度檢視每一個改動過的區塊。
-3. 瀏覽器 console 沒有錯誤。
-4. 頁內每一個 `href="#…"` 都有對應的 id。
+3. 瀏覽器 console 沒有錯誤，三種寬度都不需橫向捲動（由 `check:browser` 檢查）。
+4. 頁內每一個 `href="#…"` 都有對應的 id（由 `check:site` 檢查）。

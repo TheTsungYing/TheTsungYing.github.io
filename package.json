@@ -8,7 +8,9 @@
     "lint": "oxlint",
     "typecheck": "astro check",
     "build": "astro check && astro build",
-    "preview": "astro preview"
+    "preview": "astro preview",
+    "check:site": "node scripts/check-site.mjs",
+    "check:browser": "node scripts/check-site-browser.mjs"
   },
   "dependencies": {
     "@astrojs/react": "^7.1.10",

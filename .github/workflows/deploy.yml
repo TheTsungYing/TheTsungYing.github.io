@@ -49,6 +49,16 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
+      # 建置結果的靜態檢查：頁內錨點、站內連結與資源、標題階層、對外連結的 rel、圖片宣告的尺寸。
+      # 這一步或下一步失敗時，之後的上傳不執行，deploy job 也不會開始。
+      - name: Check site
+        run: npm run check:site
+
+      # 以 runner 內建的 Google Chrome（無頭模式，透過 DevTools Protocol 驅動，不另裝套件）
+      # 檢查 320、768、1280 三種寬度沒有橫向捲動、console 沒有錯誤。
+      - name: Check site in browser
+        run: npm run check:browser
+
       - name: Configure Pages
         uses: actions/configure-pages@v6
 
