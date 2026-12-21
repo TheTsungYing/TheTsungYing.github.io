@@ -7,7 +7,7 @@ import {
   projects,
   secondaryProjects,
 } from './projects'
-import { pillars, site } from './site'
+import { emailHref, pillars, site } from './site'
 import type { PillarId, Project } from './types'
 
 export type * from './types'
@@ -17,6 +17,7 @@ export {
   capabilities,
   featuredProjects,
   findProject,
+  emailHref,
   ghostLines,
   pillars,
   projectAnchorId,
@@ -91,6 +92,10 @@ function assertDataIntegrity(): void {
   }
   if (!site.url.startsWith('https://') || !site.url.endsWith('/')) {
     throw new Error(`網站網址必須以 https:// 開頭並以斜線結尾：${site.url}`)
+  }
+  // 信箱會原樣放進 mailto: 連結、Markdown 與 JSON-LD：只允許一個 @、不含空白與會被解讀的符號。
+  if (!/^[A-Za-z0-9.+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+$/.test(site.email)) {
+    throw new Error('聯絡信箱的格式不符：只能是 名稱@網域，不含空白與特殊符號')
   }
 }
 

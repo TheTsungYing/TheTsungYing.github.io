@@ -5,7 +5,7 @@
  * 第一次開啟時才動態載入這個檔案；頁尾按鈕的名稱由 SiteFooter 於建置時取用。
  * 回應一律以純文字輸出；訪客輸入的內容出現在回應裡時也是純文字。
  */
-import { projectLabels } from './labels'
+import { contactLabels, projectLabels } from './labels'
 import type { ProjectSlug } from './projects'
 import { site } from './site'
 
@@ -44,6 +44,7 @@ export const terminal = {
       ['ls', '看看這裡有什麼'],
       ['cd <區塊>', '前往那一區；cd ~ 回到最上面'],
       ['whoami', '你是誰，順便介紹我'],
+      ['contact', '怎麼找到我'],
       ['cat ghost.txt', '幽靈的自我介紹'],
       ['ghost', '叫幽靈出來'],
       ['feed', '去魚缸'],
@@ -71,6 +72,15 @@ export const terminal = {
     user,
     `（你是訪客。這裡的主人是 ${site.name}，${site.role}：${site.tagline}。）`,
   ],
+
+  /** `contact`：一句話，接著一行一個聯絡管道（標籤與信箱或網址），標籤補空白對齊。 */
+  contact: {
+    lead: '寫信最快，我會看。',
+    rows: [
+      [contactLabels.email, site.email],
+      ...site.profiles.map((profile) => [profile.label, profile.href] as const),
+    ] as readonly (readonly [string, string])[],
+  },
 
   cat: {
     ghost: [

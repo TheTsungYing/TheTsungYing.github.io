@@ -6,11 +6,12 @@
  *   `src/data/labels.ts`），與頁面共用同一份；本檔案自己只寫 Markdown 標記與連接用的標點。
  * - 輸出只取決於 `src/data/`：不讀時間、不連網，不放建置時向 GitHub 取得的資料（貢獻格子、專案狀態列），
  *   也不放幽靈台詞、終端機回應、彩蛋與 404 頁文字。
- * - 格式：UTF-8、LF 換行、結尾一個換行，不含 HTML。連結一律是絕對網址，站內位置是 `site.url` 加上專案錨點。
+ * - 格式：UTF-8、LF 換行、結尾一個換行，不含 HTML。連結一律是絕對網址（信箱是 mailto:），站內位置是 `site.url` 加上專案錨點。
  */
 
 import {
   capabilities,
+  emailHref,
   featuredProjects,
   findProject,
   pillars,
@@ -21,7 +22,7 @@ import {
 } from '../data'
 import type { Project, WorkflowStep } from '../data'
 import { collection } from '../data/exhibits'
-import { capabilityLabels, projectLabels, sectionTitles } from '../data/labels'
+import { capabilityLabels, contactLabels, projectLabels, sectionTitles } from '../data/labels'
 import {
   escapeMarkdown,
   escapeMarkdownHeading,
@@ -232,6 +233,19 @@ function secondary(project: Project): readonly string[] {
   ]
 }
 
+/** 文末的聯絡方式：信箱與個人頁面，標籤後接冒號與連結，連結文字就是網址本身。 */
+function contact(): readonly string[] {
+  return [
+    heading(2, contactLabels.title),
+    bullets([
+      `${escapeMarkdownLine(contactLabels.email)}${COLON}${markdownLink(site.email, emailHref)}`,
+      ...site.profiles.map(
+        (profile) => `${escapeMarkdownLine(profile.label)}${COLON}${markdownLink(profile.href, profile.href)}`,
+      ),
+    ]),
+  ]
+}
+
 /** 回傳 llms.txt 全文。區塊之間空一行，結尾一個換行。 */
 export function renderLlmsTxt(): string {
   const blocks = [
@@ -245,6 +259,7 @@ export function renderLlmsTxt(): string {
     ...(secondaryProjects.length > 0
       ? [heading(2, sectionTitles.more), ...secondaryProjects.flatMap(secondary)]
       : []),
+    ...contact(),
   ]
   return `${blocks.join('\n\n')}\n`
 }

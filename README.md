@@ -50,7 +50,7 @@ $env:GITHUB_TOKEN = gh auth token; npm run build; Remove-Item Env:GITHUB_TOKEN
 | `types.ts` | 所有資料的型別定義 |
 | `projects.ts` | 專案清單 |
 | `capabilities.ts` | 能力項目與佐證專案 |
-| `site.ts` | 網站標題、描述、自我介紹、開發方式聲明、個人連結與三大支柱 |
+| `site.ts` | 網站標題、描述、自我介紹、開發方式聲明、個人連結、聯絡信箱與三大支柱 |
 | `activity.ts` | GitHub 貢獻格子的說明文字與格子裡幽靈的台詞 |
 | `labels.ts` | 區塊標題、專案小節標題與欄位標籤；頁面、終端機與 `llms.txt` 共用 |
 | `sky.ts` | 首頁天空的行星與星座中文名稱；只有延後載入的星空模組使用 |
@@ -101,7 +101,7 @@ $env:GITHUB_TOKEN = gh auth token; npm run build; Remove-Item Env:GITHUB_TOKEN
 
 ### 網站資訊（`site.ts`）
 
-`site` 放網站網址、標題、描述、自我介紹與開發方式聲明（`approach`）；`pillars` 定義三大支柱的標題與說明。`site.url` 必須以 `https://` 開頭並以斜線結尾。
+`site` 放網站網址、標題、描述、自我介紹、開發方式聲明（`approach`）與聯絡信箱（`email`，頁尾、`llms.txt`、終端機與 JSON-LD 共用）；`pillars` 定義三大支柱的標題與說明。`site.url` 必須以 `https://` 開頭並以斜線結尾。
 
 ## 內容原則
 

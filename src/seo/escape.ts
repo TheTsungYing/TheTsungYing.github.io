@@ -113,13 +113,13 @@ export function markdownCodeSpan(value: string): string {
 }
 
 /**
- * Markdown 連結：`[文字](網址)`。網址只接受 https，括號以百分比編碼表示（指向同一個位置）；
+ * Markdown 連結：`[文字](網址)`。網址只接受 https 與 mailto，括號以百分比編碼表示（指向同一個位置）；
  * 像字元實體的 `&名稱;` 前加反斜線，避免被解碼成其他字元。
  * 含空白、角括號或反斜線（連結目的地裡的反斜線會被當成跳脫字元）時丟出錯誤。
  */
 export function markdownLink(label: string, href: string): string {
-  if (!href.startsWith('https://') || /[\s<>\\]/.test(href)) {
-    throw new Error(`Markdown 連結的網址必須是不含空白、角括號與反斜線的 https 網址：${href}`)
+  if (!/^(?:https:\/\/|mailto:)/.test(href) || /[\s<>\\]/.test(href)) {
+    throw new Error(`Markdown 連結的網址必須是不含空白、角括號與反斜線的 https 或 mailto 網址：${href}`)
   }
   const destination = href
     .replace(/\(/g, '%28')

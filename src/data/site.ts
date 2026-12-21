@@ -149,6 +149,7 @@ export const site: Site = {
     workflowNote: '小改動走精簡流程：確認方向後直接實作、複核、提交。',
   },
   profiles: [{ label: 'GitHub', href: 'https://github.com/TheTsungYing' }],
+  email: '90807ian@gmail.com',
   // 由 scripts/build-og-image.mjs 從建置後的首頁產生；圖上的三行文字就是 name、role 與 tagline。
   ogImage: {
     src: '/images/og-image.jpg',
@@ -175,3 +176,6 @@ export const pillars: readonly Pillar[] = [
     description: '實際量快取用了多少，再把每個結果拿回原始需求驗一次。',
   },
 ]
+
+/** 寄信用的 `mailto:` 網址，頁尾與 `/llms.txt` 共用。 */
+export const emailHref = `mailto:${site.email}`

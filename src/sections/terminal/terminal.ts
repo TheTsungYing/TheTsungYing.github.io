@@ -51,7 +51,7 @@ const INSTALLERS = new Set(['pip', 'pip3', 'npm', 'npx', 'pnpm', 'yarn'])
 const MAX_LINES = 400
 const EASE_OUT = 'cubic-bezier(0.16, 1, 0.3, 1)'
 const COMMANDS = [
-  'help', 'ls', 'cd', 'whoami', 'cat', 'ghost', 'feed', 'git', 'clear', 'exit', 'pwd',
+  'help', 'ls', 'cd', 'whoami', 'contact', 'cat', 'ghost', 'feed', 'git', 'clear', 'exit', 'pwd',
   'sky', 'moon', 'open', 'flow', 'neofetch', 'test', 'ghostsay',
 ] as const
 
@@ -373,6 +373,13 @@ function build() {
     return say(copy.cat.missing(path))
   }
 
+  /** `contact`：標籤以空白補到同寬，內容可以選取複製；純文字，不產生連結。 */
+  function contact() {
+    say(copy.contact.lead)
+    const width = Math.max(...copy.contact.rows.map(([label]) => label.length))
+    for (const [label, value] of copy.contact.rows) line([[label.padEnd(width), 'key'], ' ', value])
+  }
+
   function gitLog() {
     say(copy.git.head, 'key')
     for (const text of copy.git.footer) say(`    ${text}`)
@@ -466,6 +473,8 @@ function build() {
       case 'whoami':
         say(copy.whoami[0])
         return say(copy.whoami[1], 'muted')
+      case 'contact':
+        return contact()
       case 'cat':
         return read(args)
       case 'ghost':

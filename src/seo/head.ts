@@ -97,6 +97,8 @@ function structuredData(): JsonObject {
         alternateName: site.handle,
         url: site.url,
         jobTitle: site.role,
+        // schema.org 的 email 是 Text（信箱地址）；Google 結構化資料文件的範例寫不加 mailto: 的地址，這裡照做。
+        email: site.email,
         sameAs: site.profiles.map((profile) => profile.href),
       },
       ...featuredProjects.map(softwareSourceCode),

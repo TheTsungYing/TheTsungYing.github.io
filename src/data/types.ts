@@ -186,6 +186,8 @@ export interface Site {
     readonly workflowNote: string
   }
   readonly profiles: readonly SiteProfileLink[]
+  /** 公開的聯絡信箱。頁尾、`/llms.txt`、終端機的 `contact` 與 Person JSON-LD 都從這裡取用。 */
+  readonly email: string
   /** 分享預覽圖，設計完成前可省略。 */
   readonly ogImage?: {
     readonly src: string

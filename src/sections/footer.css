@@ -97,6 +97,11 @@
     center / contain no-repeat;
 }
 
+/* 寄信的連結不是開新頁面，不加對外連結的箭頭。 */
+.ending-links a[href^='mailto:']::after {
+  content: none;
+}
+
 /*
  * 回到頁首：幽靈與往上的細線箭頭，高度與旁邊的連結相同（2.75rem）。
  * 幽靈圖比連結略高，以負邊距往上超出，不增加頁尾的高度。
