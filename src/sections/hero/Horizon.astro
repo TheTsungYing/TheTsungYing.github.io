@@ -1,6 +1,7 @@
 ---
 import { site } from '../../data'
-import { tonightLabels } from '../../data/sky'
+import { collection } from '../../data/exhibits'
+import { skyNote, tonightLabels } from '../../data/sky'
 import { Ghost, Intro, ProfileActions, Tagline } from '../Hero'
 import credits from './assets/credits.txt?url&no-inline'
 import './scroll.css'
@@ -125,7 +126,7 @@ import './ghost.css'
         </div>
       </div>
       <div id="credits">
-        升落依標準大氣折射與日月上緣估算，軌跡可跨日。地球弧面、星空與日月大小為示意。
+        {skyNote}
         <a href={credits} rel="noreferrer">素材與授權</a>
       </div>
     </div>
@@ -135,7 +136,7 @@ import './ghost.css'
     <Intro />
     <div class="actions flex flex-wrap items-center justify-center gap-2.5 sm:gap-3.5">
       <a class="inline-flex items-center gap-2.5 bg-horizon-gold font-semibold text-horizon hover:bg-horizon-hover" href="#projects">
-        主要專案
+        {collection.title}
         <svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round">
           <path d="M10 2v15M3 10l7 7 7-7" />
         </svg>

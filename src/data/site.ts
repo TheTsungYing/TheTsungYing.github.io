@@ -92,14 +92,19 @@ const workflowLoops = [
   },
 ] as const satisfies readonly WorkflowLoop<WorkflowStepId>[]
 
+// 名字、職稱與標語另外寫成常數，分享預覽圖的替代文字直接由這三項組成，不另寫句子。
+const name = 'TsungYing'
+const role = 'AI Agent / LLM 應用工程師'
+const tagline = 'AI 寫程式，我負責對答案'
+
 export const site: Site = {
   url: 'https://thetsungying.github.io/',
   lang: 'zh-Hant-TW',
   locale: 'zh_TW',
-  name: 'TsungYing',
+  name,
   handle: 'TheTsungYing',
-  role: 'AI Agent / LLM 應用工程師',
-  tagline: 'AI 寫程式，我負責對答案',
+  role,
+  tagline,
   description:
     'TsungYing 的個人作品集：給 AI agent 使用的最佳化中介層、繁體中文 AI CAD 工作流、Claude Code Prompt Cache 監控外掛。專案以 Python 為主、TypeScript 為輔。',
   intro: [
@@ -144,6 +149,13 @@ export const site: Site = {
     workflowNote: '小改動走精簡流程：確認方向後直接實作、複核、提交。',
   },
   profiles: [{ label: 'GitHub', href: 'https://github.com/TheTsungYing' }],
+  // 由 scripts/build-og-image.mjs 從建置後的首頁產生；圖上的三行文字就是 name、role 與 tagline。
+  ogImage: {
+    src: '/images/og-image.jpg',
+    width: 1200,
+    height: 630,
+    alt: `${name} · ${role} · ${tagline}`,
+  },
 }
 
 export const pillars: readonly Pillar[] = [

@@ -50,6 +50,9 @@ https://github.com/ACh-K/Cubic-11
 SIL Open Font License 1.1 · https://openfontlicense.org/ · 授權原文：/fonts/OFL.txt
 已修改：只保留標語與標題用到的字元、基本 ASCII 與常用全形標點，製成 WOFF2 子集；依授權，修改版本不使用保留字型名稱「Cubic」「俐方體」，字族名稱改為 TsungYing Pixel。
 
+分享預覽圖（/images/og-image.jpg）
+由首頁天空擷取，包含上列的星空、夜間燈光、地表、星表與深空天體資料，以及標語的像素字；產生方式見 scripts/build-og-image.mjs。
+
 Astronomy Engine
 https://github.com/cosinekitty/astronomy
 

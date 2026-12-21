@@ -67,3 +67,6 @@ export const tonightLabels = {
   play: '播放今晚的星空',
   pause: '暫停',
 } as const
+
+/** 首頁觀測面板底部的說明，說明哪些依真實位置繪製、哪些為示意；由 Horizon.astro 在建置時寫進 HTML。 */
+export const skyNote = '升落依標準大氣折射與日月上緣估算，軌跡可跨日。星、行星與銀河依真實位置繪製；地球弧面、日月與深空天體的大小為示意。'
