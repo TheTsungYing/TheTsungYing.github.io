@@ -19,6 +19,7 @@ export function start(root: HTMLElement) {
   const text = JSON.parse(root.dataset.text) as SkyScriptText
   const button = (id: string) => get<HTMLButtonElement>(id)
   const toggle = document.querySelector<HTMLButtonElement>('#profile-sky')!
+  const toggleItem = toggle.closest('li') ?? toggle
   const canvas = get<HTMLCanvasElement>('skySurface')
   const sky = get('sky')
   const range = get<HTMLInputElement>('timeRange')
@@ -38,6 +39,8 @@ export function start(root: HTMLElement) {
   let clock = params.get('clock') === '1', paths = params.get('paths') === '1'
   let open = clock || paths, moving = !motion.matches, inView = true
   let surface: Awaited<ReturnType<typeof createSurface>> | undefined
+  // 天空無法使用（建立失敗、或繪圖環境遺失到恢復之前）時為真；載入中的停用狀態不算，HTML 原本的停用按鈕在那段時間維持原樣。
+  let unusable = false
   // 真實星空在首頁天空建立後的閒置時間才載入（stars.ts 與星表檔案），載入失敗時天空維持沒有星。
   let stars: Stars | undefined
   let starsRequested = false
@@ -272,8 +275,19 @@ export function start(root: HTMLElement) {
       magnify(false)
     }
     if (!clock && playing === 'day') playback('')
-    toggle.title = open ? text.toggle.hide : text.toggle.show
-    attribute(toggle, 'aria-label', toggle.title)
+    if (unusable) {
+      // 天空無法建立（沒有 WebGL 2）：頁首的圖示只留作品牌裝飾，也不顯示提示文字。
+      // 輔助技術略過整個清單項目，導覽清單不會多出一個空白項目。
+      toggle.removeAttribute('title')
+      toggle.removeAttribute('aria-label')
+      attribute(toggleItem, 'aria-hidden', true)
+      toggle.dataset.unusable = ''
+    } else {
+      toggle.title = open ? text.toggle.hide : text.toggle.show
+      attribute(toggle, 'aria-label', toggle.title)
+      toggleItem.removeAttribute('aria-hidden')
+      delete toggle.dataset.unusable
+    }
     attribute(toggle, 'aria-expanded', open)
     get('instruments').hidden = !open
     get('mapOverlay').hidden = !open || site !== taichung
@@ -482,6 +496,7 @@ export function start(root: HTMLElement) {
 
   function fallback() {
     surface = undefined
+    unusable = true
     toggle.disabled = canvas.hidden = true
     open = false
     display()
@@ -505,6 +520,7 @@ export function start(root: HTMLElement) {
     try {
       surface = await createSurface(canvas, lighting(shown(), site))
       if (stars) surface.attach(stars)
+      unusable = false
       toggle.disabled = canvas.hidden = false
       resize()
       display()

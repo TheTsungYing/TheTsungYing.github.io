@@ -6,6 +6,16 @@ html:has(.sky-header) {
 #horizon ~ #projects {
   scroll-margin-top: -54px;
 }
+/* 天空無法建立時（controls.ts 標上 data-unusable），頁首的星空控制只是品牌圖示：調淡，仍看得出形狀。 */
+#profile-sky[data-unusable] {
+  opacity: 0.45;
+}
+/* 指令碼確認沒有 WebGL 2 後才調淡；以短暫的淡出取代瞬間變化。 */
+@media (prefers-reduced-motion: no-preference) {
+  #profile-sky {
+    transition: opacity 0.4s;
+  }
+}
 .sky-header {
   pointer-events: none;
   transition:
