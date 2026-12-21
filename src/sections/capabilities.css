@@ -2,7 +2,8 @@
 #capabilities [data-explorer]:not([data-ready]) .cap-enhanced,
 #capabilities [data-ready] .cap-static { display: none; }
 
-#capabilities { scroll-margin-top: -3.25rem; }
+/* overflow-x: clip：窄螢幕時專案連結伸出容器 6px，進場位移期間會超出視窗；裁掉而不產生捲動容器。 */
+#capabilities { scroll-margin-top: -3.25rem; overflow-x: clip; }
 
 .cap-map {
   --jobs: 40%;
