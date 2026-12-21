@@ -22,11 +22,44 @@
   line-height: 1.6;
 }
 
+/*
+ * 第一列是連結與回到頁首，第二列是「最後更新」。窄欄時第二列橫跨兩欄，
+ * 幽靈因此維持在連結旁邊（320px 寬也放得下），不會被擠到下一列。
+ */
 .ending-actions {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: auto auto;
+  justify-content: start;
   align-items: center;
-  gap: 0.5rem 1.5rem;
+  column-gap: 1.5rem;
+}
+
+/*
+ * 「最後更新 日期 · 短代碼」：與名字下方的 trailer 同樣是等寬小字、次要文字色。
+ * 短代碼的可點範圍以內距撐到約 24px 高，再以負外距抵銷，不增加行高。
+ */
+.ending-build {
+  grid-column: 1 / -1;
+  margin-top: -0.25rem;
+  color: var(--color-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  line-height: 1.6;
+}
+
+.ending-build a {
+  display: inline-block;
+  padding-block: 0.3rem;
+  margin-block: -0.3rem;
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--color-line);
+  text-underline-offset: 0.3rem;
+}
+
+.ending-build a:hover {
+  color: var(--color-accent);
+  text-decoration-color: currentColor;
 }
 
 .ending-links {
@@ -105,11 +138,15 @@
     column-gap: 2rem;
   }
   .ending-actions {
-    justify-content: flex-end;
+    justify-content: end;
     justify-self: end;
   }
   .ending-links {
     justify-content: flex-end;
+  }
+  .ending-build {
+    grid-column: 1;
+    text-align: end;
   }
 }
 

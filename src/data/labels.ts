@@ -27,3 +27,9 @@ export const projectLabels = {
 export const capabilityLabels = {
   evidence: '佐證專案',
 } as const
+
+/** 頁尾「最後更新」一行：標籤，以及提交連結的 aria-label（`{commit}` 換成七碼短代碼）。 */
+export const buildInfoLabels = {
+  updated: '最後更新',
+  viewCommit: '在 GitHub 檢視提交 {commit}',
+} as const

@@ -51,6 +51,22 @@ function buildTechIndex(source: readonly Project[]): readonly TechUsage[] {
 /** 由專案的 `stack` 彙整而成，不需要另外維護。 */
 export const techIndex: readonly TechUsage[] = buildTechIndex(projects)
 
+/**
+ * 本站原始碼的 repo 網址，由 `site.profiles` 的 GitHub 個人頁面與 `site.url` 組成：
+ * GitHub Pages 的使用者網站放在 `<帳號>/<帳號>.github.io`。網域與帳號對不上時讓建置失敗。
+ */
+export const sourceRepository: string = repositoryOf(site.profiles, site.url)
+
+function repositoryOf(profiles: typeof site.profiles, url: string): string {
+  const profile = profiles.map((item) => new URL(item.href)).find((href) => href.hostname === 'github.com')
+  const owner = profile?.pathname.split('/').filter(Boolean)[0]
+  const host = new URL(url).hostname
+  if (!owner || host.toLowerCase() !== `${owner}.github.io`.toLowerCase()) {
+    throw new Error(`無法由 GitHub 個人頁面與網站網址組出原始碼的 repo：${profile?.href ?? '（沒有 GitHub 個人頁面）'}、${url}`)
+  }
+  return `https://github.com/${owner}/${owner}.github.io`
+}
+
 export function projectsByPillar(pillar: PillarId): readonly Project[] {
   return featuredProjects.filter((project) => project.pillars.includes(pillar))
 }

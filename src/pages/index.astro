@@ -14,10 +14,16 @@ import {
 } from '../sections'
 import { loadContributionCalendar } from '../sections/activity/fetchCalendar'
 import { loadProjectStatuses } from '../sections/projects/fetchStatus'
+import { loadBuildInfo } from '../sections/fetchBuildInfo'
 
 // GitHub 貢獻日曆於建置時取得；沒有權杖或取不到時是 undefined，「開發方式」結尾不輸出貢獻格子。
 // 主要專案的狀態列（檢查結果、最近更新、最新發佈）同樣於建置時取得；取不到的項目不輸出。
-const [calendar, statuses] = await Promise.all([loadContributionCalendar(), loadProjectStatuses()])
+// 頁尾「最後更新」是 HEAD 那一筆提交的日期與代碼，以 git 於建置時取得；取不到時不輸出那一行。
+const [calendar, statuses, build] = await Promise.all([
+  loadContributionCalendar(),
+  loadProjectStatuses(),
+  loadBuildInfo(),
+])
 ---
 
 <BaseLayout head="home">
@@ -29,7 +35,7 @@ const [calendar, statuses] = await Promise.all([loadContributionCalendar(), load
     <Capabilities />
     <SecondaryProjects />
   </main>
-  <SiteFooter />
+  <SiteFooter build={build} />
 </BaseLayout>
 
 <script>

@@ -1,11 +1,11 @@
 import { ExternalLink } from '../components/ExternalLink'
 import { ProfileLinks } from '../components/ProfileLinks'
-import { site } from '../data'
+import { site, sourceRepository } from '../data'
+import { buildInfoLabels } from '../data/labels'
 import { terminal } from '../data/terminal'
 import { container } from '../styles/classes'
+import type { BuildInfo } from './buildInfo'
 import './footer.css'
-
-const sourceUrl = 'https://github.com/TheTsungYing/TheTsungYing.github.io'
 
 /** commit 結尾的一行 trailer。欄寬不夠時只在冒號後換行。 */
 function Trailer({ line }: { readonly line: string }) {
@@ -19,12 +19,33 @@ function Trailer({ line }: { readonly line: string }) {
   )
 }
 
+/** 連結下方的「最後更新 日期 · 短代碼」，短代碼連到 GitHub 上的那一筆提交。 */
+function BuildLine({ build }: { readonly build: BuildInfo }) {
+  const short = build.commit.slice(0, 7)
+  return (
+    <p className="ending-build">
+      <span className="whitespace-nowrap">
+        {buildInfoLabels.updated} <time dateTime={build.date}>{build.date}</time>
+      </span>{' '}
+      <span aria-hidden="true">·</span>{' '}
+      <a
+        href={`${sourceRepository}/commit/${build.commit}`}
+        rel="noreferrer"
+        aria-label={buildInfoLabels.viewCommit.replace('{commit}', short)}
+      >
+        {short}
+      </a>
+    </p>
+  )
+}
+
 /**
  * 頁尾：左欄是名字與下方的一句話，右欄是連結與回到頂端，右欄對齊名字的基線。
+ * 連結下方一行是建置時 HEAD 提交的日期與短代碼；取不到時（build 為 undefined）不輸出。
  * 回到頂端是幽靈加上細線箭頭；點擊時幽靈往上飄走再回到頁首（backToTop.ts），
  * 停用 JS 或偏好減少動態效果時是一般的頁內連結。
  */
-export function SiteFooter() {
+export function SiteFooter({ build }: { readonly build?: BuildInfo | undefined }) {
   return (
     <footer className="site-ending border-t border-line bg-horizon" data-reveal="pen">
       <div className={`${container} ending-layout`}>
@@ -54,7 +75,7 @@ export function SiteFooter() {
         <div className="ending-actions" data-reveal-item="">
           <div className="ending-links">
             <ProfileLinks label="頁尾個人頁面" />
-            <ExternalLink href={sourceUrl}>本站原始碼</ExternalLink>
+            <ExternalLink href={sourceRepository}>本站原始碼</ExternalLink>
           </div>
           <a href="#main" className="ending-up" aria-label="回到頁首">
             <span className="ending-ghost">
@@ -82,6 +103,7 @@ export function SiteFooter() {
               <path d="M12 20V4m-7 7 7-7 7 7" />
             </svg>
           </a>
+          {build && <BuildLine build={build} />}
         </div>
       </div>
     </footer>
