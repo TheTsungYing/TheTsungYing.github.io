@@ -39,6 +39,9 @@ export function globe(view: View, site: Observer) {
   const diff = Math.asin(-u / Math.cos(lat))
   const theta = lon - diff
   const phi = Math.atan2(Math.sin(lat), Math.cos(lat) * Math.cos(diff)) - Math.acos(1 - depth / (radius * limb))
+  // 天空窄到觀測點落在地球圓盤之外時（約 30px 以下，例如截圖工具暫時把視窗縮到 1px），反算不出角度。
+  // 這時不畫海岸線、不回傳路徑，地球沿用觀測點本身的經緯度，不把 NaN 寫進 SVG 或著色器。
+  if (!Number.isFinite(theta) || !Number.isFinite(phi)) return { lon, lat }
   const path = outline((a, b) => {
     const h = a * rad - theta
     const v = Math.sin(b * rad) * Math.sin(phi) + Math.cos(b * rad) * Math.cos(phi) * Math.cos(h)

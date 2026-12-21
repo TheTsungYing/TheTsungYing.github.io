@@ -132,6 +132,8 @@ export function start(root: HTMLElement) {
         d += (point.move ? 'M' : 'L') + xy
         if (point.hour) ticks += 'M' + xy + 'h.01'
       }
+      // 天空極窄時投影可能算不出位置（NaN），整條軌跡不畫，不寫入無效的路徑。
+      if (d.includes('NaN')) d = ticks = ''
       attribute(get(name + 'Path'), 'd', d)
       attribute(get(name + 'Ticks'), 'd', ticks)
     }
