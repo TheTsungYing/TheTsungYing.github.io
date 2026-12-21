@@ -1,7 +1,7 @@
 import { Fragment } from 'react'
 import { site } from '../data'
 import { collection } from '../data/exhibits'
-import { sectionTitles } from '../data/labels'
+import { headerLabels, sectionTitles } from '../data/labels'
 import { skyPanelText } from '../data/sky'
 import { link } from '../styles/classes'
 
@@ -40,9 +40,9 @@ export function SiteHeader() {
         className={`${link} absolute top-2 left-2 z-10 -translate-y-[200%] border border-line bg-surface px-3 py-2 focus:translate-y-0`}
         href="#main"
       >
-        跳到主要內容
+        {headerLabels.skipToContent}
       </a>
-      <nav aria-label="頁內導覽">
+      <nav aria-label={headerLabels.nav}>
         <ul className="mx-auto grid max-w-160 grid-cols-[auto_auto_44px_auto_auto] items-center justify-between sm:grid-cols-[1fr_1fr_5rem_1fr_1fr] sm:gap-2">
           {navItems.map((item, index) => (
             <Fragment key={item.href}>

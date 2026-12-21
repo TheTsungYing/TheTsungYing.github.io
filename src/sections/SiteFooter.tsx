@@ -1,7 +1,7 @@
 import { ExternalLink } from '../components/ExternalLink'
 import { ProfileLinks } from '../components/ProfileLinks'
 import { emailHref, site, sourceRepository } from '../data'
-import { buildInfoLabels, contactLabels } from '../data/labels'
+import { buildInfoLabels, contactLabels, footerLabels } from '../data/labels'
 import { terminal } from '../data/terminal'
 import { container, link } from '../styles/classes'
 import type { BuildInfo } from './buildInfo'
@@ -74,7 +74,7 @@ export function SiteFooter({ build }: { readonly build?: BuildInfo | undefined }
         </div>
         <div className="ending-actions" data-reveal-item="">
           <div className="ending-links">
-            <ProfileLinks label="頁尾個人頁面" />
+            <ProfileLinks label={footerLabels.profiles} />
             {/* 寄信不是開新頁面，不帶對外連結的 rel 與箭頭（footer.css）。 */}
             <a
               href={emailHref}
@@ -83,9 +83,9 @@ export function SiteFooter({ build }: { readonly build?: BuildInfo | undefined }
             >
               {contactLabels.email}
             </a>
-            <ExternalLink href={sourceRepository}>本站原始碼</ExternalLink>
+            <ExternalLink href={sourceRepository}>{footerLabels.source}</ExternalLink>
           </div>
-          <a href="#main" className="ending-up" aria-label="回到頁首">
+          <a href="#main" className="ending-up" aria-label={footerLabels.backToTop}>
             <span className="ending-ghost">
               <img
                 src="/images/ghost-hello.webp"
