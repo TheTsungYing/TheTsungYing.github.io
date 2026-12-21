@@ -11,6 +11,10 @@
  *   3. 標題：全頁一個 h1，標題階層不跳級。
  *   4. 對外連結：`<a>` 連到其他網站的都有 `rel="noreferrer"`（mailto 與站內連結除外）。
  *   5. 圖片尺寸：og:image 宣告的寬高、icon 的 `sizes` 與實際圖檔相同；`<img>` 宣告的寬高比與圖檔相同。
+ *   6. 語言頁（src/data/locales.ts）：每種語言的首頁存在、`<html lang>` 相符；非中文的語言頁，文字、屬性值
+ *      （`aria-label`、`alt`、`title`、`data-*` 等，網址類屬性除外）與 JSON-LD 都不含中文字與全形標點，
+ *      標了中文 `lang` 的元素與其子孫除外。
+ *   7. 未公開的語言頁有 `noindex`、不在 sitemap，其他頁面也沒有連到它；已公開的語言頁沒有 `noindex`、在 sitemap 裡。
  *
  * HTML 以正規表示式切出標籤與屬性（註解、script 與 style 的內容先移除），只依賴 Node.js 內建模組。
  * 有任何一項不通過時結束碼為 1。
@@ -18,6 +22,7 @@
 import { existsSync, statSync } from 'node:fs'
 import { readFile, readdir } from 'node:fs/promises'
 import { extname, join, relative, resolve, sep } from 'node:path'
+import { locales } from '../src/data/locales.ts'
 import { site } from '../src/data/site.ts'
 
 const root = resolve(import.meta.dirname, '..')
@@ -152,6 +157,71 @@ const CHECKS = {
   headings: '全頁一個 h1，標題階層不跳級',
   rel: '對外連結都有 rel="noreferrer"',
   images: 'og:image、icon 與 <img> 宣告的尺寸和圖檔相同',
+  language: '語言頁的 <html lang> 相符，非中文頁不含中文字（標了中文 lang 的元素除外）',
+  publishing: '未公開的語言頁有 noindex、不在 sitemap、沒有被連結；已公開的語言頁可被索引且在 sitemap',
+}
+
+// —— 語言 ——
+
+/** 中文字（漢字）與中日韓標點、全形符號。 */
+const HAN = /[\p{Script=Han}\u3000-\u303f\uff00-\uffef]/u
+/** 沒有結束標籤的元素。 */
+const VOID = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr'])
+/** 值是網址的屬性：網址裡的錨點可能是 repo README 的中文標題，不算頁面文字。 */
+const URL_ATTRIBUTES = new Set(['href', 'src', 'srcset', 'poster', 'action', 'cite', 'data-src'])
+const isChinese = (lang) => /^zh\b/i.test(lang)
+
+/**
+ * 找出頁面上不在中文 `lang` 範圍內的中文字：文字節點、屬性值與 JSON-LD。
+ * script（JSON-LD 以外）與 style 的內容不是頁面文字，先移除；回傳最多 SAMPLE 筆含上下文的例子。
+ */
+function chineseOutsideLang(html) {
+  const cleaned = html
+    .replace(/<!--[\s\S]*?-->/g, '')
+    .replace(/<style\b([^>]*)>[\s\S]*?<\/style\s*>/gi, '<style$1></style>')
+    .replace(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi, (match, attrs, body) =>
+      /type\s*=\s*["']?application\/ld\+json/i.test(attrs) ? `<script${attrs}>${body}</script>` : `<script${attrs}></script>`)
+  const found = []
+  const stack = [{ name: '#document', chinese: false }]
+  const report = (where, value) => {
+    const index = value.search(HAN)
+    found.push(`${where}：「${value.slice(Math.max(0, index - 12), index + 24).replace(/\s+/g, ' ').trim()}」`)
+  }
+  for (const match of cleaned.matchAll(/<\/([a-zA-Z][\w:-]*)\s*>|<([a-zA-Z][\w:-]*)((?:[^>"']|"[^"]*"|'[^']*')*?)(\/?)>|([^<]+)/g)) {
+    const [, closing, opening, rawAttrs, selfClosing, text] = match
+    const current = stack.at(-1)
+    if (closing !== undefined) {
+      const name = closing.toLowerCase()
+      const index = stack.findLastIndex((entry) => entry.name === name)
+      if (index > 0) stack.length = index
+      continue
+    }
+    if (text !== undefined) {
+      if (!current.chinese && HAN.test(text)) report(`<${current.name}> 的文字`, decodeEntities(text))
+      continue
+    }
+    const name = opening.toLowerCase()
+    const [element] = parse(`<${opening}${rawAttrs}>`)
+    const lang = element.attrs.get('lang')
+    const chinese = lang === undefined ? current.chinese : isChinese(lang)
+    if (!chinese) {
+      for (const [attr, value] of element.attrs) {
+        if (!URL_ATTRIBUTES.has(attr) && HAN.test(value)) report(`<${name} ${attr}>`, value)
+      }
+    }
+    if (!VOID.has(name) && selfClosing !== '/') stack.push({ name, chinese })
+  }
+  return found
+}
+
+/** sitemap 列出的所有網址。 */
+async function sitemapUrls(files) {
+  const urls = new Set()
+  for (const file of files.filter((name) => /^sitemap.*\.xml$/.test(name))) {
+    const xml = await readFile(join(dist, file), 'utf8')
+    for (const match of xml.matchAll(/<loc>\s*([^<\s]+)\s*<\/loc>/g)) urls.add(decodeEntities(match[1]))
+  }
+  return urls
 }
 
 async function main() {
@@ -307,6 +377,42 @@ async function main() {
       else {
         const asset = siteFile(target)
         if (asset !== undefined && !fileSet.has(asset)) record('resources', `${file}：url(${raw})（找不到 ${asset}）`)
+      }
+    }
+  }
+
+  // 6、7：語言頁與公開狀態。
+  const listed = await sitemapUrls(files)
+  for (const locale of locales) {
+    const page = `${locale.path.replace(/^\//, '')}index.html`
+    const url = new URL(locale.path, site.url).href
+    if (!fileSet.has(page)) {
+      record('language', `${locale.id}：找不到 ${page}`)
+      continue
+    }
+    const html = await readFile(join(dist, page), 'utf8')
+    const htmlLang = parsed.get(page).find((element) => element.name === 'html')?.attrs.get('lang')
+    if (htmlLang !== locale.htmlLang) record('language', `${page}：<html lang="${htmlLang ?? ''}">，應為 ${locale.htmlLang}`)
+    if (!isChinese(locale.htmlLang)) {
+      for (const failure of chineseOutsideLang(html)) record('language', `${page} ${failure}`)
+    }
+    const robots = parsed.get(page).find((element) => element.name === 'meta' && element.attrs.get('name') === 'robots')?.attrs.get('content') ?? ''
+    const noindex = /\bnoindex\b/i.test(robots)
+    if (locale.published) {
+      if (noindex) record('publishing', `${page}：已公開卻有 noindex`)
+      if (!listed.has(url)) record('publishing', `${page}：已公開卻不在 sitemap（${url}）`)
+      continue
+    }
+    if (!noindex) record('publishing', `${page}：未公開卻沒有 noindex`)
+    if (listed.has(url)) record('publishing', `${page}：未公開卻列在 sitemap`)
+    for (const other of pages.filter((name) => name !== page)) {
+      const base = pageUrl(other)
+      for (const element of parsed.get(other)) {
+        if (!element.attrs.has('href')) continue
+        const target = resolveUrl(element.attrs.get('href'), base)
+        if (target !== undefined && target.origin === origin && new URL(locale.path, site.url).pathname === target.pathname.replace(/index\.html$/, '').replace(/\/?$/, '/')) {
+          record('publishing', `${other}：<${element.name} href="${element.attrs.get('href')}"> 連到未公開的 ${locale.path}`)
+        }
       }
     }
   }

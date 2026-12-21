@@ -27,7 +27,8 @@ async function pages() {
   return entries
     .filter((entry) => entry.isFile() && entry.name.endsWith('.html'))
     .map((entry) => relative(dist, join(entry.parentPath, entry.name)).split(sep).join('/'))
-    .map((file) => (file === 'index.html' ? '/' : `/${file}`))
+    // 各語言的首頁（例如 en/index.html）以目錄網址開啟，與訪客實際造訪的網址相同。
+    .map((file) => (file.endsWith('index.html') ? `/${file.slice(0, -'index.html'.length)}` : `/${file}`))
     .toSorted()
 }
 
