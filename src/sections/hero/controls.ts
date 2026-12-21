@@ -1,5 +1,6 @@
 import { Body, Observer, SearchRiseSet } from 'astronomy-engine'
 import { minute, nightSpan, passes, rad, scene, taichung, timeScale, viewport } from './sky'
+import type { SkyScriptText } from '../../data/sky'
 import { createSurface, globe, outline } from './render'
 import type { Stars } from './stars'
 
@@ -13,6 +14,9 @@ export const activeSky = () => active
 
 export function start(root: HTMLElement) {
   const get = <T extends Element = HTMLElement>(id: string) => root.querySelector<T>('#' + id)!
+  // 執行時才切換的介面文字由 Horizon.astro 在建置時寫進 data-text（src/data/sky.ts 的 skyScriptText）。
+  if (!root.dataset.text) throw new Error('#horizon 缺少 data-text')
+  const text = JSON.parse(root.dataset.text) as SkyScriptText
   const button = (id: string) => get<HTMLButtonElement>(id)
   const toggle = document.querySelector<HTMLButtonElement>('#profile-sky')!
   const canvas = get<HTMLCanvasElement>('skySurface')
@@ -155,13 +159,13 @@ export function start(root: HTMLElement) {
     const stamp = local(instant), day = stamp.slice(0, 10), hhmm = stamp.slice(11)
     if (playing === 'tonight') tonightText.textContent = hhmm
     if (!open || !updateControls) return
-    const city = site === taichung ? '台中' : '所在地'
+    const city = site === taichung ? text.clock.home : text.clock.away
     const offset = site === taichung ? 480 : -instant.getTimezoneOffset()
-    get('zone').textContent = (site === taichung ? city : '裝置時區') + ' UTC' + (offset < 0 ? '−' : '+')
+    get('zone').textContent = (site === taichung ? city : text.clock.deviceZone) + ' UTC' + (offset < 0 ? '−' : '+')
       + pad(Math.floor(Math.abs(offset) / 60)) + ':' + pad(Math.abs(offset) % 60)
     get('location').textContent = city
     get('shortTime').textContent = hhmm
-    attribute(button('clockTrigger'), 'aria-label', city + ' ' + day + ' ' + hhmm + '，調整時間')
+    attribute(button('clockTrigger'), 'aria-label', city + ' ' + day + ' ' + hhmm + text.clock.adjust)
     attribute(button('live'), 'aria-pressed', live)
     const reading = hhmm + ':' + pad(instant.getSeconds())
     if (clock) updateSlider(day, reading)
@@ -175,13 +179,14 @@ export function start(root: HTMLElement) {
       attribute(gap, 'cx', body.x)
       attribute(gap, 'cy', body.y)
       attribute(gap, 'r', body.visible ? body.radius + 2 : 0)
-      get(name + 'Status').textContent = !body.above ? '地平線下' : !body.visible ? '視野外'
-        : body.partial ? '部分露出' : body.apparent >= 80 ? '接近天頂' : '地平線上'
+      const { status, position } = text
+      get(name + 'Status').textContent = !body.above ? status.below : !body.visible ? status.outside
+        : body.partial ? status.partial : body.apparent >= 80 ? status.zenith : status.above
       const precision = body.partial ? 2 : 1
       const degrees = (body.above ? body.apparent : body.alt).toFixed(precision)
-      const altitude = (body.above ? '中心視高度 ' : '幾何高度 ') + (Number(degrees) === 0 ? '0' : degrees)
-      get(name + 'Position').textContent = '方位 ' + body.az.toFixed(1) + '°　' + altitude + '°'
-        + (name === 'moon' ? '　受光 ' + (100 * data.phase).toFixed(1) + '%' : '')
+      const altitude = (body.above ? position.apparent : position.geometric) + (Number(degrees) === 0 ? '0' : degrees)
+      get(name + 'Position').textContent = position.azimuth + body.az.toFixed(1) + '°　' + altitude + '°'
+        + (name === 'moon' ? '　' + position.lit + (100 * data.phase).toFixed(1) + '%' : '')
     }
   }
 
@@ -230,7 +235,7 @@ export function start(root: HTMLElement) {
     const day = playing === 'day', night = playing === 'tonight'
     const pause = 'M6 5h4v14H6ZM14 5h4v14h-4Z', play = 'M7 4 20 12 7 20Z'
     attribute(button('play'), 'aria-pressed', day)
-    attribute(button('play'), 'aria-label', day ? '暫停' : '播放一天')
+    attribute(button('play'), 'aria-label', day ? text.play.pause : text.play.play)
     attribute(get('playerIcon'), 'd', day ? pause : play)
     attribute(tonight, 'aria-label', night ? tonight.dataset.pause : tonight.dataset.play)
     attribute(get('tonightIcon'), 'd', night ? pause : play)
@@ -267,7 +272,7 @@ export function start(root: HTMLElement) {
       magnify(false)
     }
     if (!clock && playing === 'day') playback('')
-    toggle.title = open ? '收起星空控制' : '顯示星空控制'
+    toggle.title = open ? text.toggle.hide : text.toggle.show
     attribute(toggle, 'aria-label', toggle.title)
     attribute(toggle, 'aria-expanded', open)
     get('instruments').hidden = !open
@@ -280,7 +285,7 @@ export function start(root: HTMLElement) {
     get('events').hidden = site !== taichung
     attribute(button('clockTrigger'), 'aria-expanded', clock)
     attribute(button('arcTrigger'), 'aria-expanded', paths)
-    button('arcTrigger').querySelector('span')!.textContent = paths ? '收起軌跡' : '探索軌跡'
+    button('arcTrigger').querySelector('span')!.textContent = paths ? text.paths.close : text.paths.open
     if (live) instant = new Date()
     paint()
   }
@@ -356,7 +361,7 @@ export function start(root: HTMLElement) {
     site = observer
     scale = undefined
     locate.disabled = false
-    locate.querySelector('span')!.textContent = site === taichung ? '使用所在地' : '回到台中'
+    locate.querySelector('span')!.textContent = site === taichung ? text.locate.home : text.locate.back
     get('message').textContent = message
     magnify(false)
     resize()
@@ -366,12 +371,12 @@ export function start(root: HTMLElement) {
   locate.onclick = () => {
     playback('')
     if (site !== taichung) return relocate(taichung, '')
-    if (!navigator.geolocation) return relocate(taichung, '瀏覽器不支援定位，仍使用台中。')
+    if (!navigator.geolocation) return relocate(taichung, text.locate.unsupported)
     locate.disabled = true
-    locate.querySelector('span')!.textContent = '定位中…'
+    locate.querySelector('span')!.textContent = text.locate.busy
     navigator.geolocation.getCurrentPosition(
-      ({ coords }) => relocate(new Observer(coords.latitude, coords.longitude, 0), '已依所在地重新計算，時間採用裝置時區。'),
-      () => relocate(taichung, '無法取得位置，仍使用台中。'),
+      ({ coords }) => relocate(new Observer(coords.latitude, coords.longitude, 0), text.locate.located),
+      () => relocate(taichung, text.locate.failed),
       { timeout: 10000, maximumAge: 60000 },
     )
   }
@@ -436,7 +441,7 @@ export function start(root: HTMLElement) {
     button('motion').hidden = motion.matches || level > 1
     offerTonight()
     attribute(button('motion'), 'aria-pressed', moving)
-    button('motion').querySelector('span')!.textContent = moving ? '暫停背景' : '播放背景'
+    button('motion').querySelector('span')!.textContent = moving ? text.motion.pause : text.motion.play
     attribute(get('motionIcon'), 'd', moving ? 'M6 5h4v14H6ZM14 5h4v14h-4Z' : 'M7 4 20 12 7 20Z')
     if (surface && moving && level < 2 && !motion.matches && !document.hidden && inView) frame = requestAnimationFrame(animate)
   }

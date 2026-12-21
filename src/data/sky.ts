@@ -70,3 +70,78 @@ export const tonightLabels = {
 
 /** 首頁觀測面板底部的說明，說明哪些依真實位置繪製、哪些為示意；由 Horizon.astro 在建置時寫進 HTML。 */
 export const skyNote = '升落依標準大氣折射與日月上緣估算，軌跡可跨日。星、行星與銀河依真實位置繪製；地球弧面、日月與深空天體的大小為示意。'
+
+// 執行時才切換的幾組文字先各自定義，再組成 skyPanelText 與 skyScriptText。兩者只引用這些常數、不讀取屬性，
+// 沒有用到時打包工具才能整段省略（延後載入的星空模組也匯入這個檔案）。
+const toggle = { show: '顯示星空控制', hide: '收起星空控制' } as const
+const clock = { home: '台中', away: '所在地', deviceZone: '裝置時區', adjust: '，調整時間' } as const
+const paths = { open: '探索軌跡', close: '收起軌跡' } as const
+const play = { play: '播放一天', pause: '暫停' } as const
+const motion = { pause: '暫停背景', play: '播放背景' } as const
+const locate = {
+  home: '使用所在地',
+  back: '回到台中',
+  busy: '定位中…',
+  unsupported: '瀏覽器不支援定位，仍使用台中。',
+  located: '已依所在地重新計算，時間採用裝置時區。',
+  failed: '無法取得位置，仍使用台中。',
+} as const
+const status = { below: '地平線下', outside: '視野外', partial: '部分露出', zenith: '接近天頂', above: '地平線上' } as const
+const position = { azimuth: '方位 ', apparent: '中心視高度 ', geometric: '幾何高度 ', lit: '受光 ' } as const
+
+/**
+ * 首頁天空控制與觀測面板的介面文字。Horizon.astro 與 SiteHeader.tsx 在建置時寫進 HTML；
+ * 執行時才會切換的文字（`skyScriptText` 列出的幾組）由 Horizon.astro 以 JSON 寫進 #horizon 的 data-text，
+ * controls.ts 從那裡讀取，一開始就載入的程式因此不匯入這個檔案。
+ */
+export const skyPanelText = {
+  /** 頁首切換星空控制的按鈕：title 與 aria-label。 */
+  toggle,
+  /** 台灣位置圖。 */
+  map: {
+    pin: '台中觀測點，切換台灣位置圖',
+    title: '台灣',
+    north: '北 ↑',
+    close: '×',
+    closeLabel: '收起台灣位置圖',
+    image: '北朝上的台灣海岸線，圓點是台中觀測點',
+    place: '台中',
+    coordinates: '24.15° N　120.68° E',
+  },
+  /** 天空左右兩側的方位。 */
+  bearings: { east: '東', west: '西' },
+  /** 時間按鈕：地點、時區，以及接在「地點 日期 時刻」後面的 aria-label 結尾。 */
+  clock,
+  paths,
+  /** 播放一天的按鈕的 aria-label。 */
+  play,
+  range: '調整觀測時間',
+  ticks: ['00', '06', '12', '18', '24'],
+  date: '觀測日期',
+  time: '觀測時間',
+  live: '現在',
+  /** 暫停背景的按鈕：背景動畫進行中與暫停時的文字。 */
+  motion,
+  locate,
+  sunrise: { label: '日出', title: '所選日期日出後的第一個整分' },
+  sunset: { label: '日落', title: '所選日期日落前的最後一個整分' },
+  /** 預設場景：按鈕文字與台灣時間。第一個排在日出與日落之間，其餘排在日落之後。 */
+  scenes: [
+    { label: '日月同框', at: '2026-12-14T16:50' },
+    { label: '近滿月', at: '2026-12-24T20:50' },
+    { label: '月亮 22:35', at: '2026-12-22T22:35' },
+    { label: '夏季午後', at: '2026-06-21T16:50' },
+  ],
+  heading: '朝南 · 地平線 260°',
+  sun: '太陽',
+  moon: '月亮',
+  /** 太陽與月亮的狀態與位置讀數。位置的標籤後面直接接數值，所以結尾留一個空格。 */
+  status,
+  position,
+  credits: '素材與授權',
+} as const
+
+/** controls.ts 執行時需要的文字，Horizon.astro 以 JSON 寫進 #horizon 的 data-text。 */
+export const skyScriptText = { toggle, clock, paths, play, motion, locate, status, position } as const
+
+export type SkyScriptText = typeof skyScriptText

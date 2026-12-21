@@ -1,7 +1,7 @@
 ---
 import { site } from '../../data'
 import { collection } from '../../data/exhibits'
-import { skyNote, tonightLabels } from '../../data/sky'
+import { skyNote, skyPanelText as text, skyScriptText, tonightLabels } from '../../data/sky'
 import { Ghost, Intro, ProfileActions, Tagline } from '../Hero'
 import credits from './assets/credits.txt?url&no-inline'
 import './scroll.css'
@@ -9,7 +9,7 @@ import './night.css'
 import './ghost.css'
 ---
 
-<section id="horizon" aria-labelledby="hero-title" class="relative isolate overflow-clip bg-horizon text-center text-horizon-fg">
+<section id="horizon" aria-labelledby="hero-title" class="relative isolate overflow-clip bg-horizon text-center text-horizon-fg" data-text={JSON.stringify(skyScriptText)}>
   <h1 id="hero-title" class="relative z-10 font-display text-horizon-name leading-none tracking-[-0.035em]">{site.name}</h1>
   <p class="relative z-10 mt-4 font-medium tracking-wide text-horizon-light sm:text-lg">{site.role}</p>
   <div class="stage relative">
@@ -33,18 +33,18 @@ import './ghost.css'
         </g>
         <g id="marks">
           <path id="bearings" stroke="#dfddd8" opacity=".5" />
-          <text id="east" text-anchor="middle" fill="currentColor">東</text>
-          <text id="west" text-anchor="middle" fill="currentColor">西</text>
+          <text id="east" text-anchor="middle" fill="currentColor">{text.bearings.east}</text>
+          <text id="west" text-anchor="middle" fill="currentColor">{text.bearings.west}</text>
         </g>
         <path id="shoreline" stroke="#ffe0ac" stroke-opacity=".86" fill="#6cb5c7" fill-opacity=".12" stroke-linejoin="round" />
       </svg>
       <div id="mapOverlay" hidden>
-        <button id="mapPin" aria-controls="islandDetail" aria-expanded="false" aria-label="台中觀測點，切換台灣位置圖" type="button">
-          <span class="locatorDot"></span><span class="locatorTag">台中</span>
+        <button id="mapPin" aria-controls="islandDetail" aria-expanded="false" aria-label={text.map.pin} type="button">
+          <span class="locatorDot"></span><span class="locatorTag">{text.map.place}</span>
         </button>
         <figure id="islandDetail" hidden>
-          <figcaption>台灣 <span>北 ↑</span><button type="button" id="hideMap" aria-label="收起台灣位置圖">×</button></figcaption>
-          <svg viewBox="0 0 188 158" role="img" aria-label="北朝上的台灣海岸線，圓點是台中觀測點">
+          <figcaption>{text.map.title} <span>{text.map.north}</span><button type="button" id="hideMap" aria-label={text.map.closeLabel}>{text.map.close}</button></figcaption>
+          <svg viewBox="0 0 188 158" role="img" aria-label={text.map.image}>
             <defs>
              <linearGradient id="coastal" x1="0" x2=".88" y1=".17" y2="1"><stop stop-color="#578f8e"/><stop offset="1" stop-color="#182e44"/></linearGradient>
              <pattern id="geoGrid" width="32.05" height="35" x="34" y="26" patternUnits="userSpaceOnUse"><path d="M0 35V0H32.05" fill="none" stroke="#93b6ce" stroke-opacity=".3"/></pattern>
@@ -53,9 +53,9 @@ import './ghost.css'
             <path id="islandShape" stroke="#9bdad8" stroke-width=".87" fill="url(#coastal)" stroke-linejoin="round"/>
             <path d="M86 64H45l-12 -11H6" stroke="#ffd59f" stroke-width="1.1" fill="none"/>
             <circle cx="86" cy="64" r="6.5" stroke="#ffcd99" fill="#ffd799" fill-opacity=".2"/><circle cx="86" cy="64" r="3" fill="#ffe3af"/>
-            <text x="7" y="46" font-size="14" font-weight="600" fill="#ffe6bd">台中</text>
+            <text x="7" y="46" font-size="14" font-weight="600" fill="#ffe6bd">{text.map.place}</text>
           </svg>
-          <div>24.15° N　120.68° E</div>
+          <div>{text.map.coordinates}</div>
         </figure>
       </div>
       <button id="tonight" type="button" aria-label={tonightLabels.play} data-play={tonightLabels.play} data-pause={tonightLabels.pause} hidden>
@@ -69,65 +69,63 @@ import './ghost.css'
     <div class="toggles">
       <button id="clockTrigger" aria-controls="clockPanel" aria-expanded="false" type="button">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.4"/><path d="M12 6v6l4 2.5"/></svg>
-        <span id="location">台中</span><span class="time" id="shortTime"></span>
+        <span id="location">{text.clock.home}</span><span class="time" id="shortTime"></span>
         <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg>
       </button>
       <button id="arcTrigger" aria-controls="readout" aria-expanded="false" type="button">
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M2 18h20M3 15a9.4 9.4 0 0 1 13-8.7M20.1 10.5c.6 1.2.9 2.8.9 4.5"/><circle cx="18" cy="7.5" r="2.7"/>
-        </svg><span>探索軌跡</span>
+        </svg><span>{text.paths.open}</span>
       </button>
     </div>
     <div class="inset" hidden>
       <div id="clockPanel" hidden>
         <div class="rangeRow">
-          <button type="button" id="play" aria-label="播放一天" aria-pressed="false">
+          <button type="button" id="play" aria-label={text.play.play} aria-pressed="false">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path id="playerIcon" d="M7 4 20 12 7 20Z" fill="currentColor" stroke="none"/></svg>
           </button>
           <div class="slider">
-            <input type="range" aria-label="調整觀測時間" id="timeRange" min="0" max="1440" step="1" />
+            <input type="range" aria-label={text.range} id="timeRange" min="0" max="1440" step="1" />
             <div id="timeMarks" aria-hidden="true"></div>
-            <div aria-hidden="true"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div>
+            <div aria-hidden="true">{text.ticks.map((tick) => <span>{tick}</span>)}</div>
           </div>
         </div>
         <div id="timeLine">
           <div class="calendar">
-            <input id="when" aria-label="觀測日期" type="date" min="1900-01-01" max="2100-12-31" />
-            <input id="at" aria-label="觀測時間" type="time" step="1" />
+            <input id="when" aria-label={text.date} type="date" min="1900-01-01" max="2100-12-31" />
+            <input id="at" aria-label={text.time} type="time" step="1" />
           </div>
           <div class="placeButtons">
-            <button id="live" type="button" aria-pressed="false"><span></span>現在</button>
-            <button type="button" id="motion" aria-pressed="true" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path id="motionIcon" fill="currentColor" stroke="none"/></svg><span>暫停背景</span></button>
+            <button id="live" type="button" aria-pressed="false"><span></span>{text.live}</button>
+            <button type="button" id="motion" aria-pressed="true" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path id="motionIcon" fill="currentColor" stroke="none"/></svg><span>{text.motion.pause}</span></button>
             <button id="locate" type="button">
               <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="2.5"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/></svg>
-              <span>使用所在地</span>
+              <span>{text.locate.home}</span>
             </button>
           </div>
         </div>
         <div id="events">
-          <button type="button" id="sunrise" title="所選日期日出後的第一個整分">日出</button>
-          <button type="button" data-scene="2026-12-14T16:50">日月同框</button>
-          <button type="button" id="sunset" title="所選日期日落前的最後一個整分">日落</button>
-          <button type="button" data-scene="2026-12-24T20:50">近滿月</button>
-          <button type="button" data-scene="2026-12-22T22:35">月亮 22:35</button>
-          <button type="button" data-scene="2026-06-21T16:50">夏季午後</button>
+          <button type="button" id="sunrise" title={text.sunrise.title}>{text.sunrise.label}</button>
+          {text.scenes.slice(0, 1).map((scene) => <button type="button" data-scene={scene.at}>{scene.label}</button>)}
+          <button type="button" id="sunset" title={text.sunset.title}>{text.sunset.label}</button>
+          {text.scenes.slice(1).map((scene) => <button type="button" data-scene={scene.at}>{scene.label}</button>)}
         </div>
-        <div id="statusBar"><span id="zone"></span><span>朝南 · 地平線 260°</span></div>
+        <div id="statusBar"><span id="zone"></span><span>{text.heading}</span></div>
         <p role="status" id="message"></p>
       </div>
       <div id="readout" hidden>
         <div class="skydata">
-          <div class="data-head"><i></i>太陽<span id="sunStatus"></span></div>
+          <div class="data-head"><i></i>{text.sun}<span id="sunStatus"></span></div>
           <div class="values" id="sunPosition"></div>
         </div>
         <div class="skydata">
-          <div class="data-head"><i></i>月亮<span id="moonStatus"></span></div>
+          <div class="data-head"><i></i>{text.moon}<span id="moonStatus"></span></div>
           <div class="values" id="moonPosition"></div>
         </div>
       </div>
       <div id="credits">
         {skyNote}
-        <a href={credits} rel="noreferrer">素材與授權</a>
+        <a href={credits} rel="noreferrer">{text.credits}</a>
       </div>
     </div>
   </div>

@@ -2,6 +2,7 @@ import { Fragment } from 'react'
 import { site } from '../data'
 import { collection } from '../data/exhibits'
 import { sectionTitles } from '../data/labels'
+import { skyPanelText } from '../data/sky'
 import { link } from '../styles/classes'
 
 const navItems = [
@@ -19,8 +20,8 @@ function SkyToggle() {
       disabled
       aria-expanded="false"
       aria-controls="instruments"
-      aria-label="顯示星空控制"
-      title="顯示星空控制"
+      aria-label={skyPanelText.toggle.show}
+      title={skyPanelText.toggle.show}
       className="grid size-11 place-items-center rounded-full text-horizon-light enabled:cursor-pointer enabled:hover:bg-white/10 aria-expanded:bg-white/10"
     >
       <svg aria-hidden="true" className="size-7.5 sm:size-10" viewBox="0 0 40 40" fill="none" stroke="currentColor">
