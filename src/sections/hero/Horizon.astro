@@ -165,12 +165,15 @@ import './ghost.css'
   #skyNames[data-ready] { opacity: 1 }
   #skyNames :global(.skyName) { position: absolute; left: 0; top: 0; opacity: 0; white-space: nowrap; font-size: 11px; line-height: 13px; letter-spacing: .08em; color: #8e9aab; text-shadow: 0 0 4px #05070bcc }
   #skyNames :global(.skyName.figure) { font-size: 12px; color: #b5c3d6 }
-  #sky:has(canvas[hidden]) #skyNames { display: none }
+  #sky:has(canvas[hidden]) :is(#skyNames, #cosmos) { display: none }
   @media (prefers-reduced-motion: no-preference) {
+  #skySurface { transition: opacity .6s }
+  @starting-style { #skySurface { opacity: 0 } }
   #skyNames { transition: opacity .8s }
   #skyNames :global(.skyName) { transition: opacity .2s }
   }
-  #sky:has(canvas[hidden])::before { content: ""; position: absolute; top: 53%; left: 50%; transform: translateX(-50%); width: 150%; height: 600px; border-radius: 50%; box-shadow: 0 -2px 8px #4f9fff,0 -9px 46px #1e4381; background: linear-gradient(#162743, var(--color-horizon) 23%); mask-image: linear-gradient(black 0%,transparent 42%) }
+  /* 天空的備援：沒有 WebGL 2、或貼圖還在下載時看到的地平線弧光。天空畫好後被不透明的畫布蓋住，畫布淡入時透出來。 */
+  #sky::before { content: ""; position: absolute; top: 53%; left: 50%; transform: translateX(-50%); width: 150%; height: 600px; border-radius: 50%; box-shadow: 0 -2px 8px #4f9fff,0 -9px 46px #1e4381; background: linear-gradient(#162743, var(--color-horizon) 23%); mask-image: linear-gradient(black 0%,transparent 42%) }
   #marks text { font-size: 12px; paint-order: stroke; stroke-width: 3; stroke: #080d17 }
   #paths,#shoreline { filter: drop-shadow(0 1px 1.2px #000c) }
   #sky button { cursor: pointer; pointer-events: auto }

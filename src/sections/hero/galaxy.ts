@@ -199,6 +199,10 @@ export function createGalaxy(gl: WebGL2RenderingContext, starsUnit: number) {
       overlay = draw
       dirty = true
     },
+    /** 銀河貼圖換成正式的圖之後呼叫，下一次 render 重畫緩衝。 */
+    refresh() {
+      dirty = true
+    },
     /** 只在有變動時重畫銀河緩衝，回傳給首頁著色器取樣的貼圖。 */
     render(width: number, height: number, pixelWidth: number, pixelHeight: number) {
       if (pixelWidth !== size.w || pixelHeight !== size.h) {

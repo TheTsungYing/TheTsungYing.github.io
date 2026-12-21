@@ -1,5 +1,5 @@
 import { Body, Observer, SearchRiseSet } from 'astronomy-engine'
-import { minute, nightSpan, passes, rad, scene, taichung, timeScale, viewport } from './sky'
+import { lighting, minute, nightSpan, passes, rad, scene, taichung, timeScale, viewport } from './sky'
 import type { SkyScriptText } from '../../data/sky'
 import { createSurface, globe, outline } from './render'
 import type { Stars } from './stars'
@@ -503,13 +503,19 @@ export function start(root: HTMLElement) {
   }
   async function init() {
     try {
-      surface = await createSurface(canvas)
+      surface = await createSurface(canvas, lighting(shown(), site))
       if (stars) surface.attach(stars)
       toggle.disabled = canvas.hidden = false
       resize()
       display()
       schedule()
       loadStars()
+      // 進站時刻用不到的貼圖之後才下載；每換上一張重畫一次。上傳那一幀較慢，自動降級的判斷從頭起算。
+      // 動畫停止、首頁不在畫面上或分頁在背景時，直接換上，不淡入。
+      surface.complete(() => {
+        since = 0
+        paint(false)
+      }, () => !moving || motion.matches || level > 1 || !inView || document.hidden)
     } catch {
       fallback()
     }

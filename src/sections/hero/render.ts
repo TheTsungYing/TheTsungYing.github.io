@@ -1,7 +1,7 @@
 import type { Observer } from 'astronomy-engine'
 import { createGalaxy } from './galaxy'
 import { rad, taichung } from './sky'
-import type { Scene, View } from './sky'
+import type { Lighting, Scene, View } from './sky'
 import type { Starfield, Stars } from './stars'
 import fragment from './sky.frag?raw'
 import albedo from './assets/moon.webp?url'
@@ -49,18 +49,25 @@ export function globe(view: View, site: Observer) {
 
 type Maps = Record<string, string>
 
+// 只送出編譯與連結，不在這裡查詢結果：查詢會讓主執行緒同步等待。結果由 linked() 檢查。
 function compile(gl: WebGL2RenderingContext, source: string) {
   const program = gl.createProgram()!
   for (const [type, code] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, source]] as const) {
     const shader = gl.createShader(type)!
     gl.shaderSource(shader, code)
     gl.compileShader(shader)
-    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(shader) ?? '')
     gl.attachShader(program, shader)
     gl.deleteShader(shader)
   }
   gl.linkProgram(program)
   return program
+}
+
+/** 連結失敗時丟出錯誤，訊息包含連結與各著色器的編譯紀錄。 */
+function linked(gl: WebGL2RenderingContext, program: WebGLProgram) {
+  if (gl.getProgramParameter(program, gl.LINK_STATUS)) return
+  const logs = (gl.getAttachedShaders(program) ?? []).map(shader => gl.getShaderInfoLog(shader) ?? '')
+  throw new Error([gl.getProgramInfoLog(program) ?? '', ...logs].filter(Boolean).join('\n'))
 }
 
 // 首頁著色器 main 之前的函式庫：延續層與每幀的合成都沿用，只替換 main。
@@ -77,55 +84,141 @@ const milkyGain: Record<MilkyLevel, number> = { medium: 5.5, bright: 8 }
 
 const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve))
 
+/**
+ * 延後載入的貼圖到齊前的替身：1×1 的單色貼圖，取樣結果等於「沒有這一層」。
+ * 夜燈、雲與銀河為黑色（沒有燈光、沒有雲、沒有銀河），月面與日面為灰階的平均色，月面地形為平面。
+ */
+const standIns: Record<string, readonly [number, number, number]> = {
+  albedo: [118, 118, 118],
+  // 地表取海洋的平均色；sky.frag 由同一個顏色淡入正式的圖（arrive.x），兩處要一致。
+  worldmap: [30, 59, 118],
+  terrain: [128, 128, 128],
+  nightmap: [0, 0, 0],
+  clouds: [0, 0, 0],
+  stars: [0, 0, 0],
+  sunmap: [210, 190, 160],
+}
+
+/** 下載並解碼一張貼圖；寬度超過 maxWidth 時縮小。 */
+async function fetchImage(url: string, maxWidth: number, priority: 'high' | 'low' | 'auto'): Promise<TexImageSource> {
+  const img = new Image()
+  img.fetchPriority = priority
+  img.src = url
+  await img.decode()
+  return img.naturalWidth > maxWidth
+    ? await createImageBitmap(img, { resizeWidth: maxWidth, resizeHeight: Math.round(img.naturalHeight * maxWidth / img.naturalWidth), resizeQuality: 'high' })
+    : img
+}
+
 // 編譯全螢幕三角形與指定的片段著色器，載入貼圖並產生 mipmap。
 // limits 依貼圖名稱限制上傳寬度：延續層只看得到地球邊緣，地表、夜燈與雲 1024 寬已足夠，上傳時間約為原尺寸的四分之一。
-// gentle 用於捲動途中才建立的延續層：等待著色器在背景編譯完成，貼圖每一幀只上傳一張，避免捲動卡頓。
-async function build(canvas: HTMLCanvasElement, source: string, maps: Maps, limits: Record<string, number> = {}, gentle = false) {
+// gentle 用於捲動途中才建立的延續層：貼圖每一幀只上傳一張，避免捲動卡頓。
+// later 是進站時刻用不到的貼圖，依下載的先後排列：先以替身上傳，天空先畫出來；回傳的 more() 在之後才依序下載，到齊一張換一張。
+async function build(canvas: HTMLCanvasElement, source: string, maps: Maps, limits: Record<string, number> = {}, gentle = false, later: ReadonlySet<string> = new Set()) {
+  const names = Object.keys(maps)
+  // 先確認有 WebGL 2，沒有的話不下載任何貼圖。有的話建立下載請求，讓出一次主執行緒讓請求送出，
+  // 再編譯著色器，下載與編譯同時進行；著色器能在背景編譯時，等待期間不佔用主執行緒。
   const context = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, powerPreference: 'low-power' })
   if (!context) throw new Error('WebGL 2')
   const gl = context
+  // 繪圖環境遺失後，這一次建立的物件全部失效；之後恢復時由新的 build() 重新建立，舊的不再碰 gl。
+  let alive = true
+  canvas.addEventListener('webglcontextlost', () => { alive = false }, { once: true })
+  // 延續層在閒置時預先建立，維持瀏覽器預設的下載優先順序，不和首頁天空搶頻寬。
+  const images = names.filter(name => !later.has(name))
+    .map(async name => ({ name, image: await fetchImage(maps[name]!, limits[name] ?? Infinity, gentle ? 'auto' : 'high') }))
+  // 下載失敗時由下方的 await 丟出；提早失敗（例如編譯失敗）時沒有人等待，先標記為已處理，避免未處理的 rejection。
+  for (const image of images) image.catch(() => {})
+  await new Promise(resolve => setTimeout(resolve, 0))
   const program = compile(gl, source)
-  const parallel = gentle && gl.getExtension('KHR_parallel_shader_compile')
-  if (parallel) while (!gl.getProgramParameter(program, parallel.COMPLETION_STATUS_KHR)) await nextFrame()
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program) ?? '')
+  const parallel = gl.getExtension('KHR_parallel_shader_compile')
+  if (parallel) while (!gl.getProgramParameter(program, parallel.COMPLETION_STATUS_KHR) && !gl.isContextLost()) await nextFrame()
+  linked(gl, program)
   gl.useProgram(program)
   const uniform = (name: string) => gl.getUniformLocation(program, name)
-  const images = Object.entries(maps).map(async ([name, url]) => {
-    const img = new Image()
-    img.src = url
-    await img.decode()
-    const maxWidth = limits[name] ?? Infinity
-    const image = img.naturalWidth > maxWidth
-      ? await createImageBitmap(img, { resizeWidth: maxWidth, resizeHeight: Math.round(img.naturalHeight * maxWidth / img.naturalWidth), resizeQuality: 'high' })
-      : img
-    return { name, image }
-  })
-  function upload({ name, image }: Awaited<typeof images[number]>, i: number) {
-    gl.activeTexture(gl.TEXTURE0 + i)
-    gl.bindTexture(gl.TEXTURE_2D, gl.createTexture())
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR)
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image)
-    gl.generateMipmap(gl.TEXTURE_2D)
+  // 每張貼圖固定使用自己的貼圖單元；之後替換內容時沿用同一個貼圖物件，不必再設定 sampler。
+  const textures = names.map((name, i) => {
     gl.uniform1i(uniform(name), i)
+    return gl.createTexture()!
+  })
+  function upload(name: string, image: TexImageSource | readonly [number, number, number]) {
+    const i = names.indexOf(name)
+    gl.activeTexture(gl.TEXTURE0 + i)
+    gl.bindTexture(gl.TEXTURE_2D, textures[i]!)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR)
+    if ('length' in image) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([...image, 255]))
+    else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image)
+    gl.generateMipmap(gl.TEXTURE_2D)
   }
+  for (const name of later) if (name in maps) upload(name, standIns[name] ?? [0, 0, 0])
+  const done = new Set<string>()
   if (gentle) {
-    for (const [i, image] of images.entries()) {
-      upload(await image, i)
+    for (const image of images) {
+      const { name, image: source } = await image
+      upload(name, source)
       await nextFrame()
     }
-  } else await Promise.all(images.map(async (image, i) => upload(await image, i)))
+  } else await Promise.all(images.map(async (image) => {
+    const { name, image: source } = await image
+    upload(name, source)
+  }))
   if (gl.isContextLost() || gl.getError() !== gl.NO_ERROR) throw new Error('WebGL texture')
-  return { gl, program, uniform }
+  /**
+   * 下載延後的貼圖，一次一張、每一幀最多上傳一張，每換上一張就呼叫 arrived。
+   * 下載或上傳失敗時保留替身，天空照常運作。
+   */
+  async function more(arrived: (name: string) => void) {
+    for (const name of later) {
+      if (!(name in maps) || done.has(name)) continue
+      done.add(name)
+      try {
+        const image = await fetchImage(maps[name]!, limits[name] ?? Infinity, 'low')
+        await nextFrame()
+        if (!alive || gl.isContextLost()) return
+        // 先清掉其他繪製留下的錯誤，下面只檢查這次上傳；上傳或產生 mipmap 失敗時（例如記憶體不足）換回替身，不當作已換上。
+        gl.getError()
+        upload(name, image)
+        if (gl.getError() !== gl.NO_ERROR) {
+          upload(name, standIns[name] ?? [0, 0, 0])
+          continue
+        }
+        arrived(name)
+      } catch {
+        // 保留替身。
+      }
+    }
+  }
+  return { gl, program, uniform, more, alive: () => alive }
 }
 
-export async function createSurface(canvas: HTMLCanvasElement) {
-  const { gl, program, uniform } = await build(canvas, fragment, { albedo, terrain, worldmap, nightmap, clouds, stars, sunmap })
+/**
+ * 依進站時刻決定哪些貼圖可以延後載入，讓天空先畫出來。只延後當下看不到或差別很小的：
+ * 日面與月面地形一律延後（圓盤很小）；月亮不在視野內時延後月面；太陽低於地平線 12° 以下時雲很暗、
+ * 地表只剩輪廓，延後雲與地表；太陽高於 10° 時銀河被天光蓋過，延後銀河；太陽高於 45° 時看得到的地球都在白天，延後夜燈。
+ * 地表、雲與銀河到齊後淡入（createSurface 的 fadeIn）。
+ * 回傳的順序就是之後下載的順序：月亮在視野內時月面地形排第一，其餘依畫面上的份量（地表、雲、夜燈、銀河佔的面積大）。
+ */
+function deferred(light: Lighting): Set<string> {
+  const later = new Set<string>()
+  if (light.moonVisible) later.add('terrain')
+  if (light.sunAlt < -12) later.add('worldmap').add('clouds')
+  if (light.sunAlt > 45) later.add('nightmap')
+  if (light.sunAlt > 10) later.add('stars')
+  if (!light.moonVisible) later.add('albedo')
+  return later.add('sunmap').add('terrain')
+}
+
+export async function createSurface(canvas: HTMLCanvasElement, light: Lighting) {
+  const { gl, program, uniform, more, alive } = await build(canvas, fragment, { albedo, terrain, worldmap, nightmap, clouds, stars, sunmap }, {}, false, deferred(light))
   const ground = uniform('ground')
   const bleed = 230
   // 真實星空（stars.ts）延後載入；載入前 starGain 為 0，著色器不讀取 starfield。
   const starGain = uniform('starGain')
   gl.uniform1i(uniform('starfield'), 7)
   gl.uniform1f(starGain, 0)
+  // 延後的地表、雲與銀河的淡入程度（sky.frag 的 arrive），1 為完整顯示。
+  const arrive = uniform('arrive')
+  gl.uniform3f(arrive, 1, 1, 1)
   let starfield: Starfield | undefined
   // 銀河依真實天球座標畫進畫面外緩衝（galaxy.ts），首頁著色器在 TEXTURE8 逐像素取樣；milky.webp 在 TEXTURE5。
   const galaxy = createGalaxy(gl, 5)
@@ -147,7 +240,7 @@ export async function createSurface(canvas: HTMLCanvasElement) {
   let compose: WebGLProgram | undefined
   try {
     compose = compile(gl, composite)
-    if (!gl.getProgramParameter(compose, gl.LINK_STATUS)) throw new Error('composite')
+    linked(gl, compose)
   } catch {
     compose = undefined
   }
@@ -171,7 +264,10 @@ export async function createSurface(canvas: HTMLCanvasElement) {
    *   往外下方劃出畫面，不經過名字、職稱、簡介與幽靈的對話框。
    * - 只在入夜後出現：太陽低於地平線 8° 開始淡入，12° 以下完整；整體亮度乘上 0.6，只是一道淡淡的光。
    */
+  let lastView: View | undefined, lastSeconds = 0
   function draw(view: View, seconds: number) {
+    lastView = view
+    lastSeconds = seconds
     const milkyway = galaxy.render(view.width, canvas.clientHeight, canvas.width, canvas.height)
     gl.useProgram(program)
     gl.viewport(0, 0, canvas.width, canvas.height)
@@ -217,6 +313,59 @@ export async function createSurface(canvas: HTMLCanvasElement) {
     } else {
       gl.uniform1i(stage, 0)
       gl.drawArrays(gl.TRIANGLES, 0, 3)
+    }
+  }
+  /**
+   * 下載進站時延後的貼圖。換上一張後讓畫面外緩衝重畫（銀河緩衝與不含星光的天空），再由 arrived 安排重畫。
+   */
+  function complete(arrived: () => void, instant: () => boolean) {
+    void more((name) => {
+      if (name === 'stars') galaxy.refresh()
+      stillKey = ''
+      const layer = fadingLayers.indexOf(name)
+      if (layer >= 0 && !instant()) fadeIn(layer, arrived, instant)
+      else arrived()
+    })
+  }
+  /**
+   * 延後的地表、雲與銀河到齊後在 0.6 秒內淡入，不會突然出現。只有淡入期間每一幀重畫不含星光的天空，幾層同時淡入時共用同一個迴圈。
+   * 偏好減少動態效果、暫停背景、自動降到第二級、首頁不在畫面上或分頁在背景時（instant 為真），直接換上；淡入途中變成這些狀態也立刻完成。
+   */
+  const fadingLayers = ['worldmap', 'clouds', 'stars']
+  const progress = [1, 1, 1], begun = [0, 0, 0]
+  let fading = false, faded = () => {}, skip = () => false
+  function setArrive() {
+    gl.useProgram(program)
+    gl.uniform3f(arrive, ...progress.map(k => k * k * (3 - 2 * k)) as [number, number, number])
+  }
+  function fadeIn(layer: number, done: () => void, instant: () => boolean) {
+    progress[layer] = begun[layer] = 0
+    faded = done
+    skip = instant
+    setArrive()
+    if (!fading) {
+      fading = true
+      requestAnimationFrame(fadeStep)
+    }
+  }
+  function fadeStep(t: number) {
+    if (!alive()) return
+    const now = skip()
+    let running = false
+    for (let i = 0; i < progress.length; i++) {
+      if (progress[i]! >= 1) continue
+      begun[i] ||= t
+      progress[i] = now ? 1 : Math.min(1, (t - begun[i]!) / 600)
+      if (progress[i]! < 1) running = true
+    }
+    setArrive()
+    stillKey = ''
+    if (running) {
+      if (lastView) draw(lastView, lastSeconds)
+      requestAnimationFrame(fadeStep)
+    } else {
+      fading = false
+      faded()
     }
   }
   /** 接上延後載入的星空。建立失敗時維持沒有星的天空。 */
@@ -267,7 +416,7 @@ export async function createSurface(canvas: HTMLCanvasElement) {
   function lower(factor: number) {
     quality = factor
   }
-  return { update, draw, attach, lower }
+  return { update, draw, attach, lower, complete }
 }
 
 /** 天空原型的延續層所需的畫面參數，座標以 CSS 像素、y 向下計。 */
@@ -297,6 +446,8 @@ export async function createNightSurface(canvas: HTMLCanvasElement, night: strin
   const { gl, uniform } = await build(canvas, library + night, { albedo, terrain, worldmap, nightmap, clouds, stars }, { worldmap: 1024, nightmap: 1024, clouds: 1024 }, true)
   const names = ['size', 'ground', 'sol', 'solarGlow', 'luna', 'rot', 'sunlight', 'globeAngles', 'spin', 'cloudDrift', 'band', 'veils', 'veilCount', 'lunar', 'terminatorSoftness'] as const
   const at = Object.fromEntries(names.map(name => [name, uniform(name)])) as Record<typeof names[number], WebGLUniformLocation | null>
+  // 延續層的貼圖一律到齊才建立，不需要淡入。
+  gl.uniform3f(uniform('arrive'), 1, 1, 1)
   return {
     canvas,
     draw(f: NightFrame) {

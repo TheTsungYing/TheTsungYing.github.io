@@ -44,6 +44,18 @@ function measure(body: Target, date: Date, site: Observer) {
   }
 }
 
+/** 進站時刻的光線條件：首頁天空依此決定哪些貼圖可以延後載入（render.ts）。 */
+export interface Lighting {
+  /** 太陽的高度角，度。 */
+  readonly sunAlt: number
+  /** 月亮是否在畫面的視野內。 */
+  readonly moonVisible: boolean
+}
+
+export function lighting(date: Date, site: Observer): Lighting {
+  return { sunAlt: measure(Body.Sun, date, site).alt, moonVisible: measure(Body.Moon, date, site).visible }
+}
+
 // 天空原型：月面亮側的方向。把太陽的方向投影到月球所在位置的天球切平面，以該處的
 // 天頂方向為上、觀測者的右手（朝南時的西方）為右，回傳由右起算、逆時針的角度。
 // 全程在三維計算，不經畫面投影，太陽在地平線下繞過天底時角度也連續。月球位置接近

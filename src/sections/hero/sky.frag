@@ -18,6 +18,7 @@ uniform float starGain;
 uniform sampler2D milkyway; // the Milky Way at its real position on the sky: see galaxy.ts
 uniform float milkyGain;    // extra brightness of the Milky Way once the sky is dark: see render.ts
 uniform int stage;          // 0 whole sky; 1 the still sky into a buffer for the composite pass: see render.ts
+uniform vec3 arrive;        // 0 to 1 while deferred layers fade in: surface map, clouds, Milky Way. 1 leaves them untouched: see render.ts
 const float pi=3.14159265359;
 const vec3 ink=vec3(.0392,.0471,.0588);
 float sat(float x){return clamp(x,0.,1.);}
@@ -130,12 +131,14 @@ vec3 earth(vec2 radial,float depth,float day,float side,float nearLight,float tw
   float night=1.-smoothstep(-.144,.012,sunCos);
   vec2 u=vec2(.5+longitude/(2.*pi),.5-latitude/pi);
   vec3 al=texture(worldmap,u).rgb;
+  if(arrive.x<1.)al=mix(vec3(.118,.231,.463),al,arrive.x);
   vec3 cities=texture(nightmap,u).rgb;
   vec2 cloudUV=u+vec2(.112-cloudDrift,.045);
   float cloudsA=texture(clouds,cloudUV).r;
   float detail=texture(clouds,u*vec2(3.6,3.6)+vec2(-cloudDrift*3.6,.03)).r;
   float cloudShadow=texture(clouds,cloudUV+vec2(.0018*side,.003)).r;
   float cover=sat(.86*cloudsA+detail*.42+.095*(detail-.5));
+  if(arrive.y<1.)cover*=arrive.y;
   float shade=sat(.3+.85*(cloudsA-cloudShadow));
   float sunlit=smoothstep(-.036,.063,sunCos);
   float light=sunlit*(.34+.66*sqrt(sat(sunCos)));
@@ -217,6 +220,7 @@ void main(){
   float keep=h>=-1.2?1.:0.;
   if(h>=-1.2){
     vec3 field=texelFetch(milkyway,ivec2(gl_FragCoord.xy),0).rgb;
+    if(arrive.z<1.)field*=arrive.z;
     // The extra gain fades in with darkness, so daylight and twilight keep their old, faint band.
     field*=mix(1.,milkyGain,1.-smoothstep(-14.,-4.,sol.z));
     // Moonlight washes out the band: up to 55% fainter under a full Moon high in the sky.
