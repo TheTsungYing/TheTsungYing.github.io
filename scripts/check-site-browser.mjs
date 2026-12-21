@@ -65,6 +65,7 @@ async function main() {
       for (const width of WIDTHS) {
         errors.length = 0
         await page('Emulation.setDeviceMetricsOverride', { width, height: HEIGHT, deviceScaleFactor: 1, mobile: width < 768 })
+        const navigated = Date.now()
         await page('Page.navigate', { url: `${server.origin}${path}` })
         for (let i = 0; i < 100; i++) {
           await sleep(100)
@@ -72,40 +73,84 @@ async function main() {
         }
         await sleep(SETTLE.load)
         // 由上到下捲過整頁，每一步記下最寬的 scrollWidth；捲到底之後再量一次。
+        // 不通過時要能判斷原因：記下發生在哪一次量測（第幾步、捲動位置、載入後幾毫秒），
+        // 以及右緣超出視窗、而且沒有被祖先裁掉的元素（含祖先路徑與方框位置）。
         let widest = 0
-        let culprit = ''
-        const measure = async () => {
+        let culprit
+        const measure = async (when) => {
           const result = await evaluate(`(() => {
             const de = document.documentElement
-            if (de.scrollWidth <= de.clientWidth) return { scroll: de.scrollWidth, client: de.clientWidth }
-            // 找出右緣超出視窗最多的元素，方便定位。
-            let worst, right = de.clientWidth
+            const client = de.clientWidth
+            if (de.scrollWidth <= client) return { scroll: de.scrollWidth, client }
+            const name = (element) => element.tagName.toLowerCase()
+              + (element.id ? '#' + element.id : '')
+              + (element.classList.length ? '.' + [...element.classList].slice(0, 3).join('.') : '')
+            const path = (element) => {
+              const parts = []
+              for (let node = element; node && node !== document.body && parts.length < 5; node = node.parentElement) parts.unshift(name(node))
+              return parts.join(' > ')
+            }
+            // 祖先的 overflow 不是 visible（或是 SVG 的內部元素）時，超出的部分被裁掉，不會造成捲動。
+            const clipped = (element) => {
+              // SVG 的內部元素由最近的 <svg> 決定：<svg> 預設裁掉超出 viewport 的內容。
+              const svg = element instanceof SVGElement ? element.ownerSVGElement : null
+              if (svg) return getComputedStyle(svg).overflowX !== 'visible' || clipped(svg)
+              for (let node = element.parentElement; node && node !== document.body; node = node.parentElement) {
+                if (getComputedStyle(node).overflowX !== 'visible') return node.getBoundingClientRect().right <= client
+              }
+              return false
+            }
+            const offenders = []
             for (const element of document.body.querySelectorAll('*')) {
               const box = element.getBoundingClientRect()
-              if (box.width > 0 && box.right > right) { right = box.right; worst = element }
+              if (box.width <= 0 || box.right <= client + 0.5 || clipped(element)) continue
+              // 元素自己或祖先正在位移（translate、transform 或進行中的動畫）時，超出可能只是動畫途中的暫時狀態。
+              let moving = ''
+              for (let node = element; node && node !== document.body; node = node.parentElement) {
+                const style = getComputedStyle(node)
+                const running = node.getAnimations().map((a) => a.animationName ?? a.transitionProperty ?? a.constructor.name)
+                const shifted = [style.translate, style.transform].filter((value) => value && value !== 'none')
+                if (running.length || shifted.length) {
+                  moving = name(node) + (running.length ? ' 動畫 ' + running.join(',') : '') + (shifted.length ? ' 位移 ' + shifted.join(' ') : '')
+                  break
+                }
+              }
+              offenders.push({
+                path: path(element),
+                left: Math.round(box.left),
+                right: Math.round(box.right),
+                width: Math.round(box.width),
+                moving,
+              })
             }
-            const name = worst ? worst.tagName.toLowerCase() + (worst.id ? '#' + worst.id : '') + (worst.classList.length ? '.' + [...worst.classList].slice(0, 2).join('.') : '') : ''
-            return { scroll: de.scrollWidth, client: de.clientWidth, name }
+            offenders.sort((a, b) => b.right - a.right)
+            return { scroll: de.scrollWidth, client, scrollY: Math.round(scrollY), offenders: offenders.slice(0, 5) }
           })()`)
           if (result.scroll - result.client > widest) {
             widest = result.scroll - result.client
-            culprit = result.name ?? ''
+            culprit = { ...result, when, elapsed: Date.now() - navigated }
           }
         }
-        await measure()
+        await measure('載入後')
         const steps = await evaluate('Math.ceil(document.documentElement.scrollHeight / (innerHeight * 0.8))')
         for (let step = 1; step <= steps; step++) {
           await evaluate(`window.scrollTo(0, ${step} * innerHeight * 0.8)`)
           await sleep(SETTLE.step)
-          await measure()
+          await measure(`捲動第 ${step}/${steps} 步`)
         }
         await sleep(SETTLE.end)
-        await measure()
+        await measure('捲到底之後')
 
         const label = `${path} ${width}px`
         if (widest > 0) {
           failed += 1
-          console.log(`FAIL ${label}：橫向捲動 ${widest}px${culprit ? `（最寬的元素：${culprit}）` : ''}`)
+          const { when, elapsed, scrollY, scroll, client, offenders } = culprit
+          console.log(`FAIL ${label}：橫向捲動 ${widest}px（${when}，scrollY ${scrollY}，導覽後 ${elapsed}ms，scrollWidth ${scroll}／clientWidth ${client}）`)
+          if (offenders.length === 0) console.log('     找不到沒被裁掉的超出元素（可能是捲動列、偽元素或已經消失的動畫造成）')
+          for (const item of offenders) {
+            console.log(`     ${item.path}：left ${item.left}、right ${item.right}、width ${item.width}`
+              + (item.moving ? `；正在移動的是 ${item.moving}` : ''))
+          }
         } else {
           console.log(`PASS ${label}：沒有橫向捲動`)
         }
