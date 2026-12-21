@@ -34,7 +34,7 @@ const projectData = [
       {
         id: 'structured-failures',
         title: '失敗以結構化結果回傳',
-        detail: '每種結果都有狀態與錯誤碼，並附建議動作，讓 agent 能修正後重送。無可行解視為答案，不視為失敗。',
+        detail: '每種結果都有狀態，失敗另附錯誤碼與建議動作，讓 agent 能修正後重送。無可行解視為答案，不視為失敗。',
         source: 'https://github.com/TheTsungYing/AnnealBridge#design-guarantees',
       },
       {
@@ -173,7 +173,7 @@ const projectData = [
       {
         id: 'bounded-keepalive',
         title: '自動續期有明確上限',
-        detail: '自動續期受次數、最小 context 大小與閒置時間三項限制，避免無人使用時持續消耗 token。',
+        detail: '自動續期受次數與最小 context 大小限制，並可另設閒置時間上限，避免無人使用時持續消耗 token。',
         source: 'https://github.com/TheTsungYing/claude-cache-bar#keeping-the-cache-warm',
       },
     ],
@@ -199,7 +199,7 @@ const projectData = [
     name: 'BettaByte',
     tagline: '住在桌布裡、有自主行為的鬥魚',
     summary:
-      'Windows 動態桌布：Three.js 繪製的 3D 水族箱裡有一隻鬥魚。牠有感官、需求與情緒，並會隨著使用者的對待方式慢慢改變。行為來自可解釋的機制，不使用機器學習。',
+      'Windows 動態桌布：Three.js 繪製的 3D 水族箱裡有一隻鬥魚。牠有感官、需求與情緒，並會隨著使用者的對待方式慢慢改變。行為來自可解釋的機制，不靠繁重的機器學習。',
     tier: 'featured',
     order: 4,
     pillars: ['cross-domain'],
@@ -219,7 +219,7 @@ const projectData = [
       },
       {
         id: 'explainable-behavior',
-        title: '以可解釋機制取代機器學習',
+        title: '以可解釋機制取代繁重的機器學習',
         detail: '真實感來自動畫、自然的運動與鬥魚的習性，每個行為都能追溯到具體的評分與狀態。',
         source: 'https://github.com/TheTsungYing/bettabyte/blob/main/docs/vision.md',
       },
