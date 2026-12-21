@@ -720,11 +720,11 @@ function build() {
       if (!project) return say(copy.cat.missing(`projects/${slug}`))
       say(project.name, 'key')
       say(project.summary)
-      say(copy.catProject.stack + project.stack.join('、'))
+      say(copy.catProject.stack + project.stack.join(copy.listSeparator))
       // 建立在第三方作品上的專案，和卡片一樣標明出處。
       if (project.credits?.length) {
         say(copy.catProject.credits)
-        for (const credit of project.credits) say(`  ${credit.label}  ${credit.href}：${credit.note}`)
+        for (const credit of project.credits) say(`  ${credit.label}  ${credit.href}${copy.colon}${credit.note}`)
       }
       say(copy.catProject.links)
       for (const link of project.links) say(`  ${link.label}  ${link.href}`)
@@ -762,7 +762,7 @@ function build() {
       }
       let problems: readonly string[]
       try {
-        problems = runCheck(id)
+        problems = runCheck(id, copy.colon)
       } catch (error) {
         // 檢查本身出錯也算沒通過，照實印出，後面幾項照常進行。
         problems = [error instanceof Error ? error.message : String(error)]

@@ -8,20 +8,22 @@
  */
 import { Clauses } from '../components/Clauses'
 import BaseLayout from '../layouts/BaseLayout.astro'
-import { site } from '../data'
+import { contentFor } from '../data/content'
 import { container, heading2, link } from '../styles/classes'
 
-const { terminal, title, description, home } = site.notFound
+const content = contentFor('zh-Hant')
+const { terminal, title, description, home } = content.site.notFound
+const { clauseBreak } = content.labels.phrasing
 ---
 
-<BaseLayout head="noindex" title={title}>
+<BaseLayout head="noindex" content={content} title={title}>
   <main id="main" class="not-found">
     <div class={`${container} py-16`}>
       <p class="mb-4 font-mono text-sm text-muted">
         {terminal.map((line) => <span class="block">{line}</span>)}
       </p>
-      <h1 class={`mb-3 ${heading2}`}><Clauses text={title} /></h1>
-      <p class="mb-6"><Clauses text={description} /></p>
+      <h1 class={`mb-3 ${heading2}`}><Clauses text={title} breaks={clauseBreak} /></h1>
+      <p class="mb-6"><Clauses text={description} breaks={clauseBreak} /></p>
       <a class={link} href="/">{home}</a>
     </div>
     <img

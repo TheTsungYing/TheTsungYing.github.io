@@ -1,8 +1,19 @@
-import { tourCopy, clipCopy, cacheCopy, tankCopy } from '../../data/exhibits'
 import type { Project } from '../../data'
+import type { SiteContent } from '../../data/content'
 import { ExternalLink } from '../../components/ExternalLink'
 import { dimensions, diameter, gap } from './measurements'
 import { ProjectThumb } from './ProjectThumb'
+
+/** 主要專案的展示文字（`content.exhibits`）。 */
+type ExhibitCopy = SiteContent['exhibits']
+/** 組字用的連接詞與標點（`content.labels.phrasing`）。 */
+type Phrasing = SiteContent['labels']['phrasing']
+
+interface ExhibitProps {
+  readonly project: Project
+  readonly copy: ExhibitCopy
+  readonly phrasing: Phrasing
+}
 
 function Replay() {
   return (
@@ -20,9 +31,19 @@ function Replay() {
     </svg>
   )
 }
-function SampleLink({ href, label, title }: { href: string; label: string; title: string }) {
+function SampleLink({
+  href,
+  label,
+  title,
+  phrasing,
+}: {
+  href: string
+  label: string
+  title: string
+  phrasing: Phrasing
+}) {
   return (
-    <ExternalLink href={href} className="sample-ref" label={`${label}（${title}）`}>
+    <ExternalLink href={href} className="sample-ref" label={phrasing.sampleLink(label, title)}>
       {label}
       <svg
         viewBox="0 0 16 16"
@@ -38,7 +59,8 @@ function SampleLink({ href, label, title }: { href: string; label: string; title
     </ExternalLink>
   )
 }
-function Tour({ project }: { project: Project }) {
+function Tour({ project, copy, phrasing }: ExhibitProps) {
+  const tourCopy = copy.tourCopy
   const repo = project.links.find((link) => link.kind === 'repo')?.href
   return (
     <figure className="exhibit bridge" data-exhibit="" data-state="static">
@@ -73,13 +95,15 @@ function Tour({ project }: { project: Project }) {
             href={repo + '/blob/main/examples/tsp.json'}
             label={tourCopy.sample}
             title={tourCopy.title}
+            phrasing={phrasing}
           />
         )}
       </figcaption>
     </figure>
   )
 }
-function Workshop({ project }: { project: Project }) {
+function Workshop({ project, copy, phrasing }: ExhibitProps) {
+  const clipCopy = copy.clipCopy
   const sample = project.links.find((link) => link.kind === 'example')
   const values = [
     [clipCopy.width, dimensions.join(' × ')],
@@ -106,17 +130,18 @@ function Workshop({ project }: { project: Project }) {
             <button type="button" key={label}>
               <span>{label}</span>
               <b>
-                {value} <small>mm</small>
+                {value} <small>{clipCopy.unit}</small>
               </b>
             </button>
           ))}
         </div>
-        {sample && <SampleLink href={sample.href} label={sample.label} title={clipCopy.title} />}
+        {sample && <SampleLink href={sample.href} label={sample.label} title={clipCopy.title} phrasing={phrasing} />}
       </figcaption>
     </figure>
   )
 }
-function Cache({ project }: { project: Project }) {
+function Cache({ project, copy }: ExhibitProps) {
+  const cacheCopy = copy.cacheCopy
   return (
     <figure className="exhibit cache-lab" data-exhibit="" data-state="static">
       <div className="show-stage cache-stage">
@@ -219,7 +244,8 @@ function Cache({ project }: { project: Project }) {
     </figure>
   )
 }
-function Aquarium({ project }: { project: Project }) {
+function Aquarium({ project, copy }: ExhibitProps) {
+  const tankCopy = copy.tankCopy
   return (
     <figure className="exhibit tank-lab" data-exhibit="" data-state="static">
       <div className="show-stage tank-stage">
@@ -313,16 +339,16 @@ function Aquarium({ project }: { project: Project }) {
   )
 }
 /** 順序由 featuredProjects 決定。未提供互動範例的專案照常顯示靜態內容。 */
-export function Exhibit({ project }: { readonly project: Project }) {
+export function Exhibit({ project, copy, phrasing }: ExhibitProps) {
   switch (project.slug) {
     case 'annealbridge':
-      return <Tour project={project} />
+      return <Tour project={project} copy={copy} phrasing={phrasing} />
     case 'ai-cad-workshop':
-      return <Workshop project={project} />
+      return <Workshop project={project} copy={copy} phrasing={phrasing} />
     case 'claude-cache-bar':
-      return <Cache project={project} />
+      return <Cache project={project} copy={copy} phrasing={phrasing} />
     case 'bettabyte':
-      return <Aquarium project={project} />
+      return <Aquarium project={project} copy={copy} phrasing={phrasing} />
     default:
       return null
   }

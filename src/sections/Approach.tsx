@@ -1,15 +1,13 @@
 import { SectionPath } from '../components/SectionPath'
 import { SplitText } from '../components/SplitText'
-import { site } from '../data'
-import type { WorkflowStep } from '../data'
+import type { Site, WorkflowLabels, WorkflowLoop, WorkflowStep } from '../data'
+import type { SiteContent } from '../data/content'
 import { displayTitle } from '../styles/classes'
 import { pixelText } from '../styles/pixelFont'
 import { Activity } from './activity/Activity'
 import type { ContributionCalendar } from './activity/calendar'
 import { ReturnMark, Workflow } from './Workflow'
 import { StepArt, WorkflowMark } from './WorkflowArt'
-
-const { workflow, workflowLoops, workflowLabels: labels, workflowNote } = site.approach
 
 interface StepGroup {
   readonly scope: WorkflowStep['scope']
@@ -30,9 +28,17 @@ function groupByScope(steps: readonly WorkflowStep[]): readonly StepGroup[] {
   return groups
 }
 
-function StepRow({ step }: { readonly step: WorkflowStep }) {
+function StepRow({
+  step,
+  loops,
+  labels,
+}: {
+  readonly step: WorkflowStep
+  readonly loops: readonly WorkflowLoop[]
+  readonly labels: WorkflowLabels
+}) {
   // 同一原因有多個起點時，讀到最後一個起點才補充一次。
-  const returns = workflowLoops.filter((loop) => loop.from.at(-1) === step.id)
+  const returns = loops.filter((loop) => loop.from.at(-1) === step.id)
   return (
     <li className="flow-entry">
       <span className={step.actor === 'human' ? 'text-accent' : 'text-agent'}>
@@ -62,7 +68,8 @@ function StepRow({ step }: { readonly step: WorkflowStep }) {
   )
 }
 
-function WorkflowList() {
+function WorkflowList({ approach }: { readonly approach: Site['approach'] }) {
+  const { workflow, workflowLoops, workflowLabels: labels } = approach
   return (
     <details className="flow-list">
       <summary>
@@ -80,11 +87,11 @@ function WorkflowList() {
             <li key="batch" className="flow-inset">
               <span className="font-mono text-xs text-muted">{labels.batch}</span>
               <ol>
-                {group.steps.map((step) => <StepRow key={step.id} step={step} />)}
+                {group.steps.map((step) => <StepRow key={step.id} step={step} loops={workflowLoops} labels={labels} />)}
               </ol>
             </li>
           ) : (
-            group.steps.map((step) => <StepRow key={step.id} step={step} />)
+            group.steps.map((step) => <StepRow key={step.id} step={step} loops={workflowLoops} labels={labels} />)
           ),
         )}
       </ol>
@@ -93,8 +100,15 @@ function WorkflowList() {
 }
 
 /** `calendar` 是建置時取得的 GitHub 貢獻日曆；取不到時省略，結尾的貢獻格子整塊不輸出。 */
-export function Approach({ calendar }: { readonly calendar?: ContributionCalendar | undefined }) {
-  const { title, statement, responsibilities } = site.approach
+export function Approach({
+  content,
+  calendar,
+}: {
+  readonly content: SiteContent
+  readonly calendar?: ContributionCalendar | undefined
+}) {
+  const { site, locale } = content
+  const { title, statement, responsibilities, workflow, workflowNote } = site.approach
   return (
     <section
       id="approach"
@@ -112,7 +126,7 @@ export function Approach({ calendar }: { readonly calendar?: ContributionCalenda
               data-reveal-item=""
             >
               <SectionPath path={site.sectionPaths.approach} />
-              <SplitText text={pixelText(title)} />
+              <SplitText text={pixelText(title)} lang={locale.htmlLang} />
             </h2>
             <p className="mt-4 text-pretty leading-relaxed md:text-lg md:leading-loose" data-reveal-item="">
               {statement}
@@ -134,12 +148,12 @@ export function Approach({ calendar }: { readonly calendar?: ContributionCalenda
         </div>
         {workflow.length > 0 && (
           <div data-reveal="">
-            <Workflow />
+            <Workflow approach={site.approach} />
             <p className="mt-3 text-sm text-pretty text-muted md:text-center">{workflowNote}</p>
-            <WorkflowList />
+            <WorkflowList approach={site.approach} />
           </div>
         )}
-        {calendar && <Activity calendar={calendar} />}
+        {calendar && <Activity calendar={calendar} copy={content.activity.activityCopy} />}
       </div>
     </section>
   )

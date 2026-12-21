@@ -1,5 +1,5 @@
-import { projectAnchorId } from '../data'
 import type { Project } from '../data'
+import { projectAnchorId } from '../lib/anchors'
 import { link } from '../styles/classes'
 
 interface ProjectAnchorProps {

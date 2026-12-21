@@ -1,13 +1,37 @@
 import type { CSSProperties } from 'react'
-import { site } from '../data'
-import type { WorkflowLoop, WorkflowStep } from '../data'
+import type { Site, WorkflowLabels, WorkflowLoop, WorkflowStep } from '../data'
 import { StepArt, WorkflowMark } from './WorkflowArt'
 import './workflow.css'
 
-const { workflow, workflowLabels: labels, workflowLoops } = site.approach
-const batchStart = workflow.findIndex((step) => step.scope === 'batch')
-const batchEnd = workflow.findLastIndex((step) => step.scope === 'batch')
-const byId = (id: string) => workflow.findIndex((step) => step.id === id)
+type Approach = Site['approach']
+
+/** 流程圖各部分共用的資料：步驟、退回線、標籤，以及由步驟順序推得的位置與時間。 */
+interface Flow {
+  readonly workflow: readonly WorkflowStep[]
+  readonly loops: readonly WorkflowLoop[]
+  readonly labels: WorkflowLabels
+  readonly batchStart: number
+  readonly batchEnd: number
+  readonly byId: (id: string) => number
+  /** 每一站亮起的時間（毫秒）。 */
+  readonly arrival: readonly number[]
+}
+
+// 主線只往前走一次，停點多留一拍，批次內以併行的線表示可同時進行。
+// 依「主幹 → 停點 → 批次 → 停點 → 發佈」的順序，最後一站的動作在 4 秒內結束。
+function flowOf({ workflow, workflowLoops, workflowLabels }: Approach): Flow {
+  return {
+    workflow,
+    loops: workflowLoops,
+    labels: workflowLabels,
+    batchStart: workflow.findIndex((step) => step.scope === 'batch'),
+    batchEnd: workflow.findLastIndex((step) => step.scope === 'batch'),
+    byId: (id: string) => workflow.findIndex((step) => step.id === id),
+    arrival: workflow.map((_, index) =>
+      100 + index * 260 + workflow.slice(0, index).filter((step) => step.gate).length * 220,
+    ),
+  }
+}
 
 // 站點和路線共用座標。手機沿著三列來回走。
 const wide = {
@@ -32,12 +56,6 @@ function position(index: number) {
   }
 }
 
-// 主線只往前走一次，停點多留一拍，批次內以併行的線表示可同時進行。
-// 依「主幹 → 停點 → 批次 → 停點 → 發佈」的順序，最後一站的動作在 4 秒內結束。
-const arrival = workflow.map((_, index) =>
-  100 + index * 260 + workflow.slice(0, index).filter((step) => step.gate).length * 220,
-)
-
 function actorColor(actor: WorkflowStep['actor']) {
   return actor === 'human' ? 'text-accent' : 'text-agent'
 }
@@ -46,7 +64,7 @@ function actorColor(actor: WorkflowStep['actor']) {
 type Curve = [number, number, number, number, number, number, number, number]
 
 // 退回線從圖示邊緣出發，箭頭停在目的地光圈外，短距離也看得見方向。
-function returnCurve(layout: typeof wide, from: string, to: string): Curve {
+function returnCurve({ workflow, byId }: Flow, layout: typeof wide, from: string, to: string): Curve {
   const [sx, sy] = layout.stops[byId(from)]
   const [x, y] = layout.stops[byId(to)]
   if (workflow[byId(to)].scope === 'trunk') {
@@ -76,14 +94,15 @@ function arrowHead([, , , , cx, cy, x, y]: Curve) {
   return `M${wing(-4.5)}L${x} ${y}L${wing(4.5)}`
 }
 
-function Route({ layout, loop }: { layout: typeof wide; loop?: WorkflowLoop }) {
+function Route({ flow, layout, loop }: { flow: Flow; layout: typeof wide; loop?: WorkflowLoop }) {
   const { width, height, stops, bends } = layout
+  const { workflow, batchStart, batchEnd, arrival } = flow
   return (
     <svg aria-hidden="true" viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none"
       className={layout === small ? 'flow-route flow-small' : 'flow-route flow-wide'}
       fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
       {loop ? loop.from.map((id) => {
-        const curve = returnCurve(layout, id, loop.to)
+        const curve = returnCurve(flow, layout, id, loop.to)
         const [sx, sy, ...rest] = curve
         const d = `M${sx} ${sy}C${rest.join(' ')}`
         return (
@@ -109,7 +128,8 @@ function Route({ layout, loop }: { layout: typeof wide; loop?: WorkflowLoop }) {
   )
 }
 
-function Stage({ step, index }: { step: WorkflowStep; index: number }) {
+function Stage({ flow, step, index }: { flow: Flow; step: WorkflowStep; index: number }) {
+  const { labels, arrival } = flow
   const style = {
     ...position(index),
     '--arrival': `${arrival[index]}ms`,
@@ -157,7 +177,8 @@ export function ReturnMark() {
   )
 }
 
-function ReturnRoute({ loop }: { loop: WorkflowLoop }) {
+function ReturnRoute({ flow, loop }: { flow: Flow; loop: WorkflowLoop }) {
+  const { workflow, labels, byId } = flow
   const target = workflow[byId(loop.to)]
   return (
     <label className="flow-option flow-return contents">
@@ -178,8 +199,8 @@ function ReturnRoute({ loop }: { loop: WorkflowLoop }) {
           <path className="flow-retry" d="M9 11.5a6 6 0 1 1-.3 4.5M9 7.5v4h4" />
         </svg>
       </span>
-      <Route layout={wide} loop={loop} />
-      <Route layout={small} loop={loop} />
+      <Route flow={flow} layout={wide} loop={loop} />
+      <Route flow={flow} layout={small} loop={loop} />
       <span className="flow-destination" aria-hidden="true" style={position(byId(loop.to)) as CSSProperties}>
         <svg className="wf-line" viewBox="0 0 48 48">
           <circle className="wf-dashed" cx="24" cy="24" r="23" />
@@ -196,7 +217,9 @@ function ReturnRoute({ loop }: { loop: WorkflowLoop }) {
   )
 }
 
-export function Workflow() {
+export function Workflow({ approach }: { readonly approach: Approach }) {
+  const flow = flowOf(approach)
+  const { workflow, labels, loops } = flow
   return (
     <div className="workflow mt-10 md:mt-12">
       <div className="flow-tools">
@@ -211,12 +234,12 @@ export function Workflow() {
         </button>
       </div>
       <div className="flow-map" role="radiogroup" aria-labelledby="approach-title">
-        <Route layout={wide} />
-        <Route layout={small} />
+        <Route flow={flow} layout={wide} />
+        <Route flow={flow} layout={small} />
         <span className="flow-batch">{labels.batch}</span>
-        {workflow.map((step, index) => <Stage key={step.id} step={step} index={index} />)}
+        {workflow.map((step, index) => <Stage key={step.id} flow={flow} step={step} index={index} />)}
         <img className="flow-ghost" src="/images/ghost-coding.webp" alt="" width="720" height="491" loading="lazy" draggable={false} data-ghost="" data-poke="hop" />
-        {workflowLoops.map((loop) => <ReturnRoute key={loop.id} loop={loop} />)}
+        {loops.map((loop) => <ReturnRoute key={loop.id} flow={flow} loop={loop} />)}
       </div>
     </div>
   )

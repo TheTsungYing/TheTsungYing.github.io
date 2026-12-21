@@ -1,8 +1,10 @@
 import type { CSSProperties } from 'react'
-import { activityCopy as copy } from '../../data'
+import type { SiteContent } from '../../data/content'
 import type { ContributionCalendar } from './calendar'
 import { CELL, PITCH, columnCount, dayAt, encodeCalendar, totalOf } from './calendar'
 import './activity.css'
+
+type ActivityCopy = SiteContent['activity']['activityCopy']
 
 /** 月份標示之間至少隔幾欄，避免相鄰的月份文字重疊。 */
 const MONTH_GAP = 3
@@ -10,13 +12,13 @@ const MONTH_GAP = 3
 const thousands = new Intl.NumberFormat('en-US')
 
 /** 每一欄第一天所在的月份，換月的欄標上月份；太靠近下一個標示的就略過。 */
-function monthLabels(calendar: ContributionCalendar, columns: number) {
+function monthLabels(calendar: ContributionCalendar, columns: number, months: ActivityCopy['months']) {
   const labels: { column: number; text: string }[] = []
   let previous = -1
   for (let column = 0; column < columns; column++) {
     const first = Math.max(0, column * 7 - (dayAt(calendar, 0).row))
     const { month } = dayAt(calendar, first)
-    if (month !== previous) labels.push({ column, text: copy.months[month - 1] })
+    if (month !== previous) labels.push({ column, text: months[month - 1] })
     previous = month
   }
   return labels.filter((label, i) => {
@@ -32,7 +34,13 @@ function monthLabels(calendar: ContributionCalendar, columns: number) {
  * 每天的日期、次數與等級寫在 SVG 的 data 屬性，供瀏覽器端的幽靈（ghost.ts）讀取。
  * 沒有 JS 時是亮好的格子與停在最後一天的幽靈。
  */
-export function Activity({ calendar }: { readonly calendar: ContributionCalendar }) {
+export function Activity({
+  calendar,
+  copy,
+}: {
+  readonly calendar: ContributionCalendar
+  readonly copy: ActivityCopy
+}) {
   const columns = columnCount(calendar)
   const width = columns * PITCH - (PITCH - CELL)
   const height = 7 * PITCH - (PITCH - CELL)
@@ -55,7 +63,7 @@ export function Activity({ calendar }: { readonly calendar: ContributionCalendar
       </div>
       <div className="activity-stage" style={ghostAt}>
         <div className="activity-months" aria-hidden="true">
-          {monthLabels(calendar, columns).map(({ column, text }) => (
+          {monthLabels(calendar, columns, copy.months).map(({ column, text }) => (
             <span key={column} style={{ left: `${((column * PITCH) / width) * 100}%` }}>{text}</span>
           ))}
         </div>

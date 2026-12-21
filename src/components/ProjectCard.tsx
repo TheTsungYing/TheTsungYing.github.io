@@ -1,10 +1,10 @@
-import { collection, statusCopy } from '../data/exhibits'
-import { projectLabels } from '../data/labels'
 import type { ReactNode } from 'react'
 import { ProjectMark } from './ProjectMark'
 import { SplitText } from './SplitText'
-import { pillars, projectAnchorId } from '../data'
 import type { Project, ProjectSlug } from '../data'
+import type { SiteContent } from '../data/content'
+import type { Pillar } from '../data/types'
+import { projectAnchorId } from '../lib/anchors'
 import { bulletList, heading4, metaText } from '../styles/classes'
 import { ExternalLink } from './ExternalLink'
 import { ProjectLinks } from './ProjectLinks'
@@ -13,6 +13,18 @@ import type { ProjectStatus } from '../sections/projects/status'
 
 interface ProjectCardProps {
   readonly project: Project
+  /** 「我在意的三件事」（`content.pillars`），列出專案對應的項目名稱。 */
+  readonly pillars: readonly Pillar[]
+  /** 主要專案的介面文字（`content.exhibits.collection`）。 */
+  readonly collection: SiteContent['exhibits']['collection']
+  /** 狀態列的文字（`content.exhibits.statusCopy`）。 */
+  readonly statusCopy: SiteContent['exhibits']['statusCopy']
+  /** 小節標題與欄位標籤（`content.labels.projectLabels`）。 */
+  readonly labels: SiteContent['labels']['projectLabels']
+  /** 組字用的連接詞與標點（`content.labels.phrasing`）。 */
+  readonly phrasing: SiteContent['labels']['phrasing']
+  /** 頁面語言的 BCP 47 標籤（`content.locale.htmlLang`），供標題分字使用。 */
+  readonly lang: string
   /** 建置時向 GitHub 取得的狀態；沒有時不輸出狀態列。 */
   readonly status?: ProjectStatus
   /** 專案的實際展示，放在摘要之後。 */
@@ -42,7 +54,17 @@ const subsectionClass = 'mt-6 [&>:last-child]:mb-0'
 const subheadingClass = `mb-3 ${heading4}`
 
 /** 主要專案的完整內容，不需展開就能看到展示。卡片標題為 h3，小節標題為 h4。 */
-export function ProjectCard({ project, status, children }: ProjectCardProps) {
+export function ProjectCard({
+  project,
+  pillars,
+  collection,
+  statusCopy,
+  labels,
+  phrasing,
+  lang,
+  status,
+  children,
+}: ProjectCardProps) {
   const anchorId = projectAnchorId(project.slug)
   const headingId = `${anchorId}-title`
   const layout = layouts[project.slug as ProjectSlug] ?? 'atlas'
@@ -67,7 +89,7 @@ export function ProjectCard({ project, status, children }: ProjectCardProps) {
       <header className="case-head">
         <h3 id={headingId} className="case-name" aria-label={project.name}>
           <ProjectMark slug={project.slug} />
-          <SplitText text={project.name} />
+          <SplitText text={project.name} lang={lang} />
         </h3>
         <p className="case-tagline">{project.tagline}</p>
         {status !== undefined && (
@@ -95,7 +117,7 @@ export function ProjectCard({ project, status, children }: ProjectCardProps) {
 
       {lead !== undefined && (
         <section className="decisions">
-          <h4>{projectLabels.decisions}</h4>
+          <h4>{labels.decisions}</h4>
           <div className="decision-lead">
             <p className={`decision-title text-balance${companion ? ' has-ghost' : ''}`}>
               {lead.title}
@@ -116,21 +138,21 @@ export function ProjectCard({ project, status, children }: ProjectCardProps) {
             </p>
             <p>{lead.detail}</p>
             {lead.source && (
-              <ExternalLink href={lead.source} label={`「${lead.title}」的${projectLabels.source}`}>
-                {projectLabels.source}
+              <ExternalLink href={lead.source} label={phrasing.decisionSource(lead.title, labels.source)}>
+                {labels.source}
               </ExternalLink>
             )}
           </div>
           {extra.length > 0 && (
             <ul>
               {extra.map((decision) => (
-                <li key={decision.title}>
+                <li key={decision.id}>
                   <details className="decision-extra">
                     <summary>{decision.title}</summary>
                     <p>{decision.detail}</p>
                     {decision.source && (
-                      <ExternalLink href={decision.source} label={`「${decision.title}」的${projectLabels.source}`}>
-                        {projectLabels.source}
+                      <ExternalLink href={decision.source} label={phrasing.decisionSource(decision.title, labels.source)}>
+                        {labels.source}
                       </ExternalLink>
                     )}
                   </details>
@@ -187,7 +209,7 @@ export function ProjectCard({ project, status, children }: ProjectCardProps) {
           )}
           {project.facts.length > 0 && (
             <section className={subsectionClass}>
-              <h4 className={subheadingClass}>{projectLabels.facts}</h4>
+              <h4 className={subheadingClass}>{labels.facts}</h4>
               <ul className={bulletList}>
                 {project.facts.map((fact) => (
                   <li key={fact}>{fact}</li>
@@ -198,7 +220,7 @@ export function ProjectCard({ project, status, children }: ProjectCardProps) {
 
           {project.caveats.length > 0 && (
             <section className={subsectionClass}>
-              <h4 className={subheadingClass}>{projectLabels.caveats}</h4>
+              <h4 className={subheadingClass}>{labels.caveats}</h4>
               <ul className={bulletList}>
                 {project.caveats.map((caveat) => (
                   <li key={caveat}>{caveat}</li>
@@ -209,11 +231,13 @@ export function ProjectCard({ project, status, children }: ProjectCardProps) {
 
           {credits.length > 0 && (
             <section className={subsectionClass}>
-              <h4 className={subheadingClass}>{projectLabels.credits}</h4>
+              <h4 className={subheadingClass}>{labels.credits}</h4>
               <ul className={bulletList}>
                 {credits.map((credit) => (
                   <li key={credit.href}>
-                    <ExternalLink href={credit.href}>{credit.label}</ExternalLink>：{credit.note}
+                    <ExternalLink href={credit.href}>{credit.label}</ExternalLink>
+                    {phrasing.colon}
+                    {credit.note}
                   </li>
                 ))}
               </ul>
@@ -222,30 +246,30 @@ export function ProjectCard({ project, status, children }: ProjectCardProps) {
 
           {project.stack.length > 0 && (
             <section className={subsectionClass}>
-              <h4 className={subheadingClass}>{projectLabels.stack}</h4>
-              <TagList items={project.stack} label={`${project.name} ${projectLabels.stack}`} />
+              <h4 className={subheadingClass}>{labels.stack}</h4>
+              <TagList items={project.stack} label={phrasing.projectStack(project.name, labels.stack)} />
             </section>
           )}
 
           {project.links.length > 0 && (
             <section className={subsectionClass}>
-              <h4 className={subheadingClass}>{projectLabels.links}</h4>
-              <ProjectLinks project={project} />
+              <h4 className={subheadingClass}>{labels.links}</h4>
+              <ProjectLinks project={project} phrasing={phrasing} />
             </section>
           )}
 
           {project.license !== undefined && (
             <section className={subsectionClass}>
-              <h4 className={subheadingClass}>{projectLabels.license}</h4>
+              <h4 className={subheadingClass}>{labels.license}</h4>
               <p>{project.license}</p>
             </section>
           )}
           <p className="case-stage">{project.stage}</p>
-          {pillarTitles.length > 0 && <p className={metaText}>{collection.cares}{pillarTitles.join('／')}</p>}
+          {pillarTitles.length > 0 && <p className={metaText}>{collection.cares}{pillarTitles.join(phrasing.pillarSeparator)}</p>}
         </details>
         {repo && (
           <p className="case-actions">
-            <ExternalLink href={repo.href} label={`${project.name} 的 ${repo.label}`}>
+            <ExternalLink href={repo.href} label={phrasing.ownedLink(project.name, repo.label)}>
               {repo.label} <span aria-hidden="true">↗</span>
             </ExternalLink>
           </p>

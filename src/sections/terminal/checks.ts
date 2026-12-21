@@ -29,7 +29,7 @@ function parsed(href: string) {
   }
 }
 
-const checks: Record<CheckId, () => readonly string[]> = {
+const checks: Record<CheckId, (colon: string) => readonly string[]> = {
   anchors() {
     const missing = Array.from(document.querySelectorAll('a[href^="#"]'), (link) => link.getAttribute('href') ?? '')
       .filter((href) => href.length > 1 && !document.getElementById(href.slice(1)) && !document.getElementById(decoded(href.slice(1))))
@@ -65,12 +65,13 @@ const checks: Record<CheckId, () => readonly string[]> = {
     }
     return [...repeated]
   },
-  headings() {
+  /** `colon` 是標題層級與標題文字之間的標點，取自 data/terminal.ts（與頁面共用 labels.ts 的 phrasing）。 */
+  headings(colon) {
     const skips: string[] = []
     let previous = 0
     for (const heading of document.querySelectorAll('h1, h2, h3, h4, h5, h6')) {
       const level = Number(heading.tagName[1])
-      if (level > previous + 1) skips.push(`h${previous || '?'} → h${level}：${heading.textContent?.trim().slice(0, 16) ?? ''}`)
+      if (level > previous + 1) skips.push(`h${previous || '?'} → h${level}${colon}${heading.textContent?.trim().slice(0, 16) ?? ''}`)
       previous = level
     }
     return skips
@@ -79,6 +80,6 @@ const checks: Record<CheckId, () => readonly string[]> = {
 
 export const checkOrder: readonly CheckId[] = ['anchors', 'images', 'h1', 'rel', 'ids', 'headings']
 
-export function runCheck(id: CheckId): readonly string[] {
-  return sample(checks[id]())
+export function runCheck(id: CheckId, colon: string): readonly string[] {
+  return sample(checks[id](colon))
 }

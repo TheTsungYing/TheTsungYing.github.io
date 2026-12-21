@@ -53,6 +53,8 @@ export const clipCopy = {
   title: '桌邊集線座',
   help: '選擇量測項目，查看對應位置。',
   sizes: 'STEP 量測位置',
+  /** 量測按鈕數值後面的單位。 */
+  unit: 'mm',
 } as const
 export const cacheCopy = {
   stage: '模擬倒數',

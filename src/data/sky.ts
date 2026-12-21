@@ -88,6 +88,11 @@ const locate = {
 } as const
 const status = { below: '地平線下', outside: '視野外', partial: '部分露出', zenith: '接近天頂', above: '地平線上' } as const
 const position = { azimuth: '方位 ', apparent: '中心視高度 ', geometric: '幾何高度 ', lit: '受光 ' } as const
+/**
+ * controls.ts 組字用的樣板與分隔：`{名稱}` 由程式代入。zone 是觀測面板底部的時區（place 為地點或「裝置時區」，
+ * offset 如「+08:00」）；clock 是時間按鈕的 aria-label，後面接 `clock.adjust`；separator 分隔位置讀數的各項。
+ */
+const format = { zone: '{place} UTC{offset}', clock: '{place} {date} {time}', separator: '　' } as const
 
 /**
  * 首頁天空控制與觀測面板的介面文字。Horizon.astro 與 SiteHeader.tsx 在建置時寫進 HTML；
@@ -142,6 +147,6 @@ export const skyPanelText = {
 } as const
 
 /** controls.ts 執行時需要的文字，Horizon.astro 以 JSON 寫進 #horizon 的 data-text。 */
-export const skyScriptText = { toggle, clock, paths, play, motion, locate, status, position } as const
+export const skyScriptText = { toggle, clock, paths, play, motion, locate, status, position, format } as const
 
 export type SkyScriptText = typeof skyScriptText

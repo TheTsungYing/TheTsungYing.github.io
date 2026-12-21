@@ -1,10 +1,9 @@
 import type { CSSProperties } from 'react'
-import { site } from '../data'
-
-const graphemes = new Intl.Segmenter(site.lang, { granularity: 'grapheme' })
 
 interface SplitTextProps {
   readonly text: string
+  /** 頁面語言的 BCP 47 標籤（`Locale.htmlLang`），依它建立分字用的 `Intl.Segmenter`。 */
+  readonly lang: string
 }
 
 /**
@@ -14,8 +13,8 @@ interface SplitTextProps {
  * 由使用的標題以 `aria-label` 提供同一份完整文字。拆開的字仍是可選取、可複製的原文，字之間不插入任何字元；
  * 英文以空白分詞，詞內不斷行。`--c` 是字的順序，`--n` 是字數，樣式在 `src/styles/motion.css`。
  */
-export function SplitText({ text }: SplitTextProps) {
-  const { tokens, count } = tokenize(text)
+export function SplitText({ text, lang }: SplitTextProps) {
+  const { tokens, count } = tokenize(text, new Intl.Segmenter(lang, { granularity: 'grapheme' }))
   return (
     <span className="split-text" aria-hidden="true" style={{ '--n': count } as CSSProperties}>
       {tokens.map((token, tokenIndex) =>
@@ -42,7 +41,10 @@ interface Word {
 }
 
 /** 空白原樣保留為字串，其餘拆成詞。字的順序在這裡算完，render 階段只讀取。 */
-function tokenize(text: string): { readonly tokens: readonly (string | Word)[]; readonly count: number } {
+function tokenize(
+  text: string,
+  graphemes: Intl.Segmenter,
+): { readonly tokens: readonly (string | Word)[]; readonly count: number } {
   const tokens: (string | Word)[] = []
   let count = 0
   for (const part of text.split(/(\s+)/)) {

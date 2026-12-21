@@ -2,37 +2,50 @@ import { ProjectAnchor } from '../components/ProjectAnchor'
 import { ProjectMark } from '../components/ProjectMark'
 import { SectionPath } from '../components/SectionPath'
 import { SplitText } from '../components/SplitText'
-import { capabilities, findProject, projectAnchorId, projects, site, techIndex } from '../data'
 import type { Project } from '../data'
-import { capabilityLabels, sectionTitles } from '../data/labels'
+import type { SiteContent } from '../data/content'
+import { projectAnchorId } from '../lib/anchors'
 import { container, displayTitle, inlineList, metaText, section } from '../styles/classes'
 import { pixelText } from '../styles/pixelFont'
 import { CapabilityIcon } from './CapabilityArt'
 import './capabilities.css'
 
-const evidenceSlugs = new Set<string>(capabilities.flatMap((work) => work.evidence))
-const evidence = projects.filter(({ slug }) => evidenceSlugs.has(slug))
-const techProjects = projects.filter((project) => project.stack.length > 0)
 const workId = (id: string) => `cap-work-${id}`
 const techId = (index: number) => `cap-tech-${index}`
 const choiceId = (project: Project, compact = false) =>
   `cap-${compact ? 'stack' : 'proof'}-${project.slug}`
 const nameId = (id: string) => `${id}-name`
 
+interface Wire {
+  readonly key: string
+  readonly from: string
+  readonly to: string
+  readonly d: string
+}
+
+/** 佐證專案：至少被一項工作引用的專案，依專案資料的順序排列。 */
+function evidenceOf(content: SiteContent): readonly Project[] {
+  const evidenceSlugs = new Set<string>(content.capabilities.flatMap((work) => work.evidence))
+  return content.projects.filter(({ slug }) => evidenceSlugs.has(slug))
+}
+
 // 兩側各自等分高度，SVG 與格線共用百分比座標，文字換行也能對準連接點。
-const wires = capabilities.flatMap((work, i) => {
-  const start = ((i + 0.5) * 100) / capabilities.length
-  return work.evidence.map((slug) => {
-    const j = evidence.findIndex((project) => project.slug === slug)
-    const end = ((j + 0.5) * 100) / evidence.length
-    return {
-      key: `${work.id}-${slug}`,
-      from: workId(work.id),
-      to: choiceId(evidence[j]),
-      d: `M0 ${start}C48 ${start} 52 ${end} 100 ${end}`,
-    }
+function wiresOf(content: SiteContent, evidence: readonly Project[]): readonly Wire[] {
+  const { capabilities } = content
+  return capabilities.flatMap((work, i) => {
+    const start = ((i + 0.5) * 100) / capabilities.length
+    return work.evidence.map((slug) => {
+      const j = evidence.findIndex((project) => project.slug === slug)
+      const end = ((j + 0.5) * 100) / evidence.length
+      return {
+        key: `${work.id}-${slug}`,
+        from: workId(work.id),
+        to: choiceId(evidence[j]),
+        d: `M0 ${start}C48 ${start} 52 ${end} 100 ${end}`,
+      }
+    })
   })
-})
+}
 
 function Thumbnail({ project }: { readonly project: Project }) {
   const image = project.thumbnail
@@ -55,16 +68,18 @@ function Thumbnail({ project }: { readonly project: Project }) {
 }
 
 function ProjectChoice({
+  content,
   project,
   compact = false,
 }: {
+  readonly content: SiteContent
   readonly project: Project
   readonly compact?: boolean
 }) {
   const { name, slug } = project
   const related = compact
-    ? techIndex.flatMap((tech, i) => (tech.projects.includes(project) ? [techId(i)] : []))
-    : capabilities
+    ? content.techIndex.flatMap((tech, i) => (tech.projects.includes(project) ? [techId(i)] : []))
+    : content.capabilities
         .filter((work) => work.evidence.some((id) => id === slug))
         .map(({ id }) => workId(id))
   const id = choiceId(project, compact)
@@ -102,7 +117,7 @@ function ProjectChoice({
 }
 
 /** 全部連線常駐顯示；選取時以上層的強調色連線疊在原線上。 */
-function Connections() {
+function Connections({ wires }: { readonly wires: readonly Wire[] }) {
   return (
     <svg
       className="cap-wires"
@@ -125,13 +140,16 @@ function Connections() {
   )
 }
 
-function WorkMap() {
+function WorkMap({ content }: { readonly content: SiteContent }) {
+  const { capabilities, findProject, site, locale } = content
+  const { capabilityLabels, sectionTitles } = content.labels
+  const evidence = evidenceOf(content)
   return (
     <div className="cap-map" data-explorer="">
       <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2" data-reveal-item="">
         <h2 id="capabilities-title" className={displayTitle} aria-label={sectionTitles.capabilities}>
           <SectionPath path={site.sectionPaths.capabilities} />
-          <SplitText text={pixelText(sectionTitles.capabilities)} />
+          <SplitText text={pixelText(sectionTitles.capabilities)} lang={locale.htmlLang} />
         </h2>
         <span className="cap-label cap-enhanced ml-auto">{capabilityLabels.evidence}</span>
       </div>
@@ -157,10 +175,10 @@ function WorkMap() {
             )
           })}
         </div>
-        <Connections />
+        <Connections wires={wiresOf(content, evidence)} />
         <div className="cap-projects">
           {evidence.map((project) => (
-            <ProjectChoice key={project.slug} project={project} />
+            <ProjectChoice key={project.slug} content={content} project={project} />
           ))}
         </div>
       </div>
@@ -194,7 +212,10 @@ function WorkMap() {
   )
 }
 
-function Technologies() {
+function Technologies({ content }: { readonly content: SiteContent }) {
+  const { techIndex } = content
+  const techProjects = content.projects.filter((project) => project.stack.length > 0)
+  const { techLabels } = content.labels
   return (
     <details
       className="cap-tools mt-6 border-t border-line"
@@ -204,7 +225,7 @@ function Technologies() {
     >
       <summary>
         <h3 className="flex min-h-16 items-center justify-between text-lg font-semibold">
-          專案使用的技術
+          {techLabels.title}
           <svg
             width="20"
             height="20"
@@ -219,7 +240,7 @@ function Technologies() {
           </svg>
         </h3>
       </summary>
-      <p className={metaText}>依使用的專案數量排列，描述專案內容，不代表個人熟練程度。</p>
+      <p className={metaText}>{techLabels.note}</p>
       <div className="cap-finder mt-4">
         <ul className="cap-tags">
           {techIndex.map((tech, i) => (
@@ -248,7 +269,7 @@ function Technologies() {
         </ul>
         <div className="cap-enhanced">
           {techProjects.map((p) => (
-            <ProjectChoice key={p.slug} project={p} compact />
+            <ProjectChoice key={p.slug} content={content} project={p} compact />
           ))}
         </div>
       </div>
@@ -256,7 +277,7 @@ function Technologies() {
   )
 }
 
-export function Capabilities() {
+export function Capabilities({ content }: { readonly content: SiteContent }) {
   return (
     <section
       id="capabilities"
@@ -265,8 +286,8 @@ export function Capabilities() {
       data-reveal="pen"
     >
       <div className={container}>
-        <WorkMap />
-        {techIndex.length > 0 && <Technologies />}
+        <WorkMap content={content} />
+        {content.techIndex.length > 0 && <Technologies content={content} />}
       </div>
     </section>
   )

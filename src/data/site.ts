@@ -99,8 +99,6 @@ const tagline = 'AI 寫程式，我負責對答案'
 
 export const site: Site = {
   url: 'https://thetsungying.github.io/',
-  lang: 'zh-Hant-TW',
-  locale: 'zh_TW',
   name,
   handle: 'TheTsungYing',
   role,

@@ -1,8 +1,7 @@
-import { collection } from '../data/exhibits'
 import { ProjectCard } from '../components/ProjectCard'
 import { SectionPath } from '../components/SectionPath'
 import { SplitText } from '../components/SplitText'
-import { featuredProjects, site } from '../data'
+import type { SiteContent } from '../data/content'
 import { displayTitle } from '../styles/classes'
 import { pixelText } from '../styles/pixelFont'
 import { Pillars } from './Pillars'
@@ -11,11 +10,15 @@ import type { ProjectStatuses } from './projects/status'
 import './projects/projects.css'
 
 interface FeaturedProjectsProps {
+  /** 頁面語言的全部內容（`contentFor(locale)`）。 */
+  readonly content: SiteContent
   /** 建置時向 GitHub 取得的專案狀態；沒有時所有卡片都不輸出狀態列。 */
   readonly statuses?: ProjectStatuses
 }
 
-export function FeaturedProjects({ statuses }: FeaturedProjectsProps) {
+export function FeaturedProjects({ content, statuses }: FeaturedProjectsProps) {
+  const { collection } = content.exhibits
+  const lang = content.locale.htmlLang
   return (
     <section id="projects" aria-labelledby="projects-title" className="border-b border-line" data-reveal="">
       <div className="mx-auto grid w-full min-w-0 grid-cols-[1fr_auto]">
@@ -25,14 +28,24 @@ export function FeaturedProjects({ statuses }: FeaturedProjectsProps) {
           className={`col-start-1 row-start-1 self-start ${displayTitle}`}
           data-reveal-item=""
         >
-          <SectionPath path={site.sectionPaths.projects} />
-          <SplitText text={pixelText(collection.title)} />
+          <SectionPath path={content.site.sectionPaths.projects} />
+          <SplitText text={pixelText(collection.title)} lang={lang} />
         </h2>
-        <Pillars />
+        <Pillars content={content} />
         <div className="project-list col-span-full min-w-0">
-          {featuredProjects.map((project) => (
-            <ProjectCard key={project.slug} project={project} status={statuses?.[project.slug]}>
-              <Exhibit project={project} />
+          {content.featuredProjects.map((project) => (
+            <ProjectCard
+              key={project.slug}
+              project={project}
+              status={statuses?.[project.slug]}
+              pillars={content.pillars}
+              collection={collection}
+              statusCopy={content.exhibits.statusCopy}
+              labels={content.labels.projectLabels}
+              phrasing={content.labels.phrasing}
+              lang={lang}
+            >
+              <Exhibit project={project} copy={content.exhibits} phrasing={content.labels.phrasing} />
             </ProjectCard>
           ))}
         </div>

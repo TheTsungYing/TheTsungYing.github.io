@@ -27,6 +27,8 @@ export interface ExternalLink {
  * `source` 指向 repo 內可佐證該決定的公開文件。
  */
 export interface Decision {
+  /** 穩定的識別碼，同一專案內不重複；其他語言的文字以它對應，不依陣列順序。 */
+  readonly id: string
   readonly title: string
   readonly detail: string
   readonly source?: string
@@ -150,8 +152,6 @@ export interface SiteProfileLink {
 export interface Site {
   /** 正式網址，結尾含斜線。 */
   readonly url: string
-  readonly lang: string
-  readonly locale: string
   readonly name: string
   readonly handle: string
   readonly role: string

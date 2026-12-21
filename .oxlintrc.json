@@ -5,5 +5,24 @@
   "rules": {
     "react/rules-of-hooks": "error",
     "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
+  },
+  "overrides": [
+    {
+      "files": ["**/components/**/*.tsx", "**/sections/**/*.tsx", "**/sections/**/*.astro"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["**/data", "**/data/*", "**/data/**"],
+                "allowTypeImports": true,
+                "message": "元件不匯入 src/data/ 的內容：語言相關的資料由頁面以 props 傳入（型別可以用 import type）。"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
 }

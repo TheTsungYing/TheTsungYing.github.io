@@ -1,11 +1,11 @@
 import type { ReactNode } from 'react'
 import type { ProjectSlug } from '../data'
+import type { SiteContent } from '../data/content'
 import { ProjectLinks } from '../components/ProjectLinks'
 import { SectionPath } from '../components/SectionPath'
 import { SplitText } from '../components/SplitText'
 import { TagList } from '../components/TagList'
-import { projectAnchorId, secondaryProjects, site } from '../data'
-import { projectLabels, sectionTitles } from '../data/labels'
+import { projectAnchorId } from '../lib/anchors'
 import { container, displayTitle, heading3, metaText } from '../styles/classes'
 import { pixelText } from '../styles/pixelFont'
 import './secondary.css'
@@ -40,14 +40,16 @@ function SideMark({ slug }: { readonly slug: string }) {
   )
 }
 
-export function SecondaryProjects() {
-  const words = new Intl.Segmenter(site.lang, { granularity: 'word' })
+export function SecondaryProjects({ content }: { readonly content: SiteContent }) {
+  const { site, secondaryProjects, locale } = content
+  const { projectLabels, sectionTitles, phrasing } = content.labels
+  const words = new Intl.Segmenter(locale.htmlLang, { granularity: 'word' })
   return (
     <section id="more" className="pt-12" aria-labelledby="more-title">
       <div className={container}>
         <h2 id="more-title" className={displayTitle} aria-label={sectionTitles.more} data-reveal="" data-reveal-item="">
           <SectionPath path={site.sectionPaths.more} />
-          <SplitText text={pixelText(sectionTitles.more)} />
+          <SplitText text={pixelText(sectionTitles.more)} lang={locale.htmlLang} />
         </h2>
         <ul className="mt-6">
           {secondaryProjects.map((project) => (
@@ -60,7 +62,7 @@ export function SecondaryProjects() {
               <SideMark slug={project.slug} />
               <div className="side-heading">
                 <h3 className={heading3}>{project.name}</h3>
-                <ProjectLinks project={project} className="side-links" />
+                <ProjectLinks project={project} phrasing={phrasing} className="side-links" />
               </div>
               <div className="side-description">
                 {!project.summary.startsWith(project.stage) && (
@@ -79,7 +81,7 @@ export function SecondaryProjects() {
                 </p>
                 <TagList
                   items={project.stack}
-                  label={`${project.name} ${projectLabels.stack}`}
+                  label={phrasing.projectStack(project.name, projectLabels.stack)}
                   className="side-stack"
                 />
               </div>

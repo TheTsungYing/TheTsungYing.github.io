@@ -1,0 +1,145 @@
+/**
+ * 取得某一種語言的全部內容：頁面版面（src/layouts/HomePage.astro）、`<head>` 與 `/llms.txt` 的唯一入口。
+ *
+ * 元件不直接匯入 `src/data/` 的內容，由頁面以 `contentFor(locale)` 取得後用 props 傳入。
+ * 繁體中文回傳的就是各資料檔現有的匯出物件。
+ *
+ * 新增語言時，該語言的內容必須符合 `SiteContent`：文字類資料以 `Localized<typeof 中文資料>` 定型，
+ * 少了鍵或結構不同會在型別檢查時失敗（多了鍵的條件見 `Localized`）；專案以 slug 與決定的 `id` 對應（見 `ProjectTexts`），
+ * 連結網址、出處、技術名稱等與語言無關的欄位只在 projects.ts 留一份。
+ */
+
+import * as activity from './activity'
+import { capabilities } from './capabilities'
+import * as exhibits from './exhibits'
+import {
+  emailHref,
+  featuredProjects,
+  findProject,
+  pillars,
+  projects,
+  projectsByPillar,
+  secondaryProjects,
+  site,
+  sourceRepository,
+  techIndex,
+} from './index'
+import type { TechUsage } from './index'
+import * as labels from './labels'
+import { localeOf } from './locales'
+import type { Locale, LocaleId } from './locales'
+import type { ProjectData, ProjectSlug } from './projects'
+import * as sky from './sky'
+import * as terminal from './terminal'
+import type { Capability, Pillar, PillarId, Project, Site } from './types'
+
+/**
+ * 把中文資料的型別放寬成「同樣結構、任意文字」：字串字面值變成 `string`，函式保留參數、回傳值放寬，
+ * 固定長度的陣列（`as const` 的 tuple，例如月份）保留長度，其餘陣列與物件逐層放寬。
+ *
+ * 其他語言的每一個匯出物件都要直接寫成 `export const x = {...} as const satisfies Localized<typeof 中文的 x>`：
+ * 物件字面值才會檢查多出的鍵；先宣告再指定給 `SiteContent` 時，TypeScript 只檢查缺少的鍵與型別。
+ */
+export type Localized<T> = T extends RegExp
+  ? RegExp
+  : T extends string
+    ? string
+    : T extends (...args: infer A) => infer R
+      ? (...args: A) => Localized<R>
+      : T extends readonly unknown[]
+        ? number extends T['length']
+          ? readonly Localized<T[number]>[]
+          : { readonly [K in keyof T]: Localized<T[K]> }
+        : T extends object
+          ? { readonly [K in keyof T]: Localized<T[K]> }
+          : T
+
+/** 專案中隨語言改變的文字；其餘欄位（slug、連結網址、出處、技術、授權、指令等）共用 projects.ts 的那一份。 */
+export interface DecisionText {
+  readonly title: string
+  readonly detail: string
+}
+
+/**
+ * 某一個專案在其他語言的文字。`Ids` 是該專案決定的 `id`：每一則決定都要有對應的翻譯，
+ * 不依陣列順序對應。
+ */
+export interface ProjectText<Ids extends string = string> {
+  readonly tagline: string
+  readonly summary: string
+  readonly stage: string
+  readonly facts: readonly string[]
+  readonly caveats: readonly string[]
+  readonly decisions: Readonly<Record<Ids, DecisionText>>
+  /** 連結文字，鍵是連結的網址。 */
+  readonly links?: Readonly<Record<string, string>>
+  /** 「建立於」的說明，鍵是出處的網址。 */
+  readonly credits?: Readonly<Record<string, string>>
+  readonly installLabel?: string
+  readonly imageAlt?: string
+  readonly imageCaption?: string
+  readonly thumbnailAlt?: string
+}
+
+/** 某個專案（以 slug 指定）在 projects.ts 裡的決定 `id`。 */
+export type DecisionIds<S extends ProjectSlug> = Extract<ProjectData, { readonly slug: S }>['decisions'][number]['id']
+
+/** 其他語言的全部專案文字：每個 slug 都要有，每個專案的每一則決定都要有。 */
+export type ProjectTexts = { readonly [S in ProjectSlug]: ProjectText<DecisionIds<S>> }
+
+/** 一種語言頁面需要的全部內容。頁面、`<head>` 與 `/llms.txt` 都只從這裡取用。 */
+export interface SiteContent {
+  readonly locale: Locale
+  readonly site: Site
+  /** 寄信用的 `mailto:` 網址。 */
+  readonly emailHref: string
+  /** 本站原始碼的 repo 網址。 */
+  readonly sourceRepository: string
+  readonly pillars: readonly Pillar[]
+  readonly projects: readonly Project[]
+  readonly featuredProjects: readonly Project[]
+  readonly secondaryProjects: readonly Project[]
+  readonly findProject: (slug: ProjectSlug) => Project
+  readonly projectsByPillar: (pillar: PillarId) => readonly Project[]
+  readonly capabilities: readonly Capability<ProjectSlug>[]
+  readonly techIndex: readonly TechUsage[]
+  /** 區塊標題、欄位標籤、組字用的連接詞與標點（labels.ts）。 */
+  readonly labels: Localized<typeof labels>
+  /** 主要專案的展示文字（exhibits.ts）。 */
+  readonly exhibits: Localized<typeof exhibits>
+  /** 首頁天空的介面文字與天體名稱（sky.ts）。 */
+  readonly sky: Localized<typeof sky>
+  /** 貢獻格子與幽靈台詞（activity.ts）。 */
+  readonly activity: Localized<typeof activity>
+  /** 隱藏的終端機（terminal.ts）。 */
+  readonly terminal: Localized<typeof terminal>
+}
+
+const zhHant: SiteContent = {
+  locale: localeOf('zh-Hant'),
+  site,
+  emailHref,
+  sourceRepository,
+  pillars,
+  projects,
+  featuredProjects,
+  secondaryProjects,
+  findProject,
+  projectsByPillar,
+  capabilities,
+  techIndex,
+  labels,
+  exhibits,
+  sky,
+  activity,
+  terminal,
+}
+
+const contents: Readonly<Record<LocaleId, SiteContent>> = {
+  'zh-Hant': zhHant,
+}
+
+/** 取得某一種語言的全部內容。 */
+export function contentFor(locale: LocaleId): SiteContent {
+  return contents[locale]
+}

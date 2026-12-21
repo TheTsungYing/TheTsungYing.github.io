@@ -1,27 +1,29 @@
 ---
 /**
  * 全站共用版面：文件語言、字元編碼、viewport、favicon 與 SEO 標籤。
+ * 文件語言與 SEO 標籤都取自頁面傳入的 `content`（`contentFor(locale)` 的結果）。
  *
  * `head` 決定 SEO 標籤的種類：
- * - `home`：首頁，輸出 canonical、Open Graph、Twitter 與 JSON-LD（`renderHead()`）。
- * - `noindex`：不應被索引的頁面（例如 404），只輸出標題與 `noindex`（`renderNoindexHead()`）。
+ * - `home`：首頁，輸出 canonical、Open Graph、Twitter 與 JSON-LD（`renderHead(content)`）。
+ * - `noindex`：不應被索引的頁面（例如 404），只輸出標題與 `noindex`（`renderNoindexHead(content, title)`）。
  *
  * 首頁先行載入標語與大標題用的像素字（global.css 的 `@font-face`），避免文字等字型時延後出現。
  */
-import { site } from '../data'
+import type { SiteContent } from '../data/content'
 import { renderHead, renderNoindexHead } from '../seo'
 import '../styles/global.css'
 
 type Props =
-  | { readonly head: 'home' }
-  | { readonly head: 'noindex'; readonly title: string }
+  | { readonly head: 'home'; readonly content: SiteContent }
+  | { readonly head: 'noindex'; readonly content: SiteContent; readonly title: string }
 
 const props = Astro.props
-const headHtml = props.head === 'home' ? renderHead() : renderNoindexHead(props.title)
+const { content } = props
+const headHtml = props.head === 'home' ? renderHead(content) : renderNoindexHead(content, props.title)
 ---
 
 <!doctype html>
-<html lang={site.lang}>
+<html lang={content.locale.htmlLang}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />

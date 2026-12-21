@@ -7,6 +7,9 @@ import type { Stars } from './stars'
 const pad = (n: number) => String(n).padStart(2, '0')
 const taipei = (value: string) => new Date(value + '+08:00')
 const attribute = (node: Element, name: string, value: unknown) => node.setAttribute(name, String(value))
+/** 把樣板裡的 `{名稱}` 換成對應的值（樣板來自 src/data/sky.ts 的 skyScriptText.format）。 */
+const fill = (template: string, values: Readonly<Record<string, string>>) =>
+  template.replace(/\{(\w+)\}/g, (match, name: string) => Object.hasOwn(values, name) ? values[name] : match)
 
 /** 首頁天空目前的狀態，給隱藏的終端機（src/sections/terminal/）讀取時刻與地點；天空還沒啟動時是 undefined。 */
 let active: Sky | undefined
@@ -166,11 +169,13 @@ export function start(root: HTMLElement) {
     if (!open || !updateControls) return
     const city = site === taichung ? text.clock.home : text.clock.away
     const offset = site === taichung ? 480 : -instant.getTimezoneOffset()
-    get('zone').textContent = (site === taichung ? city : text.clock.deviceZone) + ' UTC' + (offset < 0 ? '−' : '+')
-      + pad(Math.floor(Math.abs(offset) / 60)) + ':' + pad(Math.abs(offset) % 60)
+    get('zone').textContent = fill(text.format.zone, {
+      place: site === taichung ? city : text.clock.deviceZone,
+      offset: (offset < 0 ? '−' : '+') + pad(Math.floor(Math.abs(offset) / 60)) + ':' + pad(Math.abs(offset) % 60),
+    })
     get('location').textContent = city
     get('shortTime').textContent = hhmm
-    attribute(button('clockTrigger'), 'aria-label', city + ' ' + day + ' ' + hhmm + text.clock.adjust)
+    attribute(button('clockTrigger'), 'aria-label', fill(text.format.clock, { place: city, date: day, time: hhmm }) + text.clock.adjust)
     attribute(button('live'), 'aria-pressed', live)
     const reading = hhmm + ':' + pad(instant.getSeconds())
     if (clock) updateSlider(day, reading)
@@ -184,14 +189,14 @@ export function start(root: HTMLElement) {
       attribute(gap, 'cx', body.x)
       attribute(gap, 'cy', body.y)
       attribute(gap, 'r', body.visible ? body.radius + 2 : 0)
-      const { status, position } = text
+      const { status, position, format } = text
       get(name + 'Status').textContent = !body.above ? status.below : !body.visible ? status.outside
         : body.partial ? status.partial : body.apparent >= 80 ? status.zenith : status.above
       const precision = body.partial ? 2 : 1
       const degrees = (body.above ? body.apparent : body.alt).toFixed(precision)
       const altitude = (body.above ? position.apparent : position.geometric) + (Number(degrees) === 0 ? '0' : degrees)
-      get(name + 'Position').textContent = position.azimuth + body.az.toFixed(1) + '°　' + altitude + '°'
-        + (name === 'moon' ? '　' + position.lit + (100 * data.phase).toFixed(1) + '%' : '')
+      get(name + 'Position').textContent = position.azimuth + body.az.toFixed(1) + '°' + format.separator + altitude + '°'
+        + (name === 'moon' ? format.separator + position.lit + (100 * data.phase).toFixed(1) + '%' : '')
     }
   }
 

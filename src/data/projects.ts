@@ -26,16 +26,19 @@ const projectData = [
     ],
     decisions: [
       {
+        id: 'revalidate-solutions',
         title: '每個解都對原始問題重新驗證',
         detail: '候選解一律拿回原始 JSON 檢查限制條件，不以求解器回報的能量值為準。',
         source: 'https://github.com/TheTsungYing/AnnealBridge#how-it-works',
       },
       {
+        id: 'structured-failures',
         title: '失敗以結構化結果回傳',
         detail: '每種結果都有狀態與錯誤碼，並附建議動作，讓 agent 能修正後重送。無可行解視為答案，不視為失敗。',
         source: 'https://github.com/TheTsungYing/AnnealBridge#design-guarantees',
       },
       {
+        id: 'no-silent-decisions',
         title: '不替使用者做靜默決定',
         detail: '後端不可用時回報而不替換，參數超過上限時拒絕而不截斷，未宣告的欄位拒絕而不忽略。',
         source: 'https://github.com/TheTsungYing/AnnealBridge#design-guarantees',
@@ -87,16 +90,19 @@ const projectData = [
     ],
     decisions: [
       {
+        id: 'measure-delivered-step',
         title: '尺寸從交付檔讀回',
         detail: '外尺寸、配合尺寸與實體數量從匯出的 STEP 檔讀回比對，不以程式裡的數值為準。',
         source: 'https://github.com/TheTsungYing/ai-cad-workshop#它會幫你把關什麼',
       },
       {
+        id: 'acceptance-before-modeling',
         title: '先確認驗收條件再建模',
         detail: '功能件先訪談用途與限制，整理成含驗收條件的需求文件，使用者確認後才開始建模。',
         source: 'https://github.com/TheTsungYing/ai-cad-workshop#它會幫你把關什麼',
       },
       {
+        id: 'versioned-deliveries',
         title: '每次交付都是一個保留的版本',
         detail: '每版一個資料夾，附重建用的原始程式快照。不能用的版本標示作廢，不刪除。',
         source: 'https://github.com/TheTsungYing/ai-cad-workshop#它會幫你把關什麼',
@@ -158,12 +164,14 @@ const projectData = [
     ],
     decisions: [
       {
+        id: 'inferred-ttl',
         title: 'TTL 以推論取得，並偏向提早警告',
         detail:
           'Claude Code 不提供快取存活時間，因此依閒置時間與命中率推論。未確認前一律假設較短的存活時間。',
         source: 'https://github.com/TheTsungYing/claude-cache-bar#how-the-ttl-is-detected',
       },
       {
+        id: 'bounded-keepalive',
         title: '自動續期有明確上限',
         detail: '自動續期受次數、最小 context 大小與閒置時間三項限制，避免無人使用時持續消耗 token。',
         source: 'https://github.com/TheTsungYing/claude-cache-bar#keeping-the-cache-warm',
@@ -204,11 +212,13 @@ const projectData = [
     ],
     decisions: [
       {
+        id: 'simulation-rendering-split',
         title: '模擬與渲染分層',
         detail: '模擬層是不依賴 Three.js 與 DOM 的純 TypeScript，渲染層只讀取模擬狀態。',
         source: 'https://github.com/TheTsungYing/bettabyte#project-structure',
       },
       {
+        id: 'explainable-behavior',
         title: '以可解釋機制取代機器學習',
         detail: '真實感來自動畫、自然的運動與鬥魚的習性，每個行為都能追溯到具體的評分與狀態。',
         source: 'https://github.com/TheTsungYing/bettabyte/blob/main/docs/vision.md',
@@ -250,7 +260,10 @@ const projectData = [
   },
 ] as const satisfies readonly Project[]
 
-export type ProjectSlug = (typeof projectData)[number]['slug']
+/** 單一專案資料的字面型別，用來取得各專案的決定 `id`（見 content.ts 的 `DecisionIds`）。 */
+export type ProjectData = (typeof projectData)[number]
+
+export type ProjectSlug = ProjectData['slug']
 
 function byOrder(a: Project, b: Project): number {
   return a.order - b.order
@@ -266,10 +279,8 @@ export const secondaryProjects: readonly Project[] = projects
   .filter((project) => project.tier === 'secondary')
   .toSorted(byOrder)
 
-/** 專案在頁面上的錨點 id，卡片與頁內連結共用。 */
-export function projectAnchorId(slug: string): string {
-  return `project-${slug}`
-}
+/** 專案在頁面上的錨點 id（規則在 src/lib/anchors.ts，元件直接從那裡匯入）。 */
+export { projectAnchorId } from '../lib/anchors'
 
 export function findProject(slug: ProjectSlug): Project {
   const project = projects.find((candidate) => candidate.slug === slug)

@@ -1,18 +1,19 @@
 import { Fragment } from 'react'
-import { site } from '../data'
-import { collection } from '../data/exhibits'
-import { headerLabels, sectionTitles } from '../data/labels'
-import { skyPanelText } from '../data/sky'
+import type { SiteContent } from '../data/content'
 import { link } from '../styles/classes'
 
-const navItems = [
-  { href: '#projects', label: collection.title },
-  { href: '#approach', label: site.approach.title },
-  { href: '#capabilities', label: sectionTitles.capabilities },
-  { href: '#more', label: sectionTitles.more },
-] as const
+/** 頁內導覽的四個連結：錨點固定，文字取自該語言的區塊標題。 */
+function navItemsOf(content: SiteContent) {
+  const { sectionTitles } = content.labels
+  return [
+    { href: '#projects', label: content.exhibits.collection.title },
+    { href: '#approach', label: content.site.approach.title },
+    { href: '#capabilities', label: sectionTitles.capabilities },
+    { href: '#more', label: sectionTitles.more },
+  ] as const
+}
 
-function SkyToggle() {
+function SkyToggle({ label }: { readonly label: string }) {
   return (
     <button
       id="profile-sky"
@@ -20,8 +21,8 @@ function SkyToggle() {
       disabled
       aria-expanded="false"
       aria-controls="instruments"
-      aria-label={skyPanelText.toggle.show}
-      title={skyPanelText.toggle.show}
+      aria-label={label}
+      title={label}
       className="grid size-11 place-items-center rounded-full text-horizon-light enabled:cursor-pointer enabled:hover:bg-white/10 aria-expanded:bg-white/10"
     >
       <svg aria-hidden="true" className="size-7.5 sm:size-10" viewBox="0 0 40 40" fill="none" stroke="currentColor">
@@ -33,7 +34,8 @@ function SkyToggle() {
   )
 }
 
-export function SiteHeader() {
+export function SiteHeader({ content }: { readonly content: SiteContent }) {
+  const { headerLabels } = content.labels
   return (
     <header className="sky-header sticky top-0 z-50 bg-horizon px-2.5 pt-3 text-horizon-fg sm:px-4 sm:pt-6">
       <a
@@ -44,11 +46,11 @@ export function SiteHeader() {
       </a>
       <nav aria-label={headerLabels.nav}>
         <ul className="mx-auto grid max-w-160 grid-cols-[auto_auto_44px_auto_auto] items-center justify-between sm:grid-cols-[1fr_1fr_5rem_1fr_1fr] sm:gap-2">
-          {navItems.map((item, index) => (
+          {navItemsOf(content).map((item, index) => (
             <Fragment key={item.href}>
               {index === 2 && (
                 <li className="justify-self-center">
-                  <SkyToggle />
+                  <SkyToggle label={content.sky.skyPanelText.toggle.show} />
                 </li>
               )}
               <li>

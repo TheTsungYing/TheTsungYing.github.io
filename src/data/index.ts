@@ -84,6 +84,14 @@ function assertDataIntegrity(): void {
       throw new Error(`專案 slug 重複：${project.slug}`)
     }
     seen.add(project.slug)
+    // 其他語言的文字以決定的 id 對應：id 格式與 slug 相同，同一專案內不可重複。
+    const decisionIds = new Set<string>()
+    for (const decision of project.decisions) {
+      if (!slugPattern.test(decision.id) || decisionIds.has(decision.id)) {
+        throw new Error(`專案 ${project.slug} 的決定 id 格式不符或重複：${decision.id}`)
+      }
+      decisionIds.add(decision.id)
+    }
     for (const link of project.links) {
       if (!link.href.startsWith('https://')) {
         throw new Error(`專案 ${project.slug} 的連結必須使用 https：${link.href}`)

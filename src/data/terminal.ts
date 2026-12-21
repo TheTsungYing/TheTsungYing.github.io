@@ -5,7 +5,7 @@
  * 第一次開啟時才動態載入這個檔案；頁尾按鈕的名稱由 SiteFooter 於建置時取用。
  * 回應一律以純文字輸出；訪客輸入的內容出現在回應裡時也是純文字。
  */
-import { contactLabels, projectLabels } from './labels'
+import { contactLabels, phrasing, projectLabels } from './labels'
 import type { ProjectSlug } from './projects'
 import { site } from './site'
 
@@ -227,10 +227,14 @@ export const terminal = {
 
   /** 標題與專案卡片共用 labels.ts（「使用技術」「建立於」「連結」）。 */
   catProject: {
-    stack: `${projectLabels.stack}：`,
-    credits: `${projectLabels.credits}：`,
-    links: `${projectLabels.links}：`,
+    stack: `${projectLabels.stack}${phrasing.colon}`,
+    credits: `${projectLabels.credits}${phrasing.colon}`,
+    links: `${projectLabels.links}${phrasing.colon}`,
   },
+
+  /** `cat` 專案時組字用的標點，與頁面共用 labels.ts 的 phrasing：技術清單的分隔，以及出處說明前的冒號。 */
+  listSeparator: phrasing.listSeparator,
+  colon: phrasing.colon,
 
   install: {
     copied: (command: string) => `已複製「${command}」，貼到你自己的終端機試試。`,

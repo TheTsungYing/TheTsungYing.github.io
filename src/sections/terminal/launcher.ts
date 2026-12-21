@@ -26,7 +26,9 @@ function occupied(active: Element | null): boolean {
 
 export function startTerminal() {
   if (typeof HTMLDialogElement !== 'function' || !('showModal' in HTMLDialogElement.prototype)) return
+  // 頁面沒有終端機按鈕時不註冊任何東西，快速鍵也不啟用。
   const button = document.querySelector<HTMLButtonElement>('.ending-term')
+  if (!button) return
   let loading: Promise<Terminal> | undefined
 
   const open = (opener: Element | null) => {
@@ -40,10 +42,8 @@ export function startTerminal() {
       })
   }
 
-  if (button) {
-    button.hidden = false
-    button.addEventListener('click', () => open(button))
-  }
+  button.hidden = false
+  button.addEventListener('click', () => open(button))
 
   document.addEventListener('keydown', (event) => {
     if (!KEYS.has(event.key) || event.defaultPrevented || event.repeat || event.isComposing) return

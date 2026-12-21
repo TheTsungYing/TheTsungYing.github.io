@@ -1,15 +1,20 @@
-import { collection } from '../data/exhibits'
 import { ProjectAnchor } from '../components/ProjectAnchor'
-import { pillars, projectsByPillar } from '../data'
+import type { SiteContent } from '../data/content'
 import { inlineList, metaText } from '../styles/classes'
 
-export function Pillars() {
+interface PillarsProps {
+  /** 頁面語言的全部內容（`contentFor(locale)`）。 */
+  readonly content: SiteContent
+}
+
+export function Pillars({ content }: PillarsProps) {
+  const { collection } = content.exhibits
   return (
     <details className="focus-areas col-span-full" data-reveal-item="">
       <summary className="ml-auto w-max">{collection.focus}</summary>
       <ul className="area-list">
-        {pillars.map((pillar) => {
-          const related = projectsByPillar(pillar.id)
+        {content.pillars.map((pillar) => {
+          const related = content.projectsByPillar(pillar.id)
           const id = `pillar-${pillar.id}-projects`
           return (
             <li key={pillar.id}>

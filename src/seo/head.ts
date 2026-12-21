@@ -1,12 +1,13 @@
 /**
  * 產生建置時寫入 `<head>` 的 SEO 標籤，由 `src/layouts/BaseLayout.astro` 輸出。
  *
- * 所有內容來自 `src/data`；本檔案只定義輸出格式與少數與內容無關的常數。
+ * 所有內容來自頁面傳入的 `SiteContent`（`contentFor(locale)` 的結果），文件語言與 og:locale 取自其中的語言設定；
+ * 本檔案只定義輸出格式與少數與內容無關的常數。
  * 不輸出 `<meta charset>`、viewport 與 favicon，三者由版面提供。
  */
 
-import { featuredProjects, site } from '../data'
-import type { Project } from '../data'
+import type { SiteContent } from '../data/content'
+import type { Project, Site } from '../data/types'
 import { escapeHtml, serializeJsonForScript, toAbsoluteUrl } from './escape'
 
 /** 瀏覽器介面列的顏色，與網站深色底色一致。 */
@@ -35,15 +36,16 @@ function metaProperty(property: string, content: string): string {
   return `<meta property="${escapeHtml(property)}" content="${escapeHtml(content)}">`
 }
 
-function pageTitle(): string {
-  return `${site.name}｜${site.role}`
+function pageTitle(content: SiteContent): string {
+  const { site, labels } = content
+  return `${site.name}${labels.phrasing.titleSeparator}${site.role}`
 }
 
-function websiteId(): string {
+function websiteId(site: Site): string {
   return `${site.url}#website`
 }
 
-function personId(): string {
+function personId(site: Site): string {
   return `${site.url}#person`
 }
 
@@ -63,7 +65,7 @@ function programmingLanguages(project: Project): readonly string[] {
   return project.stack.filter((name) => PROGRAMMING_LANGUAGES.has(name))
 }
 
-function softwareSourceCode(project: Project): JsonObject {
+function softwareSourceCode(project: Project, site: Site): JsonObject {
   const repository = repositoryUrl(project)
   const languages = programmingLanguages(project)
   const license = licenseUrl(project)
@@ -74,25 +76,26 @@ function softwareSourceCode(project: Project): JsonObject {
     ...(repository === undefined ? {} : { codeRepository: repository }),
     ...(languages.length === 0 ? {} : { programmingLanguage: languages }),
     ...(license === undefined ? {} : { license }),
-    author: { '@id': personId() },
+    author: { '@id': personId(site) },
   }
 }
 
-function structuredData(): JsonObject {
+function structuredData(content: SiteContent): JsonObject {
+  const { site } = content
   return {
     '@context': 'https://schema.org',
     '@graph': [
       {
         '@type': 'WebSite',
-        '@id': websiteId(),
+        '@id': websiteId(site),
         name: site.name,
         url: site.url,
         description: site.description,
-        inLanguage: site.lang,
+        inLanguage: content.locale.htmlLang,
       },
       {
         '@type': 'Person',
-        '@id': personId(),
+        '@id': personId(site),
         name: site.name,
         alternateName: site.handle,
         url: site.url,
@@ -101,12 +104,12 @@ function structuredData(): JsonObject {
         email: site.email,
         sameAs: site.profiles.map((profile) => profile.href),
       },
-      ...featuredProjects.map(softwareSourceCode),
+      ...content.featuredProjects.map((project) => softwareSourceCode(project, site)),
     ],
   }
 }
 
-function imageTags(): readonly string[] {
+function imageTags(site: Site): readonly string[] {
   const image = site.ogImage
   if (image === undefined) {
     return []
@@ -119,9 +122,10 @@ function imageTags(): readonly string[] {
   ]
 }
 
-function twitterTags(): readonly string[] {
+function twitterTags(content: SiteContent): readonly string[] {
+  const { site } = content
   const image = site.ogImage
-  const title = pageTitle()
+  const title = pageTitle(content)
   if (image === undefined) {
     return [
       metaName('twitter:card', 'summary'),
@@ -145,8 +149,9 @@ function joinTags(tags: readonly string[]): string {
  * 回傳首頁 `<head>` 的 HTML 字串：每個標籤一行，行與行以 `\n` 分隔。
  * 包含 canonical、Open Graph、Twitter 與 JSON-LD。
  */
-export function renderHead(): string {
-  const title = pageTitle()
+export function renderHead(content: SiteContent): string {
+  const { site } = content
+  const title = pageTitle(content)
   const tags: readonly string[] = [
     `<title>${escapeHtml(title)}</title>`,
     metaName('description', site.description),
@@ -159,20 +164,21 @@ export function renderHead(): string {
     metaProperty('og:title', title),
     metaProperty('og:description', site.description),
     metaProperty('og:url', site.url),
-    metaProperty('og:locale', site.locale),
-    ...imageTags(),
-    ...twitterTags(),
-    `<script type="application/ld+json">${serializeJsonForScript(structuredData())}</script>`,
+    metaProperty('og:locale', content.locale.ogLocale),
+    ...imageTags(site),
+    ...twitterTags(content),
+    `<script type="application/ld+json">${serializeJsonForScript(structuredData(content))}</script>`,
   ]
   return joinTags(tags)
 }
 
 /**
  * 回傳不應被索引的頁面（例如 404）的 `<head>` HTML 字串，格式同 `renderHead()`。
+ * `content` 目前只用來保持與 `renderHead()` 相同的呼叫方式；標題由頁面以該語言的文字傳入。
  * 只輸出標題、`noindex` 與顏色相關標籤；不輸出 canonical、分享標籤與 JSON-LD，
  * 避免搜尋引擎把該頁視為首頁的副本。
  */
-export function renderNoindexHead(title: string): string {
+export function renderNoindexHead(_content: SiteContent, title: string): string {
   return joinTags([
     `<title>${escapeHtml(title)}</title>`,
     metaName('robots', 'noindex'),

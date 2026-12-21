@@ -1,8 +1,6 @@
 import { ExternalLink } from '../components/ExternalLink'
 import { ProfileLinks } from '../components/ProfileLinks'
-import { emailHref, site, sourceRepository } from '../data'
-import { buildInfoLabels, contactLabels, footerLabels } from '../data/labels'
-import { terminal } from '../data/terminal'
+import type { SiteContent } from '../data/content'
 import { container, link } from '../styles/classes'
 import type { BuildInfo } from './buildInfo'
 import './footer.css'
@@ -20,18 +18,26 @@ function Trailer({ line }: { readonly line: string }) {
 }
 
 /** 連結下方的「最後更新 日期 · 短代碼」，短代碼連到 GitHub 上的那一筆提交。 */
-function BuildLine({ build }: { readonly build: BuildInfo }) {
+function BuildLine({
+  build,
+  sourceRepository,
+  labels,
+}: {
+  readonly build: BuildInfo
+  readonly sourceRepository: string
+  readonly labels: SiteContent['labels']['buildInfoLabels']
+}) {
   const short = build.commit.slice(0, 7)
   return (
     <p className="ending-build">
       <span className="whitespace-nowrap">
-        {buildInfoLabels.updated} <time dateTime={build.date}>{build.date}</time>
+        {labels.updated} <time dateTime={build.date}>{build.date}</time>
       </span>{' '}
       <span aria-hidden="true">·</span>{' '}
       <a
         href={`${sourceRepository}/commit/${build.commit}`}
         rel="noreferrer"
-        aria-label={buildInfoLabels.viewCommit.replace('{commit}', short)}
+        aria-label={labels.viewCommit.replace('{commit}', short)}
       >
         {short}
       </a>
@@ -45,7 +51,15 @@ function BuildLine({ build }: { readonly build: BuildInfo }) {
  * 回到頂端是幽靈加上細線箭頭；點擊時幽靈往上飄走再回到頁首（backToTop.ts），
  * 停用 JS 或偏好減少動態效果時是一般的頁內連結。
  */
-export function SiteFooter({ build }: { readonly build?: BuildInfo | undefined }) {
+export function SiteFooter({
+  content,
+  build,
+}: {
+  readonly content: SiteContent
+  readonly build?: BuildInfo | undefined
+}) {
+  const { site, emailHref, sourceRepository } = content
+  const { buildInfoLabels, contactLabels, footerLabels, phrasing } = content.labels
   return (
     <footer className="site-ending border-t border-line bg-horizon" data-reveal="pen">
       <div className={`${container} ending-layout`}>
@@ -58,7 +72,7 @@ export function SiteFooter({ build }: { readonly build?: BuildInfo | undefined }
             <button
               type="button"
               className="ending-term"
-              aria-label={terminal.openLabel}
+              aria-label={content.terminal.terminal.openLabel}
               aria-haspopup="dialog"
               aria-keyshortcuts="/ `"
               hidden
@@ -74,7 +88,7 @@ export function SiteFooter({ build }: { readonly build?: BuildInfo | undefined }
         </div>
         <div className="ending-actions" data-reveal-item="">
           <div className="ending-links">
-            <ProfileLinks label={footerLabels.profiles} />
+            <ProfileLinks site={site} phrasing={phrasing} label={footerLabels.profiles} />
             {/* 寄信不是開新頁面，不帶對外連結的 rel 與箭頭（footer.css）。 */}
             <a
               href={emailHref}
@@ -111,7 +125,7 @@ export function SiteFooter({ build }: { readonly build?: BuildInfo | undefined }
               <path d="M12 20V4m-7 7 7-7 7 7" />
             </svg>
           </a>
-          {build && <BuildLine build={build} />}
+          {build && <BuildLine build={build} sourceRepository={sourceRepository} labels={buildInfoLabels} />}
         </div>
       </div>
     </footer>

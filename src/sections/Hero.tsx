@@ -1,9 +1,13 @@
 import { Clauses } from '../components/Clauses'
-import { site } from '../data'
+import type { SiteContent } from '../data/content'
 import { pixelText } from '../styles/pixelFont'
 
+interface HeroProps {
+  readonly content: SiteContent
+}
+
 /** 首頁的幽靈與旁邊的招呼。招呼是一般段落，輔助技術讀到一次；樣式在 hero/ghost.css。 */
-export function Ghost() {
+export function Ghost({ content }: HeroProps) {
   return (
     <div className="ghost-spot relative mx-auto w-50">
       <img
@@ -11,25 +15,25 @@ export function Ghost() {
         src="/images/ghost-hello.webp"
         width={640}
         height={669}
-        alt="揮手打招呼的白色幽靈"
+        alt={content.labels.heroLabels.ghostAlt}
         loading="eager"
         draggable={false}
         data-ghost=""
         data-poke="hop"
       />
       <p className="ghost-hi">
-        <Clauses text={site.greeting} />
+        <Clauses text={content.site.greeting} breaks={content.labels.phrasing.clauseBreak} />
       </p>
     </div>
   )
 }
 
-export function Intro() {
+export function Intro({ content }: HeroProps) {
   // 建置時依詞分段，窄欄也能避免把中文詞彙拆到兩行。
-  const words = new Intl.Segmenter(site.lang, { granularity: 'word' })
+  const words = new Intl.Segmenter(content.locale.htmlLang, { granularity: 'word' })
   return (
     <div className="sky-copy mx-auto space-y-1 text-balance leading-loose text-horizon-copy">
-      {site.intro.map((paragraph) => (
+      {content.site.intro.map((paragraph) => (
         <p key={paragraph}>
           {Array.from(words.segment(paragraph), ({ segment, index }) =>
             /\p{Script=Han}{2}/u.test(segment) ? (
@@ -42,18 +46,19 @@ export function Intro() {
   )
 }
 
-/** 標語：像素字，欄寬不夠時只在逗號後換行。 */
-export function Tagline() {
-  return <Clauses text={pixelText(site.tagline)} />
+/** 標語：像素字，欄寬不夠時只在子句切分處換行。 */
+export function Tagline({ content }: HeroProps) {
+  return <Clauses text={pixelText(content.site.tagline)} breaks={content.labels.phrasing.clauseBreak} />
 }
 
-export function ProfileActions() {
+export function ProfileActions({ content }: HeroProps) {
+  const { site, labels } = content
   return site.profiles.map(({ href, label }) => (
     <a
       key={href}
       className="inline-flex items-center justify-center gap-3 font-semibold border border-horizon-gold/60 hover:bg-horizon-gold hover:text-horizon"
       href={href}
-      aria-label={`${site.name} 的 ${label}`}
+      aria-label={labels.phrasing.ownedLink(site.name, label)}
       rel="noreferrer"
     >
       {label}

@@ -53,3 +53,45 @@ export const footerLabels = {
   source: '本站原始碼',
   backToTop: '回到頁首',
 } as const
+
+/** 「我負責的工作」底部的技術標籤區：標題與說明。 */
+export const techLabels = {
+  title: '專案使用的技術',
+  note: '依使用的專案數量排列，描述專案內容，不代表個人熟練程度。',
+} as const
+
+/** 首頁主視覺：幽靈圖的替代文字。 */
+export const heroLabels = {
+  ghostAlt: '揮手打招呼的白色幽靈',
+} as const
+
+/**
+ * 組字用的連接詞與標點：把名稱與標籤組成可獨立理解的無障礙名稱、清單與欄位。
+ * 頁面元件、`/llms.txt`（src/seo/llms.ts）與終端機共用；其他語言提供同樣的鍵。
+ */
+export const phrasing = {
+  /** 「TsungYing 的 GitHub」：個人連結與專案連結的無障礙名稱。 */
+  ownedLink: (owner: string, label: string) => `${owner} 的 ${label}`,
+  /** 專案連結清單的無障礙名稱。 */
+  projectLinks: (name: string) => `${name} 的連結`,
+  /** 決定旁出處連結的無障礙名稱：決定的標題加上「出處」。 */
+  decisionSource: (title: string, source: string) => `「${title}」的${source}`,
+  /** 專案技術標籤清單的無障礙名稱：專案名稱加上「使用技術」。 */
+  projectStack: (name: string, label: string) => `${name} ${label}`,
+  /** 展示裡範例連結的無障礙名稱：連結文字後面以括號附上範例的標題。 */
+  sampleLink: (label: string, title: string) => `${label}（${title}）`,
+  /** 括號附註，例如流程步驟的標示。 */
+  parenthetical: (text: string) => `（${text}）`,
+  /** 標籤或名稱與後面內容之間的冒號，例如「建立於」清單的出處與說明之間。 */
+  colon: '：',
+  /** 並列名稱之間的分隔，例如技術清單。 */
+  listSeparator: '、',
+  /** 同一句裡並列的標示之間的分隔，例如流程步驟的「我，等我核准」。 */
+  tagSeparator: '，',
+  /** 專案細節底部「我在意的」各項之間的分隔。 */
+  pillarSeparator: '／',
+  /** 頁面標題裡名字與職稱之間的分隔。 */
+  titleSeparator: '｜',
+  /** 句子可以換行的位置（`Clauses` 元件）：中文在全形逗號之後。 */
+  clauseBreak: /(?<=，)/u,
+} as const

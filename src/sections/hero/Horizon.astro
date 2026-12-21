@@ -1,12 +1,17 @@
 ---
-import { site } from '../../data'
-import { collection } from '../../data/exhibits'
-import { skyNote, skyPanelText as text, skyScriptText, tonightLabels } from '../../data/sky'
+import type { SiteContent } from '../../data/content'
 import { Ghost, Intro, ProfileActions, Tagline } from '../Hero'
 import credits from './assets/credits.txt?url&no-inline'
 import './scroll.css'
 import './night.css'
 import './ghost.css'
+
+type Props = { readonly content: SiteContent }
+
+const { content } = Astro.props
+const { site } = content
+const { collection } = content.exhibits
+const { skyNote, skyPanelText: text, skyScriptText, tonightLabels } = content.sky
 ---
 
 <section id="horizon" aria-labelledby="hero-title" class="relative isolate overflow-clip bg-horizon text-center text-horizon-fg" data-text={JSON.stringify(skyScriptText)}>
@@ -63,7 +68,7 @@ import './ghost.css'
         <span>{tonightLabels.label}</span>
       </button>
     </div>
-    <Ghost />
+    <Ghost content={content} />
   </div>
   <div id="instruments" hidden>
     <div class="toggles">
@@ -130,8 +135,8 @@ import './ghost.css'
     </div>
   </div>
   <div class="sky-intro relative mx-auto px-4">
-    <p class="sky-tagline relative pixel-text [--pixel-size:36px] lg:[--pixel-size:48px]"><Tagline /></p>
-    <Intro />
+    <p class="sky-tagline relative pixel-text [--pixel-size:36px] lg:[--pixel-size:48px]"><Tagline content={content} /></p>
+    <Intro content={content} />
     <div class="actions flex flex-wrap items-center justify-center gap-2.5 sm:gap-3.5">
       <a class="inline-flex items-center gap-2.5 bg-horizon-gold font-semibold text-horizon hover:bg-horizon-hover" href="#projects">
         {collection.title}
@@ -139,7 +144,7 @@ import './ghost.css'
           <path d="M10 2v15M3 10l7 7 7-7" />
         </svg>
       </a>
-      <ProfileActions />
+      <ProfileActions content={content} />
     </div>
   </div>
 </section>
