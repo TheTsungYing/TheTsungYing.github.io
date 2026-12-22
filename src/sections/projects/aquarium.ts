@@ -1,4 +1,5 @@
-import { fishBehavior, tankState } from '../../data/exhibits'
+import type { SiteContent } from '../../data/content'
+import { readText } from '../text'
 import { buttonsIn, element, motion, pressed } from './dom'
 import type { Action, Tank, TankStatus } from './fishScene'
 const reloadGlyph = `<svg viewBox="0 0 20 20" width="17" height="17" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" fill="none" aria-hidden="true"><path d="M3 9a7 7 0 1 1 1.7 5.5M3 4v5h5"/></svg>`
@@ -8,7 +9,20 @@ const icon = (path: string) =>
   '</svg>'
 const play = icon('<path fill="currentColor" d="M6 4l13 8-13 8Z"/>'),
   pause = icon('<path stroke-width="3" d="M8 5v14m8-14v14"/>')
+type Exhibits = SiteContent['exhibits']
+
+/**
+ * 建置時寫進展示 data-text 的文字（Exhibit.tsx）：魚的行為名稱、水族箱的狀態文字，
+ * 以及白天、黃昏、夜晚三張原始截圖的替代文字（順序與切換按鈕相同）。
+ */
+export interface AquariumText {
+  readonly fishBehavior: Exhibits['fishBehavior']
+  readonly tankState: Omit<Exhibits['tankState'], 'alt'>
+  readonly sceneAlts: readonly string[]
+}
+
 export function mount(box: HTMLElement) {
+  const { fishBehavior, tankState, sceneAlts } = readText<AquariumText>(box)
   const stage = element(box, '.tank-stage'),
     poster = element<HTMLImageElement>(box, '.tank-poster'),
     go = element<HTMLButtonElement>(box, '.tank-run'),
@@ -225,7 +239,7 @@ export function mount(box: HTMLElement) {
       (b.onclick = () => {
         showPhoto = true
         poster.src = '/images/projects/tank-' + ['day', 'dusk', 'night'][i] + '.jpg'
-        poster.alt = tankState.alt(b.textContent ?? '')
+        poster.alt = sceneAlts[i]
         pressed(scenes, i)
         sync()
       }),

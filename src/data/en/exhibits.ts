@@ -29,6 +29,10 @@ export const statusCopy = {
   failed: 'Checks failing',
   updated: 'Last updated',
   released: 'Latest release',
+  date: (month: number, day: number, year?: number) => {
+    const name = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][month - 1]
+    return year === undefined ? `${name} ${day}` : `${name} ${day}, ${year}`
+  },
 } as const satisfies Localized<typeof zh.statusCopy>
 
 export const tourCopy = {
@@ -122,10 +126,13 @@ export const clipFallback = {
 
 export const cacheResult = {
   labels: { fresh: 'Likely fresh', warn: 'Expiring soon', alert: 'Expiry alert', expired: 'Likely expired' },
-  duration: (seconds: number) =>
-    seconds % 60 === 0
-      ? `${seconds / 60} min`
-      : `${Math.floor(seconds / 60)} min ${seconds % 60} s`,
+  duration: { whole: '{minutes} min', mixed: '{minutes} min {seconds} s' },
+  spokenDuration: {
+    whole: { one: '{minutes} minute', other: '{minutes} minutes' },
+    mixed: { one: '{minutes} minute {rest}', other: '{minutes} minutes {rest}' },
+    seconds: { one: '{seconds} second', other: '{seconds} seconds' },
+  },
+  tokens: '{count} tokens',
   rewrite: 'Cache broke; it needs rewriting',
   extended: 'Still a hit; now estimating 1 hour',
   hit: 'Cache hit; earlier content reused',
@@ -156,7 +163,7 @@ export const fishBehavior = {
   forage: 'Foraging',
   sleep: 'Sleeping',
   hide: 'Hiding',
-  beg: 'Begging',
+  beg: 'Begging for food',
   nest: 'Building a bubble nest',
   startle: 'Fleeing in fright',
 } as const satisfies Localized<typeof zh.fishBehavior>
@@ -180,7 +187,7 @@ export const tankState = {
   preparing: 'Preparing the aquarium…',
   loading: 'Loading the 3D model',
   liveAlt: 'Live simulation of the betta. Use the Feed and Tap glass buttons to interact.',
-  full: 'There is still food in the water',
+  full: 'Still food in the water',
   fed: 'Food dropped',
   tap: 'Tapped the glass',
   reset: 'Back to the start',

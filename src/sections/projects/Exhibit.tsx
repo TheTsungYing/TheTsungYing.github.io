@@ -3,6 +3,11 @@ import type { SiteContent } from '../../data/content'
 import { ExternalLink } from '../../components/ExternalLink'
 import { dimensions, diameter, gap } from './measurements'
 import { ProjectThumb } from './ProjectThumb'
+import { routes } from './routes'
+import type { AquariumText } from './aquarium'
+import type { CacheText } from './cache'
+import type { TourText } from './tour'
+import type { WorkshopText } from './workshop'
 
 /** 主要專案的展示文字（`content.exhibits`）。 */
 type ExhibitCopy = SiteContent['exhibits']
@@ -61,9 +66,14 @@ function SampleLink({
 }
 function Tour({ project, copy, phrasing }: ExhibitProps) {
   const tourCopy = copy.tourCopy
+  const results = copy.routeResults
   const repo = project.links.find((link) => link.kind === 'repo')?.href
+  const text: TourText = {
+    verdicts: routes.map((row) => results[row.result]),
+    describe: routes.map((row) => results.describe(row.route, [...row.legs], row.total)),
+  }
   return (
-    <figure className="exhibit bridge" data-exhibit="" data-state="static">
+    <figure className="exhibit bridge" data-exhibit="" data-state="static" data-text={JSON.stringify(text)}>
       <div className="show-stage tour-plot">
         <ProjectThumb image={project.thumbnail} />
         <div className="stage-type">{tourCopy.stage}</div>
@@ -110,8 +120,9 @@ function Workshop({ project, copy, phrasing }: ExhibitProps) {
     [clipCopy.diameter, 'Ø ' + diameter.toFixed(1)],
     [clipCopy.opening, gap.toFixed(1)],
   ]
+  const text: WorkshopText = { alt: copy.clipFallback.alt, note: copy.clipFallback.note, unit: clipCopy.unit }
   return (
-    <figure className="exhibit workshop" data-exhibit="" data-state="static">
+    <figure className="exhibit workshop" data-exhibit="" data-state="static" data-text={JSON.stringify(text)}>
       <div className="show-stage clip-view">
         <ProjectThumb image={project.thumbnail} />
         <div className="stage-type">{clipCopy.stage}</div>
@@ -142,8 +153,9 @@ function Workshop({ project, copy, phrasing }: ExhibitProps) {
 }
 function Cache({ project, copy }: ExhibitProps) {
   const cacheCopy = copy.cacheCopy
+  const text: CacheText = copy.cacheResult
   return (
-    <figure className="exhibit cache-lab" data-exhibit="" data-state="static">
+    <figure className="exhibit cache-lab" data-exhibit="" data-state="static" data-text={JSON.stringify(text)}>
       <div className="show-stage cache-stage">
         <ProjectThumb image={project.thumbnail} />
         <span className="stage-type">{cacheCopy.stage}</span>
@@ -246,8 +258,14 @@ function Cache({ project, copy }: ExhibitProps) {
 }
 function Aquarium({ project, copy }: ExhibitProps) {
   const tankCopy = copy.tankCopy
+  const { alt, ...tankState } = copy.tankState
+  const text: AquariumText = {
+    fishBehavior: copy.fishBehavior,
+    tankState,
+    sceneAlts: [tankCopy.day, tankCopy.dusk, tankCopy.night].map((scene) => alt(scene)),
+  }
   return (
-    <figure className="exhibit tank-lab" data-exhibit="" data-state="static">
+    <figure className="exhibit tank-lab" data-exhibit="" data-state="static" data-text={JSON.stringify(text)}>
       <div className="show-stage tank-stage">
         <ProjectThumb image={project.thumbnail} />
         <img

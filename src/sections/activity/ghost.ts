@@ -18,9 +18,20 @@
  * - 不新增鍵盤停點；對話框對輔助技術隱藏，格子的替代文字已說明期間與總次數。
  * - 幽靈不帶 data-ghost、data-poke，不受 pointer.ts 與 poke.ts 影響。
  */
-import { activityCopy, ghostLines } from '../../data/activity'
+import type { SiteContent } from '../../data/content'
+import { fill, plural, readText } from '../text'
 import type { CalendarDay, ContributionCalendar } from './calendar'
 import { CELL, PITCH, columnCount, dayAt, decodeCalendar } from './calendar'
+
+type Activity = SiteContent['activity']
+
+/** 建置時寫進 `.activity` 的 data-text 的文字（Activity.tsx）：對話框第一行的日期與次數，以及幽靈的台詞。 */
+export interface GhostText {
+  readonly months: Activity['activityCopy']['months']
+  readonly weekdays: Activity['activityCopy']['weekdays']
+  readonly day: Activity['activityCopy']['day']
+  readonly lines: Activity['ghostLines']
+}
 
 type Mode = 'hold' | 'intro' | 'awake' | 'sleep' | 'hidden' | 'drag' | 'still'
 
@@ -191,6 +202,7 @@ export function startActivity(root: HTMLElement) {
   const image = ghost?.querySelector<HTMLImageElement>('img')
   const calendar = svg ? decodeCalendar(svg) : undefined
   if (!svg || !plot || !ghost || !body || !image || !calendar) return
+  const { months, weekdays, day: dayLine, lines: ghostLines } = readText<GhostText>(root)
 
   const days = calendar.counts.map((_, index) => dayAt(calendar, index))
   const columns = columnCount(calendar)
@@ -386,7 +398,13 @@ export function startActivity(root: HTMLElement) {
     bubbleDay.hidden = !day
     if (day) {
       const count = calendar!.counts[day.index]
-      bubbleDay.textContent = activityCopy.day(day.month, day.date, activityCopy.weekdays[day.weekday], count)
+      bubbleDay.textContent = fill(plural(dayLine, count), {
+        month: day.month,
+        monthName: months[day.month - 1],
+        date: day.date,
+        weekday: weekdays[day.weekday],
+        count,
+      })
     }
     bubbleText.textContent = text
     if (kind) bubble.dataset.kind = kind
@@ -438,7 +456,7 @@ export function startActivity(root: HTMLElement) {
       return pick('lastDay', ghostLines.lastDay)
     }
     if (count === peak) return pick('peak', ghostLines.peak)
-    if (streak[index] >= EMPTY_STREAK) return pick('emptyStreak', ghostLines.emptyStreak(streak[index]))
+    if (streak[index] >= EMPTY_STREAK) return pick('emptyStreak', ghostLines.emptyStreak.map((line) => fill(line, { days: streak[index] })))
     if (day.weekday === 5 && level >= 3) return pick('friday', ghostLines.friday)
     if (count === 0) return pick('empty', ghostLines.empty)
     if (level === 1) return pick('low', ghostLines.low)

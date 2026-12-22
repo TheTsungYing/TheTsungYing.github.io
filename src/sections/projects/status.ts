@@ -10,8 +10,11 @@ export type CheckResult = 'passed' | 'failed'
 export interface StatusDate {
   /** 台灣時間的日期，YYYY-MM-DD，用於 `<time datetime>`。 */
   readonly datetime: string
-  /** 畫面上的日期：`月/日`，年份與建置當天不同時為 `年/月/日`，皆不補零。 */
-  readonly label: string
+  /** 台灣時間的月與日。畫面上的寫法由各語言的 `statusCopy.date` 決定。 */
+  readonly month: number
+  readonly day: number
+  /** 年份與建置當天不同時才有，畫面上才寫出年份。 */
+  readonly year?: number
 }
 
 /** 一個專案的狀態；取不到的項目不出現。三項都取不到的專案不會有這個物件。 */
@@ -59,6 +62,6 @@ export function toStatusDate(iso: string, today: Date): StatusDate | undefined {
   const { year, month, day } = toTaipei(time)
   if (![year, month, day].every(Number.isInteger)) return undefined
   const pad = (value: number) => String(value).padStart(2, '0')
-  const label = year === toTaipei(today).year ? `${month}/${day}` : `${year}/${month}/${day}`
-  return { datetime: `${year}-${pad(month)}-${pad(day)}`, label }
+  const datetime = `${year}-${pad(month)}-${pad(day)}`
+  return year === toTaipei(today).year ? { datetime, month, day } : { datetime, month, day, year }
 }

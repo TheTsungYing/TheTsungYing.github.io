@@ -153,7 +153,7 @@ export function Approach({
             <WorkflowList approach={site.approach} />
           </div>
         )}
-        {calendar && <Activity calendar={calendar} copy={content.activity.activityCopy} />}
+        {calendar && <Activity calendar={calendar} copy={content.activity.activityCopy} lines={content.activity.ghostLines} />}
       </div>
     </section>
   )

@@ -79,7 +79,7 @@ const motion = { pause: 'Pause background', play: 'Play background' } as const
 const locate = {
   home: 'Use my location',
   back: 'Back to Taichung',
-  busy: 'Locating...',
+  busy: 'Locating…',
   unsupported: "This browser doesn't support location access. Still showing Taichung.",
   located: "Recalculated for your location. Times use your device's time zone.",
   failed: "Couldn't get your location. Still showing Taichung.",

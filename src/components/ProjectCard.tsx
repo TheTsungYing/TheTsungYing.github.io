@@ -9,7 +9,7 @@ import { bulletList, heading4, metaText } from '../styles/classes'
 import { ExternalLink } from './ExternalLink'
 import { ProjectLinks } from './ProjectLinks'
 import { TagList } from './TagList'
-import type { ProjectStatus } from '../sections/projects/status'
+import type { ProjectStatus, StatusDate } from '../sections/projects/status'
 
 interface ProjectCardProps {
   readonly project: Project
@@ -48,6 +48,11 @@ const layouts: Partial<Record<ProjectSlug, string>> = {
  */
 const companions: Partial<Record<ProjectSlug, { src: string; width: number; height: number }>> = {
   'ai-cad-workshop': { src: '/images/ghost-cad.webp', width: 560, height: 614 },
+}
+
+/** 狀態列的日期：機器可讀的日期放 `datetime`，畫面上的寫法依語言（`statusCopy.date`）。 */
+function StatusTime({ date, copy }: { readonly date: StatusDate; readonly copy: ProjectCardProps['statusCopy'] }) {
+  return <time dateTime={date.datetime}>{copy.date(date.month, date.day, date.year)}</time>
 }
 
 const subsectionClass = 'mt-6 [&>:last-child]:mb-0'
@@ -101,12 +106,12 @@ export function ProjectCard({
             )}
             {status.updated !== undefined && (
               <li>
-                {statusCopy.updated} <time dateTime={status.updated.datetime}>{status.updated.label}</time>
+                {statusCopy.updated} <StatusTime date={status.updated} copy={statusCopy} />
               </li>
             )}
             {status.released !== undefined && (
               <li>
-                {statusCopy.released} <time dateTime={status.released.datetime}>{status.released.label}</time>
+                {statusCopy.released} <StatusTime date={status.released} copy={statusCopy} />
               </li>
             )}
           </ul>

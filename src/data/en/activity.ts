@@ -15,33 +15,35 @@ export const activityCopy = {
     `GitHub contribution graph from ${from} to ${to}: ${total} contributions, including private repos`,
   months: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
   weekdays: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
-  day: (month: number, date: number, weekday: string, count: number) =>
-    `${weekday} ${month}/${date} · ${count} ${count === 1 ? 'contribution' : 'contributions'}`,
+  day: {
+    one: '{weekday}, {monthName} {date} · {count} contribution',
+    other: '{weekday}, {monthName} {date} · {count} contributions',
+  },
 } as const satisfies Localized<typeof zh.activityCopy>
 
 export const ghostLines = {
   today: ["Today's count is still going up.", "Today's square. Still warm."],
   todayEmpty: ["Today's square is still empty. Maybe later.", "Nothing yet today. I'll do my rounds first."],
   lastDay: ['The data stops here until the next rebuild.', 'Newest square. Past this, I know as much as you do.'],
-  peak: ['Six-month high. That day went either very well or very badly.', 'This square is the crown jewel of the place.'],
+  peak: ['Six-month high. Either everything worked that day, or nothing did.', 'This square is the crown jewel of the place.'],
   friday: [
     'Busy for a Friday. Must be trying to wrap up before the weekend.',
     'Big Friday push. Monday we find out whether the tests went red.',
   ],
-  emptyStreak: (days: number) => [
-    `${days} blank days in a row. Not slacking. Thinking about specs.`,
-    `I napped in the grid for ${days} days. Nobody bothered me.`,
+  emptyStreak: [
+    '{days} blank days in a row. Not slacking. Thinking about specs.',
+    'I napped in the grid for {days} days. Nobody bothered me.',
   ],
   empty: ['Blank day. The keyboard took the day off.', 'Zero. Resting is part of development too.'],
   low: ['A small fix still counts as a square.', 'In and out. Very efficient.'],
   mid: ['Business as usual.', 'A steady day. Nothing to report.'],
   high: ['The AI agents were busy that day.', 'Busy day. My eyes are tired from reviewing.'],
   poke: ['Hey!', "Don't poke me, I'm reading the data.", 'Ouch... okay, not really.'],
-  pokeAgain: ['Again?', "Poke me again and I'll get mad."],
+  pokeAgain: ['Still poking?', "Poke me again and I'll get mad."],
   hide: ["Hmph. I'm not talking to you.", "I'm hiding. You can't find me."],
   hiddenPoke: ["I'm not here.", '...'],
   back: ["Fine, you're forgiven.", 'All better. Back to my rounds.'],
   sleep: 'z z z',
   wake: ["I wasn't asleep, I was thinking.", 'Hm? I was just dreaming about a merge conflict.'],
-  drag: ['Hey hey hey, put me down.', 'Where are you taking me?'],
+  drag: ['Whoa whoa whoa, put me down.', 'Where are you taking me?'],
 } as const satisfies Localized<typeof zh.ghostLines>

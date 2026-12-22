@@ -1,10 +1,12 @@
 import type { CSSProperties } from 'react'
 import type { SiteContent } from '../../data/content'
 import type { ContributionCalendar } from './calendar'
+import type { GhostText } from './ghost'
 import { CELL, PITCH, columnCount, dayAt, encodeCalendar, totalOf } from './calendar'
 import './activity.css'
 
 type ActivityCopy = SiteContent['activity']['activityCopy']
+type GhostLines = SiteContent['activity']['ghostLines']
 
 /** 月份標示之間至少隔幾欄，避免相鄰的月份文字重疊。 */
 const MONTH_GAP = 3
@@ -37,9 +39,12 @@ function monthLabels(calendar: ContributionCalendar, columns: number, months: Ac
 export function Activity({
   calendar,
   copy,
+  lines,
 }: {
   readonly calendar: ContributionCalendar
   readonly copy: ActivityCopy
+  /** 幽靈的台詞（`content.activity.ghostLines`），與對話框用到的文字一起寫進 data-text，供 ghost.ts 讀取。 */
+  readonly lines: GhostLines
 }) {
   const columns = columnCount(calendar)
   const width = columns * PITCH - (PITCH - CELL)
@@ -49,6 +54,7 @@ export function Activity({
   const last = days[days.length - 1]
   const total = thousands.format(totalOf(calendar))
   const byColumn = Array.from({ length: columns }, (_, column) => days.filter((day) => day.column === column))
+  const ghostText: GhostText = { months: copy.months, weekdays: copy.weekdays, day: copy.day, lines }
   const ghostAt = {
     '--cols': columns,
     '--gx': `${((last.column * PITCH + CELL / 2) / width) * 100}%`,
@@ -56,7 +62,7 @@ export function Activity({
   } as CSSProperties
 
   return (
-    <div className="activity">
+    <div className="activity" data-text={JSON.stringify(ghostText)}>
       <div className="activity-copy">
         <p className="activity-summary">{copy.summary(total)}</p>
         <p className="activity-note">{copy.note}</p>

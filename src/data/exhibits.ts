@@ -29,6 +29,9 @@ export const statusCopy = {
   /** 後面接日期，例如「最近更新 12/17」。 */
   updated: '最近更新',
   released: '最新發佈',
+  /** 狀態列的日期，皆不補零；`year` 只在年份與建置當天不同時提供。 */
+  date: (month: number, day: number, year?: number) =>
+    year === undefined ? `${month}/${day}` : `${year}/${month}/${day}`,
 } as const
 export const tourCopy = {
   stage: '路線示意',
@@ -104,6 +107,10 @@ export const tankCopy = {
   back: '返回短片預覽',
 } as const
 
+/**
+ * AnnealBridge 路線展示的檢查結果與路線說明（SVG 的替代文字）。Exhibit.tsx 在建置時依 routes.ts 的三條路線
+ * 算好文字寫進展示的 data-text，瀏覽器端的 tour.ts 只讀取。
+ */
 export const routeResults = {
   best: '窮舉確認，符合全部限制。',
   detour: '符合限制，比最佳解多走 6。',
@@ -111,13 +118,30 @@ export const routeResults = {
   describe: (route: string, legs: number[], total: number) =>
     `${route.split('').join(' 到 ')}，各段距離 ${legs.join('、')}，總距離 ${total}`,
 }
+/** AI CAD Workshop 無法顯示 3D 時的替代圖與說明；Exhibit.tsx 在建置時寫進展示的 data-text。 */
 export const clipFallback = { alt: '桌邊集線座的交付預覽圖', note: '交付預覽圖與 STEP 回讀尺寸' }
+/**
+ * claude-cache-bar 展示執行時才顯示的文字。Exhibit.tsx 在建置時以 JSON 寫進展示的 data-text，
+ * 瀏覽器端的 cache.ts 讀取；帶數值的句子是樣板，`{名稱}` 由 cache.ts 填入。
+ */
 export const cacheResult = {
   labels: { fresh: '預估有效', warn: '即將到期', alert: '到期警示', expired: '預估到期' },
-  duration: (seconds: number) =>
-    seconds % 60 === 0
-      ? `${seconds / 60} 分鐘`
-      : `${Math.floor(seconds / 60)} 分 ${String(seconds % 60).padStart(2, '0')} 秒`,
+  /**
+   * 離開的時間。`{minutes}` 是分鐘數；不足一分鐘的部分以 `{seconds}`（不補零）或 `{ss}`（補成兩位）表示。
+   * 整分鐘用 `whole`，其餘用 `mixed`。
+   */
+  duration: { whole: '{minutes} 分鐘', mixed: '{minutes} 分 {ss} 秒' },
+  /**
+   * 滑桿給輔助技術讀的離開時間，單位完整拼寫並分單複數。
+   * 整分鐘用 `whole`，其餘用 `mixed`，其中 `{rest}` 是 `seconds` 填好的秒數。
+   */
+  spokenDuration: {
+    whole: { one: '{minutes} 分鐘', other: '{minutes} 分鐘' },
+    mixed: { one: '{minutes} 分 {rest}', other: '{minutes} 分 {rest}' },
+    seconds: { one: '{ss} 秒', other: '{ss} 秒' },
+  },
+  /** 快取讀取與寫入量，`{count}` 已加上千分位。 */
+  tokens: '{count} tokens',
   rewrite: '快取失效，需要重寫',
   extended: '仍然命中，改估 1 小時',
   hit: '命中快取，沿用舊內容',
@@ -132,6 +156,10 @@ export const cacheResult = {
   running: '快轉中…',
   intro: '外掛先以 5 分鐘估計快取能保留多久。',
 }
+/**
+ * BettaByte 水族箱執行時才顯示的文字：魚的行為（鍵是模擬回報的行為代號）與水族箱狀態。
+ * Exhibit.tsx 在建置時寫進展示的 data-text；`tankState.alt` 在建置時套用到三張原始截圖，瀏覽器端不執行。
+ */
 export const fishBehavior: Record<string, string> = {
   explore: '探索環境',
   hover: '原地懸停',

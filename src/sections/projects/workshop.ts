@@ -1,4 +1,4 @@
-import { clipFallback } from '../../data/exhibits'
+import { readText } from '../text'
 import { demo } from './autoplay'
 import { buttonsIn, clamp, element, motion, pressed } from './dom'
 import { dimensions as dims, diameter as diam, gap } from './measurements'
@@ -11,7 +11,16 @@ const blend = (t: number) => {
   return x * x * (3 - 2 * x)
 }
 
+/** 建置時寫進展示 data-text 的文字（Exhibit.tsx）：無法顯示 3D 時的替代圖與說明，以及尺寸的單位。 */
+export interface WorkshopText {
+  readonly alt: string
+  readonly note: string
+  readonly unit: string
+}
+
 export function mount(box: HTMLElement) {
+  const text = readText<WorkshopText>(box)
+  const mm = ' ' + text.unit
   const wrap = element(box, '.clip-view')
   const canvas = element<HTMLCanvasElement>(wrap, 'canvas')
   const overlay = element<SVGSVGElement>(wrap, '.measurements')
@@ -76,10 +85,10 @@ export function mount(box: HTMLElement) {
     }
     if (pinned) {
       if (i === 0) {
-        dimension([-30, -11, -6], [30, -11, -6], w < 410 ? 15 : 23, dims[0] + ' mm')
+        dimension([-30, -11, -6], [30, -11, -6], w < 410 ? 15 : 23, dims[0] + mm)
         if (w > 500 && h > 300) {
-          dimension([-30, 11, -6], [-30, -11, -6], 24, dims[1] + ' mm')
-          dimension([30, -11, -6], [30, -11, 6], 26, dims[2] + ' mm')
+          dimension([-30, 11, -6], [-30, -11, -6], 24, dims[1] + mm)
+          dimension([30, -11, -6], [30, -11, 6], 26, dims[2] + mm)
         }
       } else if (i === 1) {
         const [x, y] = screen([0, -10.5, -0.3]),
@@ -91,13 +100,13 @@ export function mount(box: HTMLElement) {
           `<path d="M${x - radius} ${y}a${radius} ${radius} 0 0 0 ${radius * 2} 0" class="dim"/>` +
           line(a, b, 'rule') +
           line(b, lead) +
-          label(lead[0] + 38, lead[1], 'Ø ' + diam.toFixed(1) + ' mm')
+          label(lead[0] + 38, lead[1], 'Ø ' + diam.toFixed(1) + mm)
       } else {
         const shift = -Math.min(38, h * 0.111)
         dimension([-gap / 2, 0, 4.5], [gap / 2, 0, 4.5], shift, '')
         let [x, y] = screen([0, 0, 4.5])
 
-        marks += label(x, y + shift - 16, gap.toFixed(1) + ' mm')
+        marks += label(x, y + shift - 16, gap.toFixed(1) + mm)
       }
     }
     overlay.innerHTML =
@@ -113,7 +122,7 @@ export function mount(box: HTMLElement) {
     const still = document.createElement('img')
     still.className = 'clip-still'
     still.src = '/images/projects/clip-preview.png'
-    still.alt = clipFallback.alt
+    still.alt = text.alt
     still.width = 1600
     still.height = 1200
     wrap.prepend(still)
@@ -121,7 +130,7 @@ export function mount(box: HTMLElement) {
     overlay.style.display = 'none'
     element(box, '.rotate-hint').hidden = element(wrap, 'button').hidden = true
     buttons.forEach((b) => (b.disabled = true))
-    element(box, 'figcaption p').textContent = clipFallback.note
+    element(box, 'figcaption p').textContent = text.note
     box.dataset.state = 'live'
   }
   function select(k: number, animate = true) {

@@ -2,7 +2,9 @@
  * 「開發方式」區塊結尾的 GitHub 貢獻格子：說明文字、圖例與住在格子裡的幽靈的台詞。
  *
  * 次數於建置時向 GitHub 取得（src/sections/activity/fetchCalendar.ts），這裡只放文字。
- * 台詞由瀏覽器端的 src/sections/activity/ghost.ts 直接匯入，依那一天的情況挑選；同一類有多句時輪流使用。
+ * 幽靈用到的文字（`weekdays`、`months`、`day` 與 `ghostLines`）由 Activity.tsx 在建置時以 JSON 寫進格子的 data-text，
+ * 瀏覽器端的 src/sections/activity/ghost.ts 讀取，依那一天的情況挑選；同一類有多句時輪流使用。
+ * 帶數值的句子是樣板，`{名稱}` 由 ghost.ts 填入。
  * 台詞不出現任何 repo 名稱。
  */
 export const activityCopy = {
@@ -18,13 +20,19 @@ export const activityCopy = {
   months: ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月'],
   /** 對話框第一行的星期，索引 0 為星期日。 */
   weekdays: ['日', '一', '二', '三', '四', '五', '六'],
-  /** 對話框第一行：那一天的日期與次數。 */
-  day: (month: number, date: number, weekday: string, count: number) =>
-    `${month}/${date}（${weekday}）· ${count} 次`,
+  /**
+   * 對話框第一行：那一天的日期與次數。`{month}` 是月份數字、`{monthName}` 是上面 `months` 的寫法、
+   * `{date}` 是日、`{weekday}` 是上面 `weekdays` 的寫法、`{count}` 是次數。
+   * 次數為 1 時用 `one`，其餘用 `other`（依頁面語言的複數規則；中文兩者相同）。
+   */
+  day: {
+    one: '{month}/{date}（{weekday}）· {count} 次',
+    other: '{month}/{date}（{weekday}）· {count} 次',
+  },
 } as const
 
 /**
- * 幽靈的台詞。`days` 為連續空白的天數。
+ * 幽靈的台詞。`emptyStreak` 的 `{days}` 為連續空白的天數。
  * 對話框第一行已經寫出那一天的次數（`activityCopy.day`），所以依等級挑選的台詞不再重複數字。
  */
 export const ghostLines = {
@@ -39,10 +47,7 @@ export const ghostLines = {
   /** 星期五，而且次數在較多的兩個等級。 */
   friday: ['週五還這麼熱鬧，想趕在週末前收尾吧。', '週五衝一波，週一再來看測試紅不紅。'],
   /** 連續多天沒有任何次數（連續三天以上）中的一天。 */
-  emptyStreak: (days: number) => [
-    `連續 ${days} 天空白。不是偷懶，是在想規格。`,
-    `這 ${days} 天我在格子裡睡覺，沒人吵我。`,
-  ],
+  emptyStreak: ['連續 {days} 天空白。不是偷懶，是在想規格。', '這 {days} 天我在格子裡睡覺，沒人吵我。'],
   /** 沒有任何次數的一天。 */
   empty: ['這天空白，鍵盤放假。', '零次。休息也算開發的一部分。'],
   /** 次數最少的等級。 */

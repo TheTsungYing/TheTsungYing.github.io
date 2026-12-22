@@ -1,6 +1,7 @@
 ---
 import type { SiteContent } from '../../data/content'
 import { Ghost, Intro, ProfileActions, Tagline } from '../Hero'
+import type { SkyNames } from './stars'
 import credits from './assets/credits.txt?url&no-inline'
 import './scroll.css'
 import './night.css'
@@ -12,9 +13,15 @@ const { content } = Astro.props
 const { site } = content
 const { collection } = content.exhibits
 const { skyNote, skyPanelText: text, skyScriptText, tonightLabels } = content.sky
+// 延後載入的星空模組（stars.ts）要顯示的天體名稱。
+const skyNames: SkyNames = {
+  planets: content.sky.planetNames,
+  constellations: content.sky.constellationNames,
+  deepSky: content.sky.deepSkyNames,
+}
 ---
 
-<section id="horizon" aria-labelledby="hero-title" class="relative isolate overflow-clip bg-horizon text-center text-horizon-fg" data-text={JSON.stringify(skyScriptText)}>
+<section id="horizon" aria-labelledby="hero-title" class="relative isolate overflow-clip bg-horizon text-center text-horizon-fg" data-text={JSON.stringify(skyScriptText)} data-names={JSON.stringify(skyNames)}>
   <h1 id="hero-title" class="relative z-10 font-display text-horizon-name leading-none tracking-[-0.035em]">{site.name}</h1>
   <p class="relative z-10 mt-4 font-medium tracking-wide text-horizon-light sm:text-lg">{site.role}</p>
   <div class="stage relative">

@@ -1,6 +1,7 @@
 import { Atmosphere, Body, Equator, Horizon, Illumination, Rotation_EQJ_HOR } from 'astronomy-engine'
 import type { Observer } from 'astronomy-engine'
-import { constellationNames, deepSkyNames, planetNames } from '../../data/sky'
+import type { SiteContent } from '../../data/content'
+import { readText } from '../text'
 import { apparentAltitude, direction, limit, rad } from './sky'
 import type { Direction, Scene, View } from './sky'
 import catalogue from './assets/stars.bin?url'
@@ -43,8 +44,18 @@ const crowded = 640
 const fade = 200
 const bleed = 230
 
-type Planet = keyof typeof planetNames
-type Constellation = keyof typeof constellationNames
+type Sky = SiteContent['sky']
+/**
+ * 天體名稱，由 Horizon.astro 在建置時以 JSON 寫進 #horizon 的 data-names（該語言的 src/data/sky.ts）。
+ * 只是畫面上的裝飾標示，對輔助技術隱藏。
+ */
+export interface SkyNames {
+  readonly planets: Sky['planetNames']
+  readonly constellations: Sky['constellationNames']
+  readonly deepSky: Sky['deepSkyNames']
+}
+type Planet = keyof Sky['planetNames']
+type Constellation = keyof Sky['constellationNames']
 const planets: { body: Body, key: Planet, color: [number, number, number] }[] = [
   { body: Body.Venus, key: 'Venus', color: [1, .97, .9] },
   { body: Body.Jupiter, key: 'Jupiter', color: [1, .93, .82] },
@@ -60,7 +71,7 @@ const planets: { body: Body, key: Planet, color: [number, number, number] }[] = 
  * glow 為 false 的天體（昴宿）成員星已在星表裡畫出，只加名稱，不再疊一層光。
  * 有多個部分的天體（英仙座雙星團）各畫一團光，名稱放在中間。
  */
-type DeepKey = keyof typeof deepSkyNames
+type DeepKey = keyof Sky['deepSkyNames']
 type Sexagesimal = readonly [number, number, number]
 type DeepPart = { ra: Sexagesimal, dec: Sexagesimal, mag: number, major: number, minor?: number, angle?: number }
 const deepSky: { key: DeepKey, host?: Constellation, glow: boolean, parts: DeepPart[] }[] = [
@@ -259,7 +270,7 @@ void main(){
 
 type Figure = { key: Constellation, name: string, segments: [number, number][] }
 
-async function read() {
+async function read(constellationNames: SkyNames['constellations']) {
   const response = await fetch(catalogue)
   if (!response.ok) throw new Error('stars.bin ' + response.status)
   const view = new DataView(await response.arrayBuffer())
@@ -294,7 +305,8 @@ async function read() {
  * 失敗時拋出例外，首頁天空維持沒有星的狀態。
  */
 export async function loadStars(root: HTMLElement, redraw: () => void) {
-  const data = await read()
+  const { planets: planetNames, constellations, deepSky: deepSkyNames } = readText<SkyNames>(root, 'names')
+  const data = await read(constellations)
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
   const sky = root.querySelector<HTMLElement>('#sky')!
   const names = root.querySelector<HTMLElement>('#skyNames')!

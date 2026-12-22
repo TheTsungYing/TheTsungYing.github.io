@@ -1,8 +1,8 @@
 /**
  * 首頁天空的行星與星座名稱（草稿，待擁有者審定）。只是畫面上的裝飾標示，對輔助技術隱藏。
  *
- * 瀏覽器端只有延後載入的星空模組（src/sections/hero/stars.ts）匯入這個檔案；一開始就載入的程式不匯入它。
- * 「播放今晚」按鈕的文字由 Horizon.astro 在建置時寫進 HTML。
+ * 瀏覽器端不匯入這個檔案：天體名稱由 Horizon.astro 在建置時以 JSON 寫進 #horizon 的 data-names，
+ * 延後載入的星空模組（src/sections/hero/stars.ts）讀取；「播放今晚」按鈕的文字同樣在建置時寫進 HTML。
  * 星座的鍵是 IAU 的三字母縮寫，必須與星表檔案（scripts/build-stars.mjs 的 figures）一致。
  */
 
@@ -71,8 +71,7 @@ export const tonightLabels = {
 /** 首頁觀測面板底部的說明，說明哪些依真實位置繪製、哪些為示意；由 Horizon.astro 在建置時寫進 HTML。 */
 export const skyNote = '升落依標準大氣折射與日月上緣估算，軌跡可跨日。星、行星與銀河依真實位置繪製；地球弧面、日月與深空天體的大小為示意。'
 
-// 執行時才切換的幾組文字先各自定義，再組成 skyPanelText 與 skyScriptText。兩者只引用這些常數、不讀取屬性，
-// 沒有用到時打包工具才能整段省略（延後載入的星空模組也匯入這個檔案）。
+// 執行時才切換的幾組文字先各自定義，再組成 skyPanelText 與 skyScriptText。
 const toggle = { show: '顯示星空控制', hide: '收起星空控制' } as const
 const clock = { home: '台中', away: '所在地', deviceZone: '裝置時區', adjust: '，調整時間' } as const
 const paths = { open: '探索軌跡', close: '收起軌跡' } as const

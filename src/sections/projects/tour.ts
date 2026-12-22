@@ -1,15 +1,16 @@
-import { routeResults } from '../../data/exhibits'
+import { readText } from '../text'
 import { demo } from './autoplay'
 import { buttonsIn, clamp, element, motion, pressed } from './dom'
+import { routes as rows } from './routes'
 
-// examples/tsp.json 的四個城市。每列距離與可行性都由原專案驗證器回讀。
-const rows = [
-  { route: 'ABCDA', legs: [1, 2, 1, 4], total: 8, ok: true, verdict: routeResults.best },
-  { route: 'ACBDA', legs: [3, 2, 5, 4], total: 14, ok: true, verdict: routeResults.detour },
-  { route: 'ABCBA', legs: [1, 2, 2, 1], total: 6, ok: false, verdict: routeResults.missed },
-]
+/** 建置時寫進展示 data-text 的文字（Exhibit.tsx）：每條路線的檢查結果與整條路線的說明，順序與 routes.ts 相同。 */
+export interface TourText {
+  readonly verdicts: readonly string[]
+  readonly describe: readonly string[]
+}
 
 export function mount(box: HTMLElement) {
+  const text = readText<TourText>(box)
   const buttons = buttonsIn(box, '.pick-route button')
   const art = element(box, '.tour-art')
   let active = 0,
@@ -101,7 +102,7 @@ export function mount(box: HTMLElement) {
       dots += `<g transform="translate(${x} ${y})"><circle r="${r + 6}" fill="${visit ? color : '#91a3ae'}" opacity=".1"/><circle r="${r}" stroke="${visit ? color : '#a1adbd'}" stroke-width="1.4" fill="${start ? color : '#131e27'}" ${visit ? '' : 'stroke-dasharray="3 3"'}/><text y="1" font-size="${r - 1}" font-weight="650" fill="${start ? '#2c2115' : '#f7f6ef'}">${c}</text></g>`
     }
 
-    art.innerHTML = `<svg width="100%" height="100%" viewBox="0 0 ${w} ${h}" role="img" aria-label="${routeResults.describe(row.route, row.legs, row.total)}" dominant-baseline="central" text-anchor="middle">
+    art.innerHTML = `<svg width="100%" height="100%" viewBox="0 0 ${w} ${h}" role="img" aria-label="${text.describe[active]}" dominant-baseline="central" text-anchor="middle">
     <g fill="none" stroke-linecap="round"><path d="${conns.map((x) => wire(x[0], x[1])).join('')}" stroke="#81929f" stroke-opacity=".8" stroke-width="1.1" stroke-dasharray="3 6"/>${glow}${lines}</g>${labels}${dots}
     <circle class="route-cursor" r="4" fill="white" opacity="0"/>
    </svg>`
@@ -141,7 +142,7 @@ export function mount(box: HTMLElement) {
     element(box, '.visit-order').textContent = row.route.split('').join(' → ')
     const verdict = element(box, '.verdict')
     verdict.classList.toggle('miss', !row.ok)
-    verdict.textContent = row.verdict
+    verdict.textContent = text.verdicts[i]
     render(true)
   }
   buttons.forEach((b, i) => (b.onclick = () => select(i)))

@@ -1,4 +1,5 @@
-import { cacheResult } from '../../data/exhibits'
+import type { SiteContent } from '../../data/content'
+import { fill, plural, readText } from '../text'
 import { demo } from './autoplay'
 import { buttonsIn, element, motion, pressed } from './dom'
 
@@ -11,7 +12,32 @@ const presets: [number, boolean][] = [
   [360, true],
   [360, false],
 ]
-const labels = cacheResult.labels
+/** 建置時寫進展示 data-text 的文字（Exhibit.tsx），即該語言的 `exhibits.cacheResult`。 */
+export type CacheText = SiteContent['exhibits']['cacheResult']
+type Phase = keyof CacheText['labels']
+
+/** 離開的時間，例如 3 分鐘、2 分 05 秒。 */
+function duration(text: CacheText, seconds: number) {
+  const minutes = Math.floor(seconds / 60),
+    rest = seconds % 60
+  return fill(rest === 0 ? text.duration.whole : text.duration.mixed, {
+    minutes,
+    seconds: rest,
+    ss: String(rest).padStart(2, '0'),
+  })
+}
+
+/** 給輔助技術讀的離開時間，單位完整拼寫，例如 2 minutes 5 seconds。 */
+function spokenDuration(text: CacheText, seconds: number) {
+  const { whole, mixed, seconds: secondForms } = text.spokenDuration
+  const minutes = Math.floor(seconds / 60),
+    rest = seconds % 60
+  if (rest === 0) return fill(plural(whole, minutes), { minutes })
+  return fill(plural(mixed, minutes), {
+    minutes,
+    rest: fill(plural(secondForms, rest), { seconds: rest, ss: String(rest).padStart(2, '0') }),
+  })
+}
 
 function format(seconds: number) {
   return Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0')
@@ -19,7 +45,7 @@ function format(seconds: number) {
 export function trace(seconds: number, hit: boolean) {
   const left = Math.max(0, initialLifetime - seconds)
   const portion = left / initialLifetime
-  const phase: keyof typeof labels =
+  const phase: Phase =
     left === 0 ? 'expired' : portion <= 0.1 ? 'alert' : portion <= 0.2 ? 'warn' : 'fresh'
   return {
     seconds,
@@ -35,6 +61,8 @@ export function trace(seconds: number, hit: boolean) {
   }
 }
 export function mount(box: HTMLElement) {
+  const cacheResult = readText<CacheText>(box)
+  const tokens = (count: number) => fill(cacheResult.tokens, { count: count.toLocaleString('en-US') })
   const range = element<HTMLInputElement>(box, 'input')
   const response = element(box, '.cache-response')
   const choices = buttonsIn(box, '.cache-choice button'),
@@ -50,10 +78,10 @@ export function mount(box: HTMLElement) {
   const draw = (x: ReturnType<typeof trace>) => {
     box.dataset.phase = x.phase
     time.textContent = x.time
-    note.textContent = labels[x.phase]
+    note.textContent = cacheResult.labels[x.phase]
     hand.setAttribute('stroke-dashoffset', String(1 - x.portion))
     end.setAttribute('transform', 'rotate(' + x.portion * 360 + ')')
-    away.textContent = cacheResult.duration(x.seconds)
+    away.textContent = duration(cacheResult, x.seconds)
   }
   function present(animate = false) {
     cancelAnimationFrame(frame)
@@ -97,12 +125,12 @@ export function mount(box: HTMLElement) {
     )
     pressed(choices, Number(!hit))
     range.value = String(seconds)
-    range.setAttribute('aria-valuetext', cacheResult.duration(seconds))
+    range.setAttribute('aria-valuetext', spokenDuration(cacheResult, seconds))
     element(box, 'output').textContent = x.stop
     range.style.setProperty('--filled', seconds / 3.6 + '%')
     element(box, '.life').textContent = x.ttl === '1h' ? cacheResult.hour : cacheResult.defaultTtl
-    element(box, '.reads').textContent = x.read.toLocaleString('en-US') + ' tokens'
-    element(box, '.writes').textContent = x.written.toLocaleString('en-US') + ' tokens'
+    element(box, '.reads').textContent = tokens(x.read)
+    element(box, '.writes').textContent = tokens(x.written)
     if (!animate || motion.matches || document.hidden) {
       present()
       return
