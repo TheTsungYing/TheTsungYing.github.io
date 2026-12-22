@@ -9,7 +9,7 @@ interface HeroProps {
 /** 首頁的幽靈與旁邊的招呼。招呼是一般段落，輔助技術讀到一次；樣式在 hero/ghost.css。 */
 export function Ghost({ content }: HeroProps) {
   return (
-    <div className="ghost-spot relative mx-auto w-50">
+    <div className="ghost-spot relative mx-auto">
       <img
         className="relative w-full"
         src="/images/ghost-hello.webp"

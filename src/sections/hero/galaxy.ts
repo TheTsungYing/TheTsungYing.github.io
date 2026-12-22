@@ -130,9 +130,9 @@ export function createGalaxy(gl: WebGL2RenderingContext, starsUnit: number) {
   // 延後載入的星空模組畫在銀河上的深空天體（stars.ts），與銀河同時重畫，沿用銀河的夜間增益與月光規則。
   let overlay: ((width: number, height: number) => void) | undefined
 
-  /** 依畫面尺寸與觀測點高度鋪網格。y 從投影的天頂上方到兩側地平線下方。 */
+  /** 依畫面寬度、天頂位置與觀測點高度鋪網格。y 從投影的天頂上方到兩側地平線下方。 */
   function mesh(view: View, site: Observer) {
-    const key = view.width + ',' + site.height
+    const key = view.width + ',' + view.ceiling + ',' + site.height
     if (key === meshKey) return
     meshKey = key
     const density = Atmosphere(site.height).density

@@ -2,7 +2,7 @@
 html:has(.sky-header) {
   scroll-padding-top: 86px;
 }
-/* 專案標題上方已有留白，定位時避免露出自介按鈕的下半截。 */
+/* 專案標題上方已有留白，定位時避免露出自介的最後幾行。 */
 #horizon ~ #projects {
   scroll-margin-top: -54px;
 }
@@ -144,7 +144,7 @@ html:has(.sky-header) {
   }
   .sky-intro {
     max-width: var(--container-sky-intro);
-    margin-top: 24px;
+    margin-top: max(12px, 24px - var(--squeeze) * 0.1);
   }
   /* 字型與字級由 pixel-text 決定（見 Horizon.astro）。 */
   .sky-tagline {
@@ -154,16 +154,16 @@ html:has(.sky-header) {
   }
   .sky-copy {
     max-width: 450px;
-    margin-top: 23px;
+    margin-top: 24px;
     font-size: var(--text-horizon-intro);
     text-shadow: 0 1px 6px var(--color-horizon);
   }
   .actions {
-    margin-top: 30px;
+    margin-top: 20px;
   }
   @media (width >= 720px) {
     .sky-intro {
-      margin-top: 36px;
+      margin-top: calc(36px - var(--squeeze) * 0.126);
     }
     .sky-copy {
       max-width: 600px;

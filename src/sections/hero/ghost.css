@@ -1,3 +1,8 @@
+/* 寬 200px，畫面不夠高時縮小（Horizon.astro 的 --squeeze）。 */
+#horizon .ghost-spot {
+  width: var(--ghost);
+}
+
 /*
  * 首頁幽靈旁的招呼：細線框的對話框，絕對定位在幽靈頭頂右側，不佔版面、不遮住名字、職稱、標語與按鈕。
  * 底色不透明，天空亮或暗時文字對比都相同。窄螢幕時右緣貼齊畫面留白，只在逗號後換行。
@@ -37,7 +42,7 @@
 @media (width < 30rem) {
   #horizon .ghost-hi {
     left: auto;
-    right: calc(100px - 50vw + 0.875rem);
+    right: calc(var(--ghost) / 2 - 50vw + 0.875rem);
     bottom: 97%;
     padding-inline: 0.625rem;
   }
@@ -69,7 +74,7 @@
 @media (width < 41rem) {
   #horizon .ghost-hi:lang(en) {
     left: auto;
-    right: calc(100px - 50vw + 0.875rem);
+    right: calc(var(--ghost) / 2 - 50vw + 0.875rem);
     bottom: 97%;
     padding-inline: 0.625rem;
   }

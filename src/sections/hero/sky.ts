@@ -165,12 +165,16 @@ export function timeScale(start: number, end: number, site: Observer) {
   }
 }
 
-export function viewport(width: number) {
+/**
+ * 天空方塊的投影。`textEdge` 是舞台上方文字的下緣在天空方塊裡的 y（預設是版面沒有縮小時的值），
+ * 天頂固定在它下方，舞台因畫面不夠高而上移時，天空跟著壓低，日月不會移到名字與職稱後面。
+ */
+export function viewport(width: number, textEdge = width <= 475 ? 40 : 52) {
   const fall = Math.min(147, Math.max(35, width * .093))
   const radius = ((width / 2) ** 2 + fall ** 2) / (2 * fall)
   const mobile = Math.max(0, Math.min(1, (680 - width) / 360))
   const base = (width <= 475 ? 312 : 335) - 109 * mobile
-  const ceiling = width <= 475 ? 72 : 78
+  const ceiling = textEdge + (width <= 475 ? 32 : 26)
   const horizon = (x: number) => base + radius - Math.sqrt(Math.max(0, radius ** 2 - (x - width / 2) ** 2))
 
   // 以正南地平線為中心做等距方位投影。天頂的方位角不定，
@@ -213,7 +217,7 @@ export function viewport(width: number) {
     const y = base + radius - Math.sqrt((radius + height) ** 2 - (point.x - width / 2) ** 2)
     return { x: point.x, y, radius: r }
   }
-  return { width, radius, base, project, bearing, clearance, disk, scale }
+  return { width, radius, base, ceiling, project, bearing, clearance, disk, scale }
 }
 
 export type View = ReturnType<typeof viewport>

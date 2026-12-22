@@ -60,7 +60,11 @@ export function start(root: HTMLElement) {
   let gap = Infinity
   let scale: ReturnType<typeof timeScale> | undefined
   let scaleDay = ''
-  let view = viewport(sky.clientWidth)
+  const stage = sky.parentElement!
+  // 舞台上方文字的下緣在天空方塊裡的位置：天空方塊往上超出舞台的距離，減去舞台的上距。
+  const textEdge = () => -sky.offsetTop - parseFloat(getComputedStyle(stage).marginTop)
+  let edge = textEdge()
+  let view = viewport(sky.clientWidth, edge)
   let earth = globe(view, site)
   let drawnDay = ''
   const trails = new Map<string, ReturnType<typeof passes>>()
@@ -311,13 +315,14 @@ export function start(root: HTMLElement) {
     paint()
   }
   function resize() {
-    view = viewport(sky.clientWidth)
+    edge = textEdge()
+    view = viewport(sky.clientWidth, edge)
     earth = globe(view, site)
     drawnDay = ''
     // 上緣已可見時圓心可能還在地平線下，軌跡與地球共用同一條邊界。
     const { width, radius } = view
-    const edge = view.bearing(310).y
-    attribute(get('skyEdge'), 'd', `M0 0H${width}V${edge}A${radius} ${radius} 0 0 0 0 ${edge}Z`)
+    const rim = view.bearing(310).y
+    attribute(get('skyEdge'), 'd', `M0 0H${width}V${rim}A${radius} ${radius} 0 0 0 0 ${rim}Z`)
     attribute(get('shoreline'), 'd', earth.path ?? '')
     if (earth.path) {
       button('mapPin').style.left = earth.x + 'px'
@@ -498,6 +503,8 @@ export function start(root: HTMLElement) {
     schedule()
   }).observe(root)
   new ResizeObserver(resize).observe(sky)
+  // 天空方塊的高度固定，只有視窗高度改變時不會觸發上面的觀察，另外檢查舞台是否上移。
+  window.addEventListener('resize', () => { if (textEdge() !== edge) resize() })
   // 暫停背景或偏好減少動態效果時沒有動畫迴圈，仍保留時鐘更新。
   window.setInterval(() => { if (!moving || level > 1) tick() }, 1000)
 

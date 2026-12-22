@@ -150,8 +150,9 @@ export function startScroll(root: HTMLElement, skyState: Sky, mode: SkyMode) {
       line.style.setProperty('--cursor', (cursor?.x ?? -2) + 'px')
       line.style.setProperty('--row', (cursor?.y ?? 0) + 'px')
     }
-    const text = ease((progress - 0.35) / 0.41)
-    const links = ease((progress - 0.5) / 0.41)
+    // 依閱讀順序出現：標語打完之前按鈕先浮現，再來是下方的自介。
+    const links = ease((progress - 0.35) / 0.41)
+    const text = ease((progress - 0.5) / 0.41)
     copy.style.setProperty('--reveal', String(text))
     actions.style.setProperty('--reveal', String(links))
     actions.classList.toggle('waiting', links === 0)
