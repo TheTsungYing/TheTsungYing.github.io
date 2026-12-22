@@ -66,7 +66,7 @@ export const tonightLabels = {
 } as const satisfies Localized<typeof zh.tonightLabels>
 
 export const skyNote =
-  'Rise and set times are estimated using standard atmospheric refraction and the upper limb of the Sun and Moon; paths can cross midnight. Stars, planets and the Milky Way are drawn at their real positions; the curve of the Earth and the sizes of the Sun, Moon and deep-sky objects are illustrative.' satisfies Localized<
+  'Rise and set times are estimated using standard atmospheric refraction and the upper limb of the Sun and Moon; paths can cross midnight. Stars, planets, and the Milky Way are drawn at their real positions; the curve of the Earth and the sizes of the Sun, Moon, and deep-sky objects are illustrative.' satisfies Localized<
     typeof zh.skyNote
   >
 

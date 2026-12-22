@@ -8,13 +8,13 @@ export const projectTexts = {
   annealbridge: {
     tagline: 'Combinatorial optimization middleware for AI agents',
     summary:
-      'An AI agent describes what to optimize as structured JSON; AnnealBridge compiles and solves it, checks every solution against the original problem, and ranks the results. It can be used through MCP, a CLI or plain Python.',
+      'An AI agent describes what to optimize as structured JSON; AnnealBridge compiles and solves it, checks every solution against the original problem, and ranks the results. It can be used through MCP, a CLI, or plain Python.',
     stage: 'Published on PyPI and the MCP Registry',
     facts: [
       'The pipeline is fixed: validate, compile (BQM or CQM), solve, re-validate against the original problem, rank.',
       'Eight backends sit behind one protocol: four run locally, and four connect to D-Wave and Fujitsu cloud services.',
-      'The MCP server offers four tools (solving, validation, capability lookup and backend recommendation) and serves example documents and the problem schema as resources.',
-      'The tests run without an AI, a network or a vendor account.',
+      'The MCP server offers four tools (solving, validation, capability lookup, and backend recommendation) and serves example documents and the problem schema as resources.',
+      'The tests run without an AI, a network, or a vendor account.',
     ],
     decisions: {
       'revalidate-solutions': {
@@ -35,14 +35,14 @@ export const projectTexts = {
     },
     caveats: [
       'Only the exhaustive exact backend can prove an optimum, and it has a limit on the number of variables; the other local backends are heuristics whose best answer may not be the optimum.',
-      'Continuous variables, non-linear objectives and non-linear constraints are not supported.',
+      'Continuous variables, non-linear objectives, and non-linear constraints are not supported.',
       'Cloud backends need a vendor credential and must be enabled explicitly; they are off by default.',
     ],
     links: {
       'https://github.com/TheTsungYing/AnnealBridge/blob/main/docs/README.md': 'Docs',
     },
     installLabel: 'Install from PyPI',
-    thumbnailAlt: 'Sketch of the best route through four cities, connecting A, B, C and D in order',
+    thumbnailAlt: 'Sketch of the best route through four cities, connecting A, B, C, and D in order',
   },
   'ai-cad-workshop': {
     tagline: 'Describe a part in Chinese, get a measured STEP file',
@@ -51,15 +51,15 @@ export const projectTexts = {
     stage: 'Usable template, early version',
     facts: [
       'The workflow: requirements interview, parametric modeling, STEP read-back measurement, FDM printability check, versioned delivery.',
-      'When Bambu Studio is installed, the part is sliced in the background before delivery, and the result is read back: whether it needs supports, how much filament it uses and the estimated time.',
-      'When a downloaded model is changed, its source, author and license are recorded, and the measurements and shape before and after the change are compared.',
+      'When Bambu Studio is installed, the part is sliced in the background before delivery, and the result is read back: whether it needs supports, how much filament it uses, and the estimated time.',
+      'When a downloaded model is changed, its source, author, and license are recorded, and the measurements and shape before and after the change are compared.',
       'Windows 11 has been used hands-on; macOS and Linux pass the automated tests but have not been used hands-on yet.',
     ],
     decisions: {
       'measure-delivered-step': {
         title: 'Dimensions are read back from the delivered file',
         detail:
-          'Outer dimensions, fit dimensions and the number of solids are read back from the exported STEP file and compared, rather than trusting the numbers in the code.',
+          'Outer dimensions, fit dimensions, and the number of solids are read back from the exported STEP file and compared, rather than trusting the numbers in the code.',
         source: 'https://github.com/TheTsungYing/ai-cad-workshop/blob/main/README.en.md#how-it-differs-from-text-to-cad-alone',
       },
       'acceptance-before-modeling': {
@@ -109,7 +109,7 @@ export const projectTexts = {
       'bounded-keepalive': {
         title: 'Automatic extension has hard limits',
         detail:
-          'Automatic extension is capped by a maximum number of extensions, a minimum context size and an optional idle-time limit, so it does not keep spending tokens while nobody is using it.',
+          'Automatic extension is capped by a maximum number of extensions, a minimum context size, and an optional idle-time limit, so it does not keep spending tokens while nobody is using it.',
       },
     },
     caveats: [
@@ -123,7 +123,7 @@ export const projectTexts = {
   bettabyte: {
     tagline: 'An autonomous betta fish that lives in your wallpaper',
     summary:
-      'An animated desktop wallpaper for Windows: a 3D aquarium rendered with Three.js, with one betta fish in it. The fish has senses, needs and moods, and it slowly adapts to how you treat it. Its behavior comes from interpretable mechanisms, not heavy machine learning.',
+      'An animated desktop wallpaper for Windows: a 3D aquarium rendered with Three.js, with one betta fish in it. The fish has senses, needs, and moods, and it slowly adapts to how you treat it. Its behavior comes from interpretable mechanisms, not heavy machine learning.',
     stage: 'All roadmap phases are done',
     facts: [
       'Behavior is built from utility scoring, needs and moods, and steering behaviors; "learning" means trust, habituation, and time-of-day and place memory.',
@@ -139,7 +139,7 @@ export const projectTexts = {
       'explainable-behavior': {
         title: 'Interpretable mechanisms, not heavy machine learning',
         detail:
-          'Realism comes from animation, natural motion and betta habits, and every behavior can be traced back to specific scores and state.',
+          'Realism comes from animation, natural motion, and betta habits, and every behavior can be traced back to specific scores and state.',
       },
     },
     caveats: ['Windows only; requires Lively Wallpaper.'],
@@ -151,7 +151,7 @@ export const projectTexts = {
   'fastapi-notebook': {
     tagline: 'A FastAPI notes backend',
     summary:
-      'Early practice project: a FastAPI and MySQL backend with user authentication and notes that can be created, viewed, updated, deleted and searched.',
+      'Early practice project: a FastAPI and MySQL backend with user authentication and notes that can be created, viewed, updated, deleted, and searched.',
     stage: 'Early practice project',
     facts: [],
     decisions: {},

@@ -79,7 +79,7 @@ export const terminal = {
   cat: {
     ghost: [
       "I'm the white ghost who lives on this site.",
-      'Usual haunts: the home page, the AI CAD Workshop card, the contribution graph, the footer and the 404 page.',
+      'Usual haunts: the home page, the AI CAD Workshop card, the contribution graph, the footer, and the 404 page.',
       "Poke me and I hop. I don't bite.",
     ],
     noFile: 'cat: I need a file name, for example cat ghost.txt',
@@ -124,7 +124,7 @@ export const terminal = {
         heading: 'Things engineers type anyway:',
         rows: [
           ['neofetch', 'System info for this site'],
-          ['cat projects/<project>', 'Project summary, tech used and links'],
+          ['cat projects/<project>', 'Project summary, tech used, and links'],
           ['cat llms.txt', 'A summary of this site for AI to read'],
           ['<install command>', 'Type one from a project card and it gets copied for you'],
           ['test', 'Check this page on the spot'],
@@ -173,7 +173,7 @@ export const terminal = {
   },
 
   ghostCommand: {
-    usage: 'ghost takes goto <month/day>, sleep or wake. On its own, ghost peeks out right here.',
+    usage: 'ghost takes goto <month/day>, sleep, or wake. On its own, ghost peeks out right here.',
     noGrid: "This build has no contribution graph, so the ghost isn't living there today.",
     badDate: (text: string) => `ghost: can't read "${text}" as a date. Use month/day, for example ghost goto 12/1`,
     outside: (from: string, to: string) => `The grid only runs from ${from} to ${to}, and that day isn't in it.`,
