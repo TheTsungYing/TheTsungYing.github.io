@@ -60,16 +60,19 @@ export const projectTexts = {
         title: 'Dimensions are read back from the delivered file',
         detail:
           'Outer dimensions, fit dimensions and the number of solids are read back from the exported STEP file and compared, rather than trusting the numbers in the code.',
+        source: 'https://github.com/TheTsungYing/ai-cad-workshop/blob/main/README.en.md#how-it-differs-from-text-to-cad-alone',
       },
       'acceptance-before-modeling': {
         title: 'Acceptance criteria come before modeling',
         detail:
           'For a functional part, an interview first settles its purpose and limits, and the result becomes a requirements document with acceptance criteria. Modeling starts only after you confirm it.',
+        source: 'https://github.com/TheTsungYing/ai-cad-workshop/blob/main/README.en.md#how-it-differs-from-text-to-cad-alone',
       },
       'versioned-deliveries': {
         title: 'Every delivery is kept as its own version',
         detail:
           'Each release gets its own folder with a source snapshot for rebuilding. A release that turns out to be unusable is marked as withdrawn instead of being deleted.',
+        source: 'https://github.com/TheTsungYing/ai-cad-workshop/blob/main/README.en.md#how-it-differs-from-text-to-cad-alone',
       },
     },
     caveats: [

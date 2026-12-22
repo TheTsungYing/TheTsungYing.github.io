@@ -1,8 +1,8 @@
 /**
  * 隱藏的終端機：頁尾的 `>_` 按鈕與按 `/`、`` ` `` 開啟的那一個。
  *
- * 介面文字與每個指令的回應都在這裡（草稿，待擁有者審定）。瀏覽器端的 src/sections/terminal/terminal.ts
- * 第一次開啟時才動態載入這個檔案；頁尾按鈕的名稱由 SiteFooter 於建置時取用。
+ * 介面文字與每個指令的回應都在這裡；英文版在 en/terminal.ts。瀏覽器端的 src/sections/terminal/launcher.ts
+ * 在第一次開啟時才依頁面的語言動態載入其中一份；頁尾按鈕的名稱由 SiteFooter 於建置時取用。
  * 回應一律以純文字輸出；訪客輸入的內容出現在回應裡時也是純文字。
  */
 import { contactLabels, phrasing, projectLabels } from './labels'
@@ -30,8 +30,10 @@ export const terminal = {
   sections,
   /** `ls` 列出的檔案。 */
   file: 'ghost.txt',
-  /** `ls` 列出的另一個檔案：建置時由 src/seo/llms.ts 產生的 /llms.txt，`cat` 時向同源取得並原樣印出。 */
+  /** `ls` 列出的另一個檔案：建置時由 src/seo/llms.ts 產生的網站摘要，`cat` 時向同源取得並原樣印出。 */
   llmsFile: 'llms.txt',
+  /** 上面那個檔案在網站上的位置，每種語言各有一份。 */
+  llmsPath: '/llms.txt',
   /** `feed` 前往的專案。 */
   feedProject: 'bettabyte' satisfies ProjectSlug,
 

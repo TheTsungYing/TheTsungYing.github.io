@@ -33,10 +33,11 @@ import * as enLabels from './en/labels'
 import { projectTexts as enProjectTexts } from './en/projects'
 import { pillarTexts as enPillarTexts, siteText as enSiteText } from './en/site'
 import * as enSky from './en/sky'
+import * as enTerminal from './en/terminal'
 import { localizeCapabilities, localizePillars, localizeProjects, localizeSite, projectCollections } from './localize'
 import * as labels from './labels'
 import { alternatesOf, localeOf } from './locales'
-import type { Locale, LocaleId } from './locales'
+import type { KnownLocale, Locale, LocaleId } from './locales'
 import type { ProjectData, ProjectSlug } from './projects'
 import * as sky from './sky'
 import * as terminal from './terminal'
@@ -81,7 +82,8 @@ export interface ProjectText<Ids extends string = string> {
   readonly stage: string
   readonly facts: readonly string[]
   readonly caveats: readonly string[]
-  readonly decisions: Readonly<Record<Ids, DecisionText>>
+  /** `source` 只在出處有這個語言的版本時提供（例如 repo 的英文 README），沒有時沿用原資料的網址。 */
+  readonly decisions: Readonly<Record<Ids, DecisionText & { readonly source?: string }>>
   /** 連結文字，鍵是連結的網址。 */
   readonly links?: Readonly<Record<string, string>>
   /** 「建立於」的說明，鍵是出處的網址。 */
@@ -101,9 +103,11 @@ export type ProjectTexts = { readonly [S in ProjectSlug]: ProjectText<DecisionId
 /**
  * 其他語言的網站文字。名字、網址、帳號、信箱、個人連結、區塊路徑與分享預覽圖的寬高共用 site.ts 的那一份；
  * 分享預覽圖的替代文字由名字、`role` 與 `tagline` 組成。流程步驟與退回情況以 id 對應，不依陣列順序。
- * 404 頁（`notFound`）在之後的批次翻譯，這裡不提供。
+ * 404 頁標題上方的終端機輸出每種語言相同，共用 site.ts 的那一份。
  */
 export interface SiteText {
+  /** 404 頁：標題、內文與回到該語言首頁的連結文字。 */
+  readonly notFound: { readonly title: string; readonly description: string; readonly home: string }
   /** 該語言的分享預覽圖路徑，由 scripts/build-og-image.mjs 產生，寬高與 site.ts 的那一張相同。 */
   readonly ogImageSrc: string
   readonly role: string
@@ -136,7 +140,7 @@ export type NavLabels = { readonly [Id in SectionId]: string }
 export interface SiteContent {
   readonly locale: Locale
   /** 這一頁的所有語言版本（含自己），給語言切換與 hreflang 使用；這個語言未公開或只有一種公開時是空的。 */
-  readonly alternates: readonly Locale[]
+  readonly alternates: readonly KnownLocale[]
   readonly site: Site
   /** 寄信用的 `mailto:` 網址。 */
   readonly emailHref: string
@@ -189,7 +193,7 @@ const zhHant: SiteContent = {
   terminal,
 }
 
-/** 英文：文字取自 src/data/en/，其餘沿用繁體中文的資料。終端機尚未翻譯，不提供。 */
+/** 英文：文字取自 src/data/en/，其餘沿用繁體中文的資料。 */
 const en: SiteContent = {
   locale: localeOf('en'),
   alternates: alternatesOf('en'),
@@ -204,6 +208,7 @@ const en: SiteContent = {
   exhibits: enExhibits,
   sky: enSky,
   activity: enActivity,
+  terminal: enTerminal,
 }
 
 const contents: Readonly<Record<LocaleId, SiteContent>> = {

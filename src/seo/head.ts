@@ -11,6 +11,7 @@ import type { Locale } from '../data/locales'
 import { fallbackLocaleId } from '../data/locales'
 import type { Project, Site } from '../data/types'
 import { escapeHtml, serializeJsonForScript, toAbsoluteUrl } from './escape'
+import { homeUrl } from './homeUrl'
 
 /** 瀏覽器介面列的顏色，與網站深色底色一致。 */
 const THEME_COLOR = '#0d1117'
@@ -81,11 +82,6 @@ function softwareSourceCode(project: Project, site: Site): JsonObject {
     ...(license === undefined ? {} : { license }),
     author: { '@id': personId(site) },
   }
-}
-
-/** 某一種語言首頁的完整網址；預設語言就是 `site.url`。 */
-function homeUrl(site: Site, locale: Locale): string {
-  return locale.path === '/' ? site.url : toAbsoluteUrl(site.url, locale.path)
 }
 
 /**

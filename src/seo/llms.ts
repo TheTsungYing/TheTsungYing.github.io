@@ -1,12 +1,13 @@
 /**
  * 產生建置時輸出的 `llms.txt` 全文：給 AI 讀的 Markdown，把整個網站的內容整理成文字。
- * 由 `src/pages/llms.txt.ts` 端點輸出；隱藏終端機的 `cat llms.txt` 向同源取得同一個檔案。
+ * 每種語言一份，由 `src/pages/llms.txt.ts`（中文，`/llms.txt`）與 `src/pages/en/llms.txt.ts`（英文，`/en/llms.txt`）輸出；
+ * 隱藏終端機的 `cat llms.txt` 向同源取得該語言的檔案。
  *
  * - 每一段文字都取自頁面傳入的 `SiteContent`（`contentFor(locale)` 的結果）。小節標題、欄位標籤與連接用的標點
  *   也從資料取用（`exhibits.collection`、`site.approach`、`labels`），與頁面共用同一份；本檔案自己只寫 Markdown 標記。
  * - 輸出只取決於 `src/data/`：不讀時間、不連網，不放建置時向 GitHub 取得的資料（貢獻格子、專案狀態列），
  *   也不放幽靈台詞、終端機回應、彩蛋與 404 頁文字。
- * - 格式：UTF-8、LF 換行、結尾一個換行，不含 HTML。連結一律是絕對網址（信箱是 mailto:），站內位置是 `site.url` 加上專案錨點。
+ * - 格式：UTF-8、LF 換行、結尾一個換行，不含 HTML。連結一律是絕對網址（信箱是 mailto:），站內位置是該語言首頁的網址加上專案錨點。
  */
 
 import type { SiteContent } from '../data/content'
@@ -20,10 +21,14 @@ import {
   markdownLink,
   toAbsoluteUrl,
 } from './escape'
+import { homeUrl } from './homeUrl'
+
+/** 檔名；放在各語言首頁的路徑底下。 */
+const LLMS_FILENAME = 'llms.txt'
 
 /** 連到頁面上該專案卡片的絕對網址。 */
 function projectLink(content: SiteContent, project: Project): string {
-  return markdownLink(project.name, toAbsoluteUrl(content.site.url, `#${projectAnchorId(project.slug)}`))
+  return markdownLink(project.name, toAbsoluteUrl(homeUrl(content.site, content.locale), `#${projectAnchorId(project.slug)}`))
 }
 
 /** 標籤加冒號，接一串連到頁內專案的連結；沒有專案時不輸出。 */
@@ -60,8 +65,17 @@ function intro(content: SiteContent): readonly string[] {
     `> ${escapeMarkdownLine(site.role)}${content.labels.phrasing.colon}${escapeMarkdown(site.tagline)}`,
     ...site.intro.map(escapeMarkdownLine),
     bullets([
-      markdownLink(site.name, site.url),
+      markdownLink(site.name, homeUrl(site, content.locale)),
       ...site.profiles.map((profile) => markdownLink(profile.label, profile.href)),
+      // 其他已公開語言的同一份檔案，以語言標籤標示；連結文字用 ASCII，英文版與英文終端機因此不會出現中文字。
+      ...content.alternates
+        .filter((other) => other.id !== content.locale.id)
+        .map((other) =>
+          markdownLink(
+            `${LLMS_FILENAME}${content.labels.phrasing.parenthetical(other.hreflang)}`,
+            toAbsoluteUrl(homeUrl(site, other), LLMS_FILENAME),
+          ),
+        ),
     ]),
   ]
 }

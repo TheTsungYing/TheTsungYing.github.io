@@ -46,6 +46,9 @@ export const locales = [
 
 export type LocaleId = (typeof locales)[number]['id']
 
+/** 清單裡的語言，識別碼可以直接交給 `contentFor()`。 */
+export type KnownLocale = Locale & { readonly id: LocaleId }
+
 /** 預設語言：網站根目錄的那一個。 */
 export const defaultLocale: Locale = locales[0]
 
@@ -65,7 +68,7 @@ export function localeOf(id: LocaleId): Locale {
  * 某一頁的所有語言版本：已公開的語言，包含這一頁自己，順序與 `locales` 相同。
  * 這個語言尚未公開，或只有一種語言公開時是空的（沒有可以切換的對象）。
  */
-export function alternatesOf(id: LocaleId): readonly Locale[] {
-  const published = locales.filter((locale: Locale) => locale.published)
+export function alternatesOf(id: LocaleId): readonly KnownLocale[] {
+  const published = (locales as readonly KnownLocale[]).filter((locale) => locale.published)
   return published.length > 1 && published.some((locale) => locale.id === id) ? published : []
 }

@@ -12,7 +12,7 @@ TsungYing 的個人作品集網站，以 Astro、React（只在建置時渲染�
 | `npm run dev` | 啟動開發伺服器（`astro dev`，預設 <http://localhost:4321/>） |
 | `npm run lint` | 以 oxlint 檢查 `.ts`／`.tsx` |
 | `npm run typecheck` | 以 `astro check` 執行型別檢查，涵蓋 `.astro`、`.ts`、`.tsx` |
-| `npm run build` | 型別檢查後建置至 `dist/`，包含 `index.html`、`404.html`、`sitemap-index.xml`、`sitemap-0.xml`、`robots.txt` 與 `llms.txt` |
+| `npm run build` | 型別檢查後建置至 `dist/`，包含 `index.html`、`404.html`、`sitemap-index.xml`、`sitemap-0.xml`、`robots.txt` 與 `llms.txt`；英文頁在 `en/`，同樣有自己的 `index.html` 與 `llms.txt` |
 | `npm run preview` | 在本機預覽 `dist/` 的建置結果 |
 | `npm run check:site` | 建置結果的靜態檢查（不需要瀏覽器），見下方「建置結果的檢查」 |
 | `npm run check:browser` | 以無頭 Chrome 或 Edge 檢查三種寬度的橫向捲動與 console 錯誤 |
@@ -132,9 +132,11 @@ $env:GITHUB_TOKEN = gh auth token; npm run build; Remove-Item Env:GITHUB_TOKEN
 
 - SEO：head 標籤與 JSON-LD 由 `src/seo/` 從 `src/data/` 的資料產生，`src/layouts/BaseLayout.astro` 輸出。首頁輸出 canonical、Open Graph、Twitter 與 JSON-LD；404 頁只輸出標題與 `noindex`。
 - 語言：每種語言一頁，繁體中文在 `/`（`src/pages/index.astro`），英文在 `/en/`（`src/pages/en/index.astro`），兩者都只是以語言呼叫共用版面 `src/layouts/HomePage.astro`。語言清單在 `src/data/locales.ts`；英文文字放 `src/data/en/`，由 `src/data/localize.ts` 以 id、slug 與網址合回共用資料。英文頁目前未公開（`published: false`）：輸出 `noindex`、不列入 sitemap，中文頁也沒有連到它。把 `published` 改成 `true` 就公開：移除 `noindex`、列入 sitemap，兩種語言的頁面都輸出 hreflang（語言不符的訪客以 `fallbackLocaleId` 為準）與語言切換連結（`src/sections/LanguageSwitch.tsx`）。
+- 404 頁：GitHub Pages 整個網站只有一張，所以各語言並列；其他語言公開後才出現。
+- 終端機：文字在 `src/data/terminal.ts` 與 `src/data/en/terminal.ts`，訪客第一次開啟時只下載頁面語言的那一份。
 - sitemap：由 `@astrojs/sitemap` 產生 `sitemap-index.xml` 與 `sitemap-0.xml`，只列已公開語言的首頁，404 頁自動排除。
 - robots.txt：由 `src/pages/robots.txt.ts` 產生，指向 `sitemap-index.xml` 的絕對網址。
-- llms.txt：給 AI 讀的 Markdown，把整個網站的內容整理成文字，由 `src/seo/llms.ts` 從 `src/data/` 產生、`src/pages/llms.txt.ts` 輸出。內容依序為介紹、我在意的三件事、開發方式、我負責的工作、主要專案的完整細節與其他專案；每一段文字都取自 `src/data/`，小節標題與欄位標籤和頁面共用同一份資料（`collection`、`site.approach` 與 `labels.ts`），產生器只加上 Markdown 標記與連接用的標點。輸出只取決於 `src/data/`，不讀時間、不連網，不含貢獻格子與專案狀態列的資料，有沒有 `GITHUB_TOKEN` 結果都相同。頁面上沒有連到它的連結，入口是隱藏終端機的 `cat llms.txt`（向同源取得同一個檔案）。修改 `src/data/` 後重新建置即會更新。
+- llms.txt：給 AI 讀的 Markdown，把整個網站的內容整理成文字，由 `src/seo/llms.ts` 從 `src/data/` 產生、`src/pages/llms.txt.ts` 輸出；英文版由 `src/pages/en/llms.txt.ts` 輸出在 `/en/llms.txt`，兩種語言都公開後互相連結。內容依序為介紹、我在意的三件事、開發方式、我負責的工作、主要專案的完整細節與其他專案；每一段文字都取自 `src/data/`，小節標題與欄位標籤和頁面共用同一份資料（`collection`、`site.approach` 與 `labels.ts`），產生器只加上 Markdown 標記與連接用的標點。輸出只取決於 `src/data/`，不讀時間、不連網，不含貢獻格子與專案狀態列的資料，有沒有 `GITHUB_TOKEN` 結果都相同。頁面上沒有連到它的連結，入口是隱藏終端機的 `cat llms.txt`（向同源取得同一個檔案）。修改 `src/data/` 後重新建置即會更新。
 - 首頁星空：亮星與星座連線來自 `src/sections/hero/assets/stars.bin`，由 `node scripts/build-stars.mjs [快取目錄]` 從 Wikidata（CC0）重新產生，一般建置不需要執行；資料來源與修改內容記在同目錄的 `credits.txt`。星表與 `src/sections/hero/stars.ts` 在首頁天空建立後才延後載入。
 - 分享預覽圖：每種語言一張（1200×630），中文是 `public/images/og-image.jpg`，英文是 `public/images/og-image-en.jpg`，由 `node scripts/build-og-image.mjs` 重新產生（加上 `zh-Hant` 或 `en` 只產生那一種）：先執行 `npm run build`，腳本以本機的 Microsoft Edge 開啟 `dist/` 裡該語言的首頁，只留天空、地球弧面與幽靈，加上名字、職稱與標語後擷取。名字、職稱、標語或首頁天空有變動時重新產生；一般建置不需要執行。
 - 網站網址只在 `src/data/site.ts` 的 `site.url` 設定，`astro.config.ts` 的 `site` 由此讀取。
@@ -143,7 +145,7 @@ $env:GITHUB_TOKEN = gh auth token; npm run build; Remove-Item Env:GITHUB_TOKEN
 ```text
 astro.config.ts               Astro 設定（React、sitemap 整合與 Tailwind 外掛）
 src/data/                     內容資料
-src/pages/                    頁面與端點（index.astro、404.astro、robots.txt.ts、llms.txt.ts）
+src/pages/                    頁面與端點（index.astro、404.astro、robots.txt.ts、llms.txt.ts；英文在 en/）
 src/layouts/                  共用版面（BaseLayout.astro）
 src/sections/                 頁面區塊（React 元件，只在建置時渲染）
 src/components/               共用元件（React 元件，只在建置時渲染）

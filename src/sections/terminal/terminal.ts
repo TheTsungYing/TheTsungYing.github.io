@@ -1,19 +1,21 @@
 /**
- * 隱藏的終端機本體。launcher.ts 在訪客第一次開啟時才動態載入這個模組（連同 terminal.css 與文字資料）。
+ * 隱藏的終端機本體。launcher.ts 在訪客第一次開啟時才動態載入這個模組（連同 terminal.css），並傳入頁面語言的文字。
  *
  * - 以 `<dialog>` 的 showModal 開在最上層，不改變頁面高度；開啟時頁面其他部分不可操作。
  *   視窗依 visualViewport 擺放，手機鍵盤彈出時跟著可見區域縮小，輸入列留在畫面內。
  * - Esc、`exit`、標題列的關閉按鈕或點視窗外關閉，焦點回到開啟前的元素。
  *   `cd`、`feed` 先關閉再以一般的頁內連結前往目標，網址、捲動與焦點起點都沿用瀏覽器原生的行為。
- * - 輸入與輸出一律是純文字（textContent），不解讀 HTML、不執行；除了動態載入的模組與圖片，只有 `cat llms.txt` 會向同源取得本站的 /llms.txt。
+ * - 輸入與輸出一律是純文字（textContent），不解讀 HTML、不執行；除了動態載入的模組與圖片，只有 `cat llms.txt` 會向同源取得本站該語言的 llms.txt。
  * - 開啟與關閉各在 200ms 內播完；偏好減少動態效果時直接出現與消失，幽靈不移動。
- * - 文字在 src/data/terminal.ts。`ls` 的區塊來自 `site.sectionPaths`，區塊的 key 就是頁面上該區塊的 id；
+ * - 文字在 src/data/terminal.ts 與 src/data/en/terminal.ts。`ls` 的區塊來自 `site.sectionPaths`，區塊的 key 就是頁面上該區塊的 id；
  *   主要專案從頁面上的 `article[data-project]` 讀取，錨點 id 是建置時由 projectAnchorId 產生的那一個。
  * - 操控網站的指令（F 批）都走各區塊既有的程式：天空與月相見 almanac.ts，貢獻格子的幽靈見
  *   activity/ghost.ts 的 `whenGhost()`，流程圖按既有的重播按鈕，專案打開卡片既有的 details。
  *   這些模組與專案資料在用到時才動態載入，與頁面共用同一份。
  */
-import { terminal as copy } from '../../data/terminal'
+import type { Localized } from '../../data/content'
+import type { terminal } from '../../data/terminal'
+import type { Project } from '../../data/types'
 import type { GhostControl } from '../activity/ghost'
 import { checkOrder, runCheck } from './checks'
 // 以字串匯入、建立終端機時才插入頁面：直接匯入的話，Astro 會把它併進首頁一開始就載入的樣式。
@@ -82,8 +84,15 @@ const BUBBLE_SAY: Keyframe[] = [
   { offset: 1, opacity: 0 },
 ]
 
-type Egg = keyof typeof copy.achievements.names
-const EGGS = Object.keys(copy.achievements.names) as Egg[]
+/** 一種語言的終端機文字。 */
+export type TerminalText = Localized<typeof terminal>
+
+/** 頁面語言的文字，`openTerminal` 第一次開啟時設定；這個模組的其他程式都在那之後才執行。 */
+let copy: TerminalText
+
+type Egg = keyof TerminalText['achievements']['names']
+/** 彩蛋的順序，也是 `achievements` 列出的順序。 */
+const EGGS: readonly Egg[] = ['editor', 'dotfiles', 'env', 'claude', 'codex']
 
 type Tone = 'muted' | 'dir' | 'key' | 'pass' | 'fail' | 'copy'
 type Segment = string | readonly [text: string, tone: Tone]
@@ -137,6 +146,17 @@ function whenInView(target: Element, then: () => void) {
   }, { threshold: [ratio] })
   const timer = window.setTimeout(finish, TIME.arrive)
   watcher.observe(target)
+}
+
+/** 頁面語言的專案資料，`cat projects/<專案>` 用到時才下載。英文版把英文文字合回共用資料，與建置頁面時相同。 */
+async function loadProjects(): Promise<readonly Project[]> {
+  const { projects: base } = await import('../../data/projects')
+  if (document.documentElement.lang !== 'en') return base
+  const [{ localizeProjects }, { projectTexts }] = await Promise.all([
+    import('../../data/localize'),
+    import('../../data/en/projects'),
+  ])
+  return localizeProjects(base, projectTexts)
 }
 
 const isEgg = (value: unknown): value is Egg => typeof value === 'string' && (EGGS as readonly string[]).includes(value)
@@ -569,8 +589,9 @@ function build() {
       if (!data) return say(copy.sky.unavailable)
       say(copy.moon.heading(placeName(data.atTaichung), data.stamp))
       say(copy.moon.phase(phaseName(data.phase, data.waxing), (100 * data.phase).toFixed(1)))
+      const width = Math.max(...Object.values(copy.moon.rows).map((label) => label.length))
       for (const key of ['sunrise', 'sunset', 'moonrise', 'moonset'] as const) {
-        line([[copy.moon.rows[key], 'key'], '  ', data[key] ?? copy.moon.none])
+        line([[copy.moon.rows[key].padEnd(width), 'key'], '  ', data[key] ?? copy.moon.none])
       }
       say(copy.moon.note, 'muted')
     })
@@ -699,13 +720,13 @@ function build() {
   }
 
   /**
-   * `cat llms.txt`：向同源取得建置時產生的 /llms.txt，整份放進同一個段落、以 textContent 原樣印出，
+   * `cat llms.txt`：向同源取得建置時產生的檔案，整份放進同一個段落、以 textContent 原樣印出，
    * 與檔案逐字相同（不解析 Markdown）。內容不打包進這個模組，終端機的大小因此不隨內容增加。
    */
   async function showLlms() {
     let text: string | undefined
     try {
-      const response = await fetch(`/${copy.llmsFile}`)
+      const response = await fetch(copy.llmsPath)
       if (response.ok) text = await response.text()
     } catch {
       text = undefined
@@ -714,7 +735,7 @@ function build() {
   }
 
   async function showProject(slug: string) {
-    const { projects: all } = await import('../../data/projects')
+    const all = await loadProjects()
     const project = all.find((candidate) => candidate.slug === slug)
     print(() => {
       if (!project) return say(copy.cat.missing(`projects/${slug}`))
@@ -1017,8 +1038,11 @@ function build() {
 
 let view: ReturnType<typeof build> | undefined
 
-/** 開啟終端機；`opener` 是開啟前的焦點，關閉時焦點回到這裡。 */
-export function openTerminal(opener: Element | null) {
-  view ??= build()
+/** 開啟終端機；`opener` 是開啟前的焦點，關閉時焦點回到這裡。`text` 是頁面語言的文字，第一次開啟時採用。 */
+export function openTerminal(opener: Element | null, text: TerminalText) {
+  if (!view) {
+    copy = text
+    view = build()
+  }
   view.open(opener)
 }

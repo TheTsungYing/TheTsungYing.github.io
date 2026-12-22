@@ -158,6 +158,7 @@ export function localizeSite(base: Site, text: SiteText): Site {
     intro: text.intro,
     greeting: text.greeting,
     footerNote: text.footerNote,
+    notFound: { ...base.notFound, ...text.notFound },
     approach: {
       title: text.approach.title,
       statement: text.approach.statement,

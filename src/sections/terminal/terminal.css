@@ -151,8 +151,14 @@ html:has(.term[open]) {
   grid-template-columns: 20ch minmax(0, 1fr);
 }
 
+/* 英文最長的是 ghost goto <month/day>。 */
+.term-row-wide:lang(en) {
+  grid-template-columns: 22ch minmax(0, 1fr);
+}
+
 @media (max-width: 30rem) {
-  .term-row-wide {
+  .term-row-wide,
+  .term-row-wide:lang(en) {
     grid-template-columns: minmax(0, 1fr);
   }
 

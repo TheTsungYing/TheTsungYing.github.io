@@ -6,9 +6,17 @@
  *   （`aria-expanded="true"` 的控制項與它 `aria-controls` 指向的區域）裡，而且沒有其他對話框開著時。
  *   Shift 不擋：有些鍵盤配置要按 Shift 才打得出 `/`。
  *
- * 終端機本體（terminal.ts 與它的樣式、文字）在第一次開啟時才下載。
+ * 終端機本體（terminal.ts 與它的樣式）在第一次開啟時才下載，文字只下載頁面語言的那一份。
  */
-type Terminal = typeof import('./terminal')
+import type { TerminalText } from './terminal'
+
+type Terminal = readonly [typeof import('./terminal'), TerminalText]
+
+/** 頁面語言的終端機文字。與本體同時下載，不等本體載入後才開始。 */
+const loadText = (): Promise<TerminalText> =>
+  document.documentElement.lang === 'en'
+    ? import('../../data/en/terminal').then(({ terminal }) => terminal)
+    : import('../../data/terminal').then(({ terminal }) => terminal)
 
 const KEYS = new Set(['/', '`'])
 
@@ -32,9 +40,9 @@ export function startTerminal() {
   let loading: Promise<Terminal> | undefined
 
   const open = (opener: Element | null) => {
-    loading ??= import('./terminal')
+    loading ??= Promise.all([import('./terminal'), loadText()])
     loading
-      .then(({ openTerminal }) => openTerminal(opener))
+      .then(([{ openTerminal }, text]) => openTerminal(opener, text))
       .catch((error: unknown) => {
         // 下載失敗時下次再試，頁面其他部分不受影響。
         loading = undefined

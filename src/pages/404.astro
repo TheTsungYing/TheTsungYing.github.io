@@ -3,6 +3,9 @@
  * 404 頁。建置後輸出為 `dist/404.html`，GitHub Pages 找不到路徑時回傳此頁。
  * 不被索引，也不列入 sitemap（`@astrojs/sitemap` 會排除 404 頁）。
  *
+ * GitHub Pages 整個網站只有這一張 404 頁，所以各語言並列：先是預設語言（頁面的 h1），
+ * 再來是其他已公開的語言，各自標上 `lang` 並連到該語言的首頁。
+ *
  * 幽靈從畫面右下角探頭、指向左上方的文字。圖的右側與下方是裁切邊，貼齊畫面的右緣與下緣：
  * 頁面至少一個畫面高，幽靈排在最後並推到底部。點或戳牠會縮回去再探出來（src/sections/poke.ts）。
  */
@@ -14,6 +17,7 @@ import { container, heading2, link } from '../styles/classes'
 const content = contentFor('zh-Hant')
 const { terminal, title, description, home } = content.site.notFound
 const { clauseBreak } = content.labels.phrasing
+const others = content.alternates.filter((other) => other.id !== content.locale.id).map((other) => contentFor(other.id))
 ---
 
 <BaseLayout head="noindex" content={content} title={title}>
@@ -22,9 +26,20 @@ const { clauseBreak } = content.labels.phrasing
       <p class="mb-4 font-mono text-sm text-muted">
         {terminal.map((line) => <span class="block">{line}</span>)}
       </p>
-      <h1 class={`mb-3 ${heading2}`}><Clauses text={title} breaks={clauseBreak} /></h1>
-      <p class="mb-6"><Clauses text={description} breaks={clauseBreak} /></p>
-      <a class={link} href="/">{home}</a>
+      <div class="languages">
+        <div>
+          <h1 class={`mb-3 ${heading2}`}><Clauses text={title} breaks={clauseBreak} /></h1>
+          <p class="mb-6"><Clauses text={description} breaks={clauseBreak} /></p>
+          <a class={link} href="/">{home}</a>
+        </div>
+        {others.map(({ locale, site }) => (
+          <div lang={locale.htmlLang}>
+            <p class={`mb-3 ${heading2}`}>{site.notFound.title}</p>
+            <p class="mb-6">{site.notFound.description}</p>
+            <a class={link} href={locale.path} hreflang={locale.hreflang}>{site.notFound.home}</a>
+          </div>
+        ))}
+      </div>
     </div>
     <img
       class="peek"
@@ -49,6 +64,27 @@ const { clauseBreak } = content.labels.phrasing
     display: flex;
     flex-direction: column;
     min-height: 100svh;
+  }
+  /* 各語言上下排列、以細線分隔；768px 起左右並列。 */
+  .languages > * + * {
+    margin-top: 2.5rem;
+    padding-top: 2rem;
+    border-top: 1px solid var(--color-line);
+  }
+  @media (min-width: 48rem) {
+    .languages {
+      display: grid;
+      grid-auto-flow: column;
+      grid-auto-columns: minmax(0, 1fr);
+      column-gap: 2rem;
+    }
+    .languages > * + * {
+      margin-top: 0;
+      padding-top: 0;
+      padding-left: 2rem;
+      border-top: 0;
+      border-left: 1px solid var(--color-line);
+    }
   }
   .peek {
     align-self: flex-end;
