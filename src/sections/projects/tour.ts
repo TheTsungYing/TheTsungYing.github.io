@@ -1,26 +1,35 @@
-import { readText } from '../text'
+import { fill, readText } from '../text'
 import { demo } from './autoplay'
 import { buttonsIn, clamp, element, motion, pressed } from './dom'
-import { routes as rows } from './routes'
+import { check, cities, distances, places, road, routes, shortest, visit } from './routes'
+import type { City } from './routes'
 
-/** 建置時寫進展示 data-text 的文字（Exhibit.tsx）：每條路線的檢查結果與整條路線的說明，順序與 routes.ts 相同。 */
+/** 建置時寫進展示 data-text 的文字（Exhibit.tsx），內容見 src/data/exhibits.ts 的 routeResults。 */
 export interface TourText {
-  readonly verdicts: readonly string[]
-  readonly describe: readonly string[]
+  readonly best: string
+  readonly matched: string
+  readonly detour: string
+  readonly missed: string
+  readonly early: string
+  readonly start: string
+  readonly left: string
+  readonly last: string
+  readonly describe: string
+  readonly joins: { readonly route: string; readonly legs: string; readonly cities: string }
+  readonly replay: string
+  readonly redo: string
 }
 
 export function mount(box: HTMLElement) {
   const text = readText<TourText>(box)
   const buttons = buttonsIn(box, '.pick-route button')
+  const pads = buttonsIn(box, '.tour-cities button')
+  const action = element<HTMLButtonElement>(box, '.frame-action')
   const art = element(box, '.tour-art')
-  let active = 0,
+  // 目前畫的路線。`own` 表示訪客自己排的：可能還沒排完，地圖上會標出每一段路的距離。
+  let route = routes[0],
+    own = false,
     frame = 0
-  const loc: Record<string, [number, number]> = {
-    A: [0.185, 0.643],
-    B: [0.35, 0.218],
-    C: [0.801, 0.32],
-    D: [0.681, 0.768],
-  }
   function contours() {
     let d = ''
     for (const [x, y, a, b, r, count] of [
@@ -52,68 +61,92 @@ export function mount(box: HTMLElement) {
   }
   const plot = element(box, '.tour-plot')
   plot.insertAdjacentHTML('afterbegin', contours())
-  function render(play = false) {
+  /** 畫出目前的路線；`from` 是要播放描線的第一段，省略時直接畫完。 */
+  function render(from = Infinity) {
     cancelAnimationFrame(frame)
     const w = art.clientWidth,
       h = art.clientHeight
     if (!w || !h) return
-    const row = rows[active],
+    const { legs, total, done, ok } = check(route),
       r = w < 390 ? 14 : 17
-    const position = (c: string) => [loc[c][0] * w, loc[c][1] * h]
-    const wire = (u: string, v: string) => `M${position(u)}L${position(v)}`
-    const conns = ['AB', 'CD', 'BC', 'DA', 'AC', 'BD']
-    const color = row.ok ? '#ffcc91' : '#ff947a'
+    const position = (c: City) => [places[c][0] * w, places[c][1] * h]
+    const conns = Object.keys(distances).map((key) => [...key] as [City, City])
+    const used = legs.map((_, n) => road(route[n], route[n + 1]))
+    // 來回走同一段路時畫成兩條弧線，否則會疊在一起。
+    const bend = new Set(used).size < used.length ? (w < 380 ? 31 : 40) : 0
+    // 兩條對角線在中間交叉，距離標在靠近 A、B 的那一側。
+    const crossing = (key: string) => key === 'AC' || key === 'BD'
+    const color = done && !ok ? '#ff947a' : '#ffcc91'
     let glow = '',
       lines = '',
+      lengths = '',
       labels = '',
       dots = ''
 
-    for (let n = 0; n < 4; n++) {
-      const a = row.route[n],
-        b = row.route[n + 1]
+    if (own) {
+      for (const [a, b] of conns) {
+        const key = road(a, b)
+        if (used.includes(key)) continue
+        const [x, y] = position(a),
+          [x2, y2] = position(b),
+          at = crossing(key) ? 0.31 : 0.5
+        const tx = x + (x2 - x) * at,
+          ty = y + (y2 - y) * at
+        lengths += `<circle cx="${tx}" cy="${ty}" r="10" fill="#14202a"/><text x="${tx}" y="${ty + 0.5}" fill="#a9bac6" font-size="12.5">${distances[key]}</text>`
+      }
+    }
+    for (let n = 0; n < legs.length; n++) {
+      const a = route[n],
+        b = route[n + 1]
       const [x, y] = position(a),
         [x2, y2] = position(b)
       const len = Math.hypot(x2 - x, y2 - y),
         dx = (x2 - x) / len,
         dy = (y2 - y) / len
-      const offset = row.ok ? 0 : w < 380 ? 31 : 40
-      const cx = (x + x2) / 2 - dy * offset,
-        cy = (y + y2) / 2 + dx * offset
+      const cx = (x + x2) / 2 - dy * bend,
+        cy = (y + y2) / 2 + dx * bend
       const d = `M${x} ${y} Q${cx} ${cy} ${x2} ${y2}`
 
       glow += `<path d="${d}" stroke="${color}" stroke-width="8" opacity=".07"/>`
       lines += `<path class="traced" d="${d}" stroke="${color}" stroke-width="2" pathLength="1"/>`
-      // Keep distance labels clear of the crossing on the two diagonal legs.
-      const labelAt = a + b === 'AC' || a + b === 'BD' ? 0.31 : 0.5
-      const tx = x + (x2 - x) * labelAt - dy * offset * 0.5,
-        ty = y + (y2 - y) * labelAt + dx * offset * 0.5
+      const labelAt = !crossing(used[n]) ? 0.5 : a < b ? 0.31 : 0.69
+      const tx = x + (x2 - x) * labelAt - dy * bend * 0.5,
+        ty = y + (y2 - y) * labelAt + dx * bend * 0.5
 
       const look = (Math.atan2(y2 - y, x2 - x) * 180) / Math.PI
-      const arrowAt = w < 410 ? 0.72 : 0.68
+      // 箭頭避開距離標籤：反向走對角線時標籤在後半段，箭頭改放前半段。
+      const arrowAt = labelAt > 0.6 ? 0.36 : w < 410 ? 0.72 : 0.68
       const ax = x * (1 - arrowAt) ** 2 + cx * (2 * arrowAt * (1 - arrowAt)) + x2 * arrowAt ** 2
       const ay = y * (1 - arrowAt) ** 2 + cy * (2 * arrowAt * (1 - arrowAt)) + y2 * arrowAt ** 2
       labels += `<g class="node-label"><path d="M-6-4L1 0 -6 4" fill="none" stroke="${color}" stroke-width="2" transform="translate(${ax} ${ay}) rotate(${look})"/>
-    <circle cx="${tx}" cy="${ty}" r="11" fill="#17232c" stroke="${color}" stroke-opacity=".55"/><text x="${tx}" y="${ty + 0.5}" font-weight="600" fill="${color}" font-size="13">${row.legs[n]}</text></g>`
+    <circle cx="${tx}" cy="${ty}" r="11" fill="#17232c" stroke="${color}" stroke-opacity=".55"/><text x="${tx}" y="${ty + 0.5}" font-weight="600" fill="${color}" font-size="13">${legs[n]}</text></g>`
     }
-    for (const c of Object.keys(loc)) {
+    for (const c of cities) {
       const [x, y] = position(c),
-        visit = row.route.includes(c),
-        start = c === 'A'
-      dots += `<g transform="translate(${x} ${y})"><circle r="${r + 6}" fill="${visit ? color : '#91a3ae'}" opacity=".1"/><circle r="${r}" stroke="${visit ? color : '#a1adbd'}" stroke-width="1.4" fill="${start ? color : '#131e27'}" ${visit ? '' : 'stroke-dasharray="3 3"'}/><text y="1" font-size="${r - 1}" font-weight="650" fill="${start ? '#2c2115' : '#f7f6ef'}">${c}</text></g>`
+        reached = route.includes(c),
+        // 排完時漏掉的城市以虛線圈標出；還沒排完的只是還沒去。
+        skipped = done && !reached,
+        // 實心：排完的路線標起點，排到一半標目前所在的城市。
+        solid = c === route[route.length - 1]
+      const ring = reached || skipped ? color : '#a1adbd'
+      dots += `<g transform="translate(${x} ${y})"><circle r="${r + 6}" fill="${ring}" opacity=".1"/><circle r="${r}" stroke="${ring}" stroke-width="1.4" fill="${solid ? color : '#131e27'}" ${skipped ? 'stroke-dasharray="3 3"' : ''}/><text y="1" font-size="${r - 1}" font-weight="650" fill="${solid ? '#2c2115' : '#f7f6ef'}">${c}</text></g>`
     }
 
-    art.innerHTML = `<svg width="100%" height="100%" viewBox="0 0 ${w} ${h}" role="img" aria-label="${text.describe[active]}" dominant-baseline="central" text-anchor="middle">
-    <g fill="none" stroke-linecap="round"><path d="${conns.map((x) => wire(x[0], x[1])).join('')}" stroke="#81929f" stroke-opacity=".8" stroke-width="1.1" stroke-dasharray="3 6"/>${glow}${lines}</g>${labels}${dots}
+    const label = legs.length
+      ? fill(text.describe, { route: route.join(text.joins.route), legs: legs.join(text.joins.legs), total })
+      : text.start
+    art.innerHTML = `<svg width="100%" height="100%" viewBox="0 0 ${w} ${h}" role="img" aria-label="${label}" dominant-baseline="central" text-anchor="middle">
+    <g fill="none" stroke-linecap="round"><path d="${conns.map(([a, b]) => `M${position(a)}L${position(b)}`).join('')}" stroke="#81929f" stroke-opacity=".8" stroke-width="1.1" stroke-dasharray="3 6"/>${glow}${lines}</g><g opacity=".8">${lengths}</g>${labels}${dots}
     <circle class="route-cursor" r="4" fill="white" opacity="0"/>
    </svg>`
 
-    if (!play || motion.matches) return
+    if (from >= legs.length || motion.matches) return
     const all = art.querySelectorAll<SVGPathElement>('.traced'),
       caps = art.querySelectorAll<SVGGElement>('.node-label'),
       cursor = element<SVGCircleElement>(art, '.route-cursor')
     const time = performance.now()
     function paint(t: number) {
-      const at = clamp((t - time) / 1990) * 4
+      const at = Math.min(legs.length, from + Math.max(0, t - time) / 500)
       all.forEach((line, i) => {
         const p = clamp(at - i)
         line.setAttribute('stroke-dasharray', '1')
@@ -126,7 +159,7 @@ export function mount(box: HTMLElement) {
           cursor.setAttribute('opacity', String(Math.min(1, Math.sin(p * Math.PI) * 3)))
         }
       })
-      if (at < 4 && !motion.matches) frame = requestAnimationFrame(paint)
+      if (at < legs.length && !motion.matches) frame = requestAnimationFrame(paint)
       else {
         cursor.setAttribute('opacity', '0')
         if (motion.matches) render()
@@ -134,21 +167,58 @@ export function mount(box: HTMLElement) {
     }
     paint(time)
   }
-  function select(i: number) {
-    active = i
-    const row = rows[i]
-    pressed(buttons, i)
-    element(box, '.distance strong').textContent = String(row.total)
-    element(box, '.visit-order').textContent = row.route.split('').join(' → ')
+  /** 檢查結果的句子；還沒排完時提示下一步。 */
+  function judge({ total, done, ok, missing, again }: ReturnType<typeof check>) {
+    if (!done) {
+      // 起點 A 加上點過的城市，點滿四座就自動回到 A。
+      const count = cities.length - route.length
+      if (route.length === 1) return text.start
+      return count === 1 ? text.last : fill(text.left, { count })
+    }
+    if (ok) return total > shortest ? fill(text.detour, { extra: total - shortest }) : own ? text.matched : text.best
+    const gone = missing.join(text.joins.cities)
+    return again.length
+      ? fill(text.missed, { again: again.join(text.joins.cities), missing: gone })
+      : fill(text.early, { missing: gone })
+  }
+  /** 更新說明欄與地圖上的操作，再畫出路線。 */
+  function show(from: number) {
+    const result = check(route)
+    const slots: string[] = [...route]
+    if (!result.done) slots.push(...Array<string>(cities.length - route.length).fill('?'), 'A')
+    element(box, '.distance strong').textContent = String(result.total)
+    element(box, '.visit-order').textContent = slots.join(' → ')
     const verdict = element(box, '.verdict')
-    verdict.classList.toggle('miss', !row.ok)
-    verdict.textContent = text.verdicts[i]
-    render(true)
+    verdict.classList.toggle('miss', result.done && !result.ok)
+    verdict.classList.toggle('todo', !result.done)
+    verdict.textContent = judge(result)
+    box.toggleAttribute('data-own', own)
+    element(action, 'span').textContent = own ? text.redo : text.replay
+    // 目前所在的城市不能再點。用 aria-disabled 而不是 disabled，鍵盤操作時焦點才不會消失。
+    const here = own && !result.done ? route[route.length - 1] : undefined
+    pads.forEach((pad) => pad.setAttribute('aria-disabled', String(pad.dataset.city === here)))
+    render(from)
+  }
+  function select(i: number) {
+    route = routes[i]
+    own = false
+    pressed(buttons, i)
+    show(0)
+  }
+  /** 訪客自己排的路線，只描出新增的路段。 */
+  function plan(next: readonly City[]) {
+    if (own && next === route) return
+    const known = own && !check(route).done ? route.length - 1 : 0
+    route = next
+    own = true
+    pressed(buttons, -1)
+    show(Math.min(known, next.length - 1))
   }
   buttons.forEach((b, i) => (b.onclick = () => select(i)))
-  element(box, '.frame-action').onclick = () => render(true)
+  pads.forEach((pad) => (pad.onclick = () => plan(visit(own ? route : ['A'], pad.dataset.city as City))))
+  action.onclick = () => (own ? plan(['A']) : render(0))
   // 在畫面內依序示範最佳解、繞遠路、漏一站，最後回到最佳解。
-  const round = demo(box, rows.length, select, 4600, [element(box, '.tour-result')])
+  const round = demo(box, routes.length, select, 4600, [element(box, '.tour-result')])
   let width = 0,
     height = 0,
     first = true
@@ -166,9 +236,9 @@ export function mount(box: HTMLElement) {
       resize.observe(art)
       if (first) {
         first = false
-        select(active)
+        select(0)
         box.dataset.state = 'live'
-      } else render(true)
+      } else render(own ? undefined : 0)
       round.resume()
     },
     close() {

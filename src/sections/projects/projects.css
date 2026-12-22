@@ -625,6 +625,49 @@
   .contours {
     opacity: 0.67;
   }
+  /* 四座城市的按鈕疊在地圖的圓點上，位置由 Exhibit.tsx 以百分比寫入；圓點本身由 tour.ts 畫。 */
+  .tour-cities button {
+    position: absolute;
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    translate: -50% -50%;
+  }
+  .tour-cities button:not([aria-disabled='true']):hover {
+    background: #ffdaaa24;
+    box-shadow: 0 0 0 1.5px #ffdaaa;
+  }
+  .tour-cities button[aria-disabled='true'] {
+    cursor: default;
+  }
+  /* 自己排的時候，可以點的城市外圈有一道細環。 */
+  .bridge[data-own] .tour-cities button:not([aria-disabled='true'])::before {
+    content: '';
+    position: absolute;
+    inset: 4px;
+    border: 1.5px solid #ffdaaa8c;
+    border-radius: 50%;
+  }
+  .tour-hint {
+    position: absolute;
+    left: 16px;
+    bottom: 11px;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    height: 32px;
+    padding: 0 13px 0 10px;
+    border: 1px solid #ffdaaa70;
+    border-radius: 16px;
+    background: #0b1218e0;
+    color: #ffe3bf;
+    font-size: 13px;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+  .bridge[data-own] .tour-hint {
+    display: none;
+  }
   .route-cursor {
     filter: drop-shadow(0 0 5px #fbb65c);
   }
@@ -721,6 +764,9 @@
     font-size: 14px;
     color: #cbd4df;
   }
+  .distance > span {
+    white-space: nowrap;
+  }
   .distance strong {
     font:
       500 33px/1.2 Georgia,
@@ -754,6 +800,13 @@
   }
   .verdict.miss {
     color: #ffbba2;
+  }
+  /* 路線還沒排完：只是提示，沒有通過或未通過的記號。 */
+  .verdict.todo {
+    color: #c2cad4;
+  }
+  .verdict.todo::before {
+    content: none;
   }
   .show-info .sample-ref {
     display: inline-flex;
@@ -2024,6 +2077,31 @@
   /* 路線比較：「Missed stop」比「Best」「Detour」長很多，三欄等寬時貼滿按鈕；第三欄加寬。 */
   .bridge .pick-route:lang(en) {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.35fr);
+  }
+  /* 檢查結果的英文有一行與兩行，預留兩行的高度，換路線時卡片不跳動。 */
+  .bridge .tour-result:lang(en) {
+    min-height: 115px;
+  }
+  @media (min-width: 1000px) {
+    .bridge .tour-result:lang(en) {
+      min-height: 105px;
+    }
+  }
+  @media (max-width: 540px) {
+    .bridge .tour-result:lang(en) {
+      min-height: 100px;
+    }
+  }
+  /* 最窄的手機：提示與「Replay route」在同一列放不下，移到右上角；總距離兩位數時路線字級縮小，仍排成一行。 */
+  @media (max-width: 374px) {
+    .tour-hint:lang(en) {
+      inset: 8px 8px auto auto;
+      height: 30px;
+      font-size: 12px;
+    }
+    .bridge .visit-order:lang(en) {
+      font-size: 12px;
+    }
   }
   @media (max-width: 540px) {
     .workshop .show-info .sample-ref:lang(en) {

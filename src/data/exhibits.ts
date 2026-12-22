@@ -44,6 +44,12 @@ export const tourCopy = {
   missed: '漏一站',
   distance: '總距離',
   sample: '查看範例 JSON',
+  /** 地圖上提示可以自己排路線；`redo` 在自己排的時候取代「重播路線」。 */
+  hint: '點城市，自己排一條',
+  redo: '重新排',
+  /** 地圖上四座城市的按鈕：整組的名稱與每一個的名稱。 */
+  cities: '自己排路線',
+  goTo: (city: string) => `前往 ${city}`,
 } as const
 export const clipCopy = {
   width: '外尺寸',
@@ -108,16 +114,24 @@ export const tankCopy = {
 } as const
 
 /**
- * AnnealBridge 路線展示的檢查結果與路線說明（SVG 的替代文字）。Exhibit.tsx 在建置時依 routes.ts 的三條路線
- * 算好文字寫進展示的 data-text，瀏覽器端的 tour.ts 只讀取。
+ * AnnealBridge 路線展示執行時才顯示的文字：檢查結果、自己排路線時的提示，以及整條路線的說明（SVG 的替代文字）。
+ * Exhibit.tsx 在建置時寫進展示的 data-text，瀏覽器端的 tour.ts 依 routes.ts 的檢查結果填入 `{名稱}`。
  */
 export const routeResults = {
   best: '窮舉確認，符合全部限制。',
-  detour: '符合限制，比最佳解多走 6。',
-  missed: '重複經過 B，漏掉 D，驗證未通過。',
-  describe: (route: string, legs: number[], total: number) =>
-    `${route.split('').join(' 到 ')}，各段距離 ${legs.join('、')}，總距離 ${total}`,
-}
+  /** 訪客自己排出與最佳解一樣短的路線。 */
+  matched: '跟最佳解一樣短，驗證通過。',
+  detour: '符合限制，比最佳解多走 {extra}。',
+  missed: '重複經過 {again}，漏掉 {missing}，驗證未通過。',
+  early: '太早回到 A，漏掉 {missing}，驗證未通過。',
+  start: '從 A 出發，點下一座要去的城市。',
+  /** 還要點幾座城市；剩最後一座時用 `last`，點完會自動回到 A。 */
+  left: '再點 {count} 座城市。',
+  last: '再點 1 座城市，就回到 A。',
+  describe: '{route}，各段距離 {legs}，總距離 {total}',
+  /** 組字用的連接詞：路線的城市之間、各段距離之間、漏掉的城市之間。 */
+  joins: { route: ' 到 ', legs: '、', cities: '、' },
+} as const
 /** AI CAD Workshop 無法顯示 3D 時的替代圖與說明；Exhibit.tsx 在建置時寫進展示的 data-text。 */
 export const clipFallback = { alt: '桌邊集線座的交付預覽圖', note: '交付預覽圖與 STEP 回讀尺寸' }
 /**

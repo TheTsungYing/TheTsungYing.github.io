@@ -3,7 +3,7 @@ import type { SiteContent } from '../../data/content'
 import { ExternalLink } from '../../components/ExternalLink'
 import { dimensions, diameter, gap } from './measurements'
 import { ProjectThumb } from './ProjectThumb'
-import { routes } from './routes'
+import { cities, places } from './routes'
 import type { AquariumText } from './aquarium'
 import type { CacheText } from './cache'
 import type { TourText } from './tour'
@@ -66,20 +66,43 @@ function SampleLink({
 }
 function Tour({ project, copy, phrasing }: ExhibitProps) {
   const tourCopy = copy.tourCopy
-  const results = copy.routeResults
   const repo = project.links.find((link) => link.kind === 'repo')?.href
-  const text: TourText = {
-    verdicts: routes.map((row) => results[row.result]),
-    describe: routes.map((row) => results.describe(row.route, [...row.legs], row.total)),
-  }
+  const text: TourText = { ...copy.routeResults, replay: tourCopy.replay, redo: tourCopy.redo }
   return (
     <figure className="exhibit bridge" data-exhibit="" data-state="static" data-text={JSON.stringify(text)}>
       <div className="show-stage tour-plot">
         <ProjectThumb image={project.thumbnail} />
         <div className="stage-type">{tourCopy.stage}</div>
         <div className="tour-art"></div>
+        <div className="tour-hint">
+          <svg
+            viewBox="0 0 20 20"
+            width="15"
+            height="15"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M8 11V4.5a1.5 1.5 0 0 1 3 0V9l4 .9c.9.2 1.4 1 1.2 1.9l-.8 3.7a2.5 2.5 0 0 1-2.4 2H9.6a2.5 2.5 0 0 1-2-1L4 11.8c-.8-1.2.7-2.5 1.8-1.5z" />
+          </svg>
+          {tourCopy.hint}
+        </div>
+        <div className="tour-cities" role="group" aria-label={tourCopy.cities}>
+          {cities.map((city) => (
+            <button
+              type="button"
+              key={city}
+              data-city={city}
+              aria-label={tourCopy.goTo(city)}
+              style={{ left: `${places[city][0] * 100}%`, top: `${places[city][1] * 100}%` }}
+            />
+          ))}
+        </div>
         <button className="frame-action" type="button">
-          <Replay /> {tourCopy.replay}
+          <Replay /> <span>{tourCopy.replay}</span>
         </button>
       </div>
       <figcaption className="show-info">

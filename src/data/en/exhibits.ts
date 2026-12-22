@@ -46,6 +46,10 @@ export const tourCopy = {
   missed: 'Missed stop',
   distance: 'Total distance',
   sample: 'View sample JSON',
+  hint: 'Plan your own route',
+  redo: 'Start over',
+  cities: 'Plan your own route',
+  goTo: (city: string) => `Go to ${city}`,
 } as const satisfies Localized<typeof zh.tourCopy>
 
 export const clipCopy = {
@@ -113,10 +117,15 @@ export const tankCopy = {
 
 export const routeResults = {
   best: 'Confirmed by exhaustive search; meets every constraint.',
-  detour: 'Meets the constraints, but is 6 units longer than the best route.',
-  missed: 'Visits B twice and misses D; fails validation.',
-  describe: (route: string, legs: number[], total: number) =>
-    `${route.split('').join(' to ')}, legs ${legs.join(', ')}, total distance ${total}`,
+  matched: 'As short as the best route; passes validation.',
+  detour: 'Meets the constraints, but is {extra} units longer than the best route.',
+  missed: 'Visits {again} twice and misses {missing}; fails validation.',
+  early: 'Returns to A too early and misses {missing}; fails validation.',
+  start: 'You start at A. Pick the next city.',
+  left: '{count} more cities to go.',
+  last: 'One more city, then back to A.',
+  describe: '{route}, legs {legs}, total distance {total}',
+  joins: { route: ' to ', legs: ', ', cities: ' and ' },
 } as const satisfies Localized<typeof zh.routeResults>
 
 export const clipFallback = {

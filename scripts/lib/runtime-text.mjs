@@ -68,6 +68,17 @@ const HELPERS = `
   }
 `
 
+/** 自己排路線的每一種說明：還沒開始、排到一半（單複數各一），以及四種檢查結果。 */
+const OWN_ROUTES = [
+  ['起點', ''],
+  ['剩兩座', 'B'],
+  ['剩一座', 'BC'],
+  ['一樣短', 'BCD'],
+  ['繞遠路', 'CBD'],
+  ['重複又漏站', 'BCB'],
+  ['太早回到起點', 'BA'],
+]
+
 export const INTERACTIONS = [
   {
     name: '開觀測面板、切換每個場景、播放與暫停今晚',
@@ -97,6 +108,19 @@ export const INTERACTIONS = [
       return '路線 ' + await clickAll([...box.querySelectorAll('.pick-route button')], 900) + ' 條，狀態 ' + box.dataset.state
     `,
   },
+  ...OWN_ROUTES.map(([name, stops]) => ({
+    name: `自己排路線：${name}`,
+    run: `
+      const box = await exhibit('.exhibit.bridge')
+      if (!box) return '略過：找不到路線展示'
+      // 先回到預設路線，再點 A 從起點開始。
+      box.querySelector('.pick-route button').click()
+      const pads = [...'A${stops}'].map((city) => box.querySelector('.tour-cities [data-city="' + city + '"]'))
+      if (pads.includes(null)) return '略過：找不到城市按鈕'
+      await clickAll(pads, 150)
+      return '${name} ' + box.querySelector('.visit-order').textContent
+    `,
+  })),
   {
     name: '量測展示的每個量測項目',
     run: `
