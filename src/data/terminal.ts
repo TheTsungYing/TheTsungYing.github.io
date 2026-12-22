@@ -52,6 +52,9 @@ export const terminal = {
       ['ghost', '叫幽靈出來'],
       ['feed', '去魚缸'],
       ['git log', '頁尾那兩行的出處'],
+      ['man <指令>', '查那個指令怎麼用'],
+      ['history', '列出打過的指令'],
+      ['date', '現在的日期與時間'],
       ['clear', '清除畫面'],
       ['exit', '關閉終端機'],
     ],
@@ -129,6 +132,8 @@ export const terminal = {
         heading: '操控網站：',
         rows: [
           ['sky night|now', '天空切到夜晚／回到現在'],
+          ['sky <日期>', '天空切到那一天，時刻不變'],
+          ['sky meteor', '放一顆流星'],
           ['moon', '今天的月相與日月升落'],
           ['open <專案>', '打開那個專案'],
           ['ghost goto <月/日>', '叫格子裡的幽靈飛去那天'],
@@ -154,9 +159,27 @@ export const terminal = {
   sky: {
     night: (time: string, place: string) => `天空調到 ${time}（${place}）。打 sky now 回到現在。`,
     now: '天空回到現在的時間。',
-    usage: 'sky 後面接 night 或 now，例如 sky night',
+    usage: 'sky 後面接 night、now、meteor 或日期，例如 sky night、sky 12/25',
+    badDate: (text: string) => `sky: 看不懂「${text}」，日期請寫成 年-月-日 或 月/日，例如 sky 2000-01-01`,
+    outside: (from: string, to: string) => `天空只能調到 ${from} 到 ${to} 之間。`,
+    meteor: '放了一顆流星，往名字兩側的天空看，不到一秒就沒了。',
+    meteorBright: '天色太亮，看不到流星。先打 sky night 再試一次。',
+    meteorStill: '減少動態效果開著，流星就不放了。',
+    /** 按過觀測面板的「暫停背景」，或裝置跑不動而自動停下時。 */
+    meteorPaused: '背景動畫停著，流星飛不起來。',
     unavailable: '這台瀏覽器畫不出首頁的天空（需要 WebGL 2），這個指令只好放假。',
     noNight: '這個地點最近沒有天黑，夜晚調不出來。',
+  },
+
+  /** 內容取自 `help` 的列表與各指令的用法說明，這裡只有另外兩種回應。 */
+  man: {
+    usage: 'man 後面接指令名稱，例如 man sky',
+    missing: (name: string) => `No manual entry for ${name}`,
+  },
+
+  date: {
+    /** 首頁天空不是現在的時刻時，接在日期之後；寫短一點，窄視窗停靠時也只佔一行。使用裝置所在地時，時區與上一行相同，不另外標。 */
+    sky: (stamp: string, atTaichung: boolean) => `首頁天空：${stamp}${atTaichung ? '（台中）' : ''}`,
   },
 
   /** 地點的寫法：台中，或按過「使用所在地」之後的裝置所在地。 */

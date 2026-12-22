@@ -247,8 +247,9 @@ export const INTERACTIONS = [
       const stay = ['help', 'ls', 'ls -a', 'ls projects', 'ls role', 'ls nope', 'cd ..', 'cd nope', 'cd ghost.txt', 'cd a b',
         'whoami', 'contact', 'cat', 'cat ghost.txt', 'cat llms.txt', 'cat .env', 'cat projects', 'cat nope',
         ...names.map((name) => 'cat projects/' + name), 'ghost', 'ghost x', 'ghost goto', 'ghost goto abc', 'git log', 'git push',
-        'pwd', 'sudo rm', 'rm -rf /', 'nope', 'sky', 'moon', 'open', 'open nope', 'flow', 'neofetch', 'pip install nope', install,
-        'ghostsay', 'ghostsay hello', 'ghostsay ' + 'x'.repeat(60), 'vim', 'emacs', 'nano', 'code', 'claude', 'codex', 'achievements', 'test']
+        'pwd', 'sudo rm', 'rm -rf /', 'nope', 'sky', 'sky 2026-02-30', 'sky 3000-01-01', 'moon', 'open', 'open nope', 'flow', 'neofetch', 'pip install nope', install,
+        'ghostsay', 'ghostsay hello', 'ghostsay ' + 'x'.repeat(60), 'vim', 'emacs', 'nano', 'code', 'claude', 'codex', 'achievements',
+        'man', 'man sky', 'man pip', 'man nope', 'man vim', 'history', 'date', 'test']
       const silent = []
       for (const command of stay) {
         const before = log.childElementCount
@@ -261,7 +262,7 @@ export const INTERACTIONS = [
       const touch = matchMedia('(pointer: coarse)').matches
       const docked = () => document.querySelector('dialog.term[open][data-docked]:not(:modal)')
       const wrong = []
-      const leave = ['sky night', 'sky now', 'feed', 'open ' + names[0], 'flow play', 'ghost sleep']
+      const leave = ['sky 2000-01-01', 'sky 12/25', 'sky night', 'sky meteor', 'sky now', 'feed', 'open ' + names[0], 'flow play', 'ghost sleep']
       for (const command of leave) {
         if (touch) await open()
         const before = log.childElementCount
@@ -271,6 +272,16 @@ export const INTERACTIONS = [
         await wait(500)
       }
       if (!touch) {
+        // 天空真的切到指定的日期；短回應不展開。
+        enter('sky 2000-01-01')
+        if (!await until(() => document.querySelector('#horizon #when')?.value === '2000-01-01', 3000)) wrong.push('sky 2000-01-01 沒有切換日期')
+        await wait(500)
+        const before = log.childElementCount
+        enter('date')
+        // 回顯、現在的時間，以及天空顯示的時刻。
+        if (!await until(() => log.childElementCount >= before + 3, 3000)) wrong.push('date 沒有印出天空的時刻')
+        await wait(300)
+        if (!docked()) wrong.push('date 不該展開')
         // 停靠時輸出很長的指令回到完整大小；展開按鈕也是。
         enter('help')
         if (!await until(() => document.querySelector('dialog.term:modal:not([data-docked])'), 3000)) wrong.push('help 沒有展開')

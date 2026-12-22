@@ -60,7 +60,7 @@ const MAX_LINES = 400
 const EASE_OUT = 'cubic-bezier(0.16, 1, 0.3, 1)'
 const COMMANDS = [
   'help', 'ls', 'cd', 'whoami', 'contact', 'cat', 'ghost', 'feed', 'git', 'clear', 'exit', 'pwd',
-  'sky', 'moon', 'open', 'flow', 'neofetch', 'test', 'ghostsay',
+  'sky', 'moon', 'open', 'flow', 'neofetch', 'test', 'ghostsay', 'man', 'history', 'date',
 ] as const
 
 /** 幽靈從視窗下緣探出頭、左右晃一下、再縮回去。只動 transform。 */
@@ -583,7 +583,7 @@ function build() {
       case 'rm':
         return say(copy.rm)
       case 'sky':
-        return background(sky(args[0]?.toLowerCase()))
+        return background(sky(args[0]))
       case 'moon':
         return background(moon())
       case 'open':
@@ -592,6 +592,12 @@ function build() {
         return flow(args[0]?.toLowerCase())
       case 'neofetch':
         return neofetch()
+      case 'man':
+        return manual(args[0])
+      case 'history':
+        return history()
+      case 'date':
+        return void date()
       case 'test':
         return test()
       case 'ghostsay':
@@ -623,15 +629,39 @@ function build() {
 
   const placeName = (atTaichung: boolean) => (atTaichung ? copy.places.taichung : copy.places.device)
 
-  async function sky(action: string | undefined) {
-    if (action !== 'night' && action !== 'now') return say(copy.sky.usage)
-    const { skyNight, skyNow } = await import('./almanac')
-    const reply = action === 'night' ? skyNight() : skyNow()
+  async function sky(text = '') {
+    const action = text.toLowerCase()
+    const word = action === 'night' || action === 'now' || action === 'meteor'
+    // 有數字的當作日期，看不懂時說明日期的寫法；其他的回用法。
+    if (!word && !/\d/.test(text)) return say(copy.sky.usage)
+    const { skyMeteor, skyNight, skyNow, skyOn } = await import('./almanac')
+    const reply = action === 'night' ? skyNight() : action === 'now' ? skyNow() : action === 'meteor' ? skyMeteor() : skyOn(text)
     print(() => {
-      if (reply.kind === 'unavailable') return say(copy.sky.unavailable)
-      if (reply.kind === 'noNight') return say(copy.sky.noNight)
-      say(reply.kind === 'night' ? copy.sky.night(reply.stamp, placeName(reply.atTaichung)) : copy.sky.now)
-      leave('#main')
+      switch (reply.kind) {
+        case 'unavailable':
+          return say(copy.sky.unavailable)
+        case 'noNight':
+          return say(copy.sky.noNight)
+        case 'unreadable':
+          return say(copy.sky.badDate(text))
+        case 'outside':
+          return say(copy.sky.outside(reply.from, reply.to))
+        case 'still':
+          return say(reduced.matches ? copy.sky.meteorStill : copy.sky.meteorPaused)
+        case 'bright':
+          return say(copy.sky.meteorBright)
+        case 'meteor':
+          say(copy.sky.meteor)
+          return depart(document.querySelector<HTMLElement>('#main'), () => {
+            follow('#main')
+            // 流星不到一秒就結束，等首頁的名字回到畫面內才放。
+            const name = document.querySelector('h1')
+            if (name) forget = whenInView(name, reply.play)
+          })
+        default:
+          say(reply.kind === 'moved' ? copy.sky.night(reply.stamp, placeName(reply.atTaichung)) : copy.sky.now)
+          leave('#main')
+      }
     })
   }
 
@@ -753,6 +783,53 @@ function build() {
       map.scrollIntoView({ block: 'center' })
       // 走 index.astro 既有的重播；減少動態效果時重播本來就不播放。
       if (!still) forget = whenInView(map, () => replay.click())
+    })
+  }
+
+  // —— H 批：查用法、打過的指令與時間 ——
+
+  /** `help` 列出的每一行；`man` 的內容與補完都從這裡來，說明不另外維護一份。 */
+  const helpRows = [...copy.help.rows, ...copy.helpMore.groups.flatMap((group) => group.rows)] as readonly (readonly [string, string])[]
+  const headOf = (row: readonly [string, string]) => row[0].split(' ')[0]
+  /** 有手冊的指令名稱；`<安裝指令>` 那一行不是名稱。 */
+  const documented = [...new Set(helpRows.map(headOf))].filter((name) => !name.startsWith('<'))
+
+  /** `man`：`help` 裡屬於這個指令的每一行，加上既有的用法說明。沒列在 `help` 的（包括彩蛋）與不存在的指令回同一句。 */
+  function manual(text: string | undefined) {
+    if (text === undefined) return say(copy.man.usage)
+    const name = text.toLowerCase()
+    const found = INSTALLERS.has(name)
+      ? helpRows.filter(([key]) => key.startsWith('<'))
+      : helpRows.filter((row) => documented.includes(name) && headOf(row) === name)
+    if (!found.length) return say(copy.man.missing(text))
+    rows(found, 'term-row term-row-wide')
+    const notes: Readonly<Record<string, string>> = {
+      sky: copy.sky.usage,
+      moon: copy.moon.note,
+      open: copy.open.usage,
+      ghost: copy.ghostCommand.usage,
+      ghostsay: copy.ghostsay.usage,
+    }
+    if (Object.hasOwn(notes, name)) say(notes[name], 'muted')
+  }
+
+  /** `history`：與 ↑ ↓ 同一份，所以最後一行就是 `history` 自己。 */
+  function history() {
+    const width = String(past.length).length
+    past.forEach((text, index) => line([[String(index + 1).padStart(width), 'muted'], `  ${text}`]))
+  }
+
+  /** `date`：裝置時區的現在；首頁天空停在別的時刻時多一行。天空的模組載入失敗時只印時間。 */
+  async function date() {
+    // 用短的寫法：320px 寬停靠時，連同回顯與天空那一行仍放得下，不會展開。
+    const now = new Intl.DateTimeFormat(document.documentElement.lang, {
+      year: 'numeric', month: 'short', day: 'numeric', weekday: 'short',
+      hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23',
+    }).format(new Date())
+    const elsewhen = await import('./almanac').then(({ skyElsewhen }) => skyElsewhen(), () => undefined)
+    print(() => {
+      say(now)
+      if (elsewhen) say(copy.date.sky(elsewhen.stamp, elsewhen.atTaichung), 'muted')
     })
   }
 
@@ -911,7 +988,9 @@ function build() {
       case 'git':
         return ['log']
       case 'sky':
-        return ['night', 'now']
+        return ['night', 'now', 'meteor']
+      case 'man':
+        return documented
       case 'ghost':
         return ['goto', 'sleep', 'wake']
       case 'flow':
@@ -923,7 +1002,7 @@ function build() {
     }
   }
 
-  /** Tab：補完指令名稱，或 `cd`、`ls`、`cat`、`git` 的參數。有多個可能時補到共同的部分，再按一次列出。 */
+  /** Tab：補完指令名稱，或 `cd`、`cat`、`sky`、`man` 等指令的參數。有多個可能時補到共同的部分，再按一次列出。 */
   function complete() {
     const value = input.value
     const words = value.trimStart().split(/\s+/)

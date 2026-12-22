@@ -46,6 +46,9 @@ export const terminal = {
       ['ghost', 'Call the ghost'],
       ['feed', 'Go to the fish tank'],
       ['git log', 'Where the two lines in the footer come from'],
+      ['man <command>', 'How to use that command'],
+      ['history', "Commands you've typed"],
+      ['date', 'The current date and time'],
       ['clear', 'Clear the screen'],
       ['exit', 'Close the terminal'],
     ],
@@ -114,6 +117,8 @@ export const terminal = {
         heading: 'Control the site:',
         rows: [
           ['sky night|now', 'Turn the sky to night / back to now'],
+          ['sky <date>', 'Turn the sky to that day, same time of day'],
+          ['sky meteor', 'Send one meteor across the sky'],
           ['moon', "Today's moon phase, plus rise and set times for the Sun and Moon"],
           ['open <project>', 'Open that project'],
           ['ghost goto <month/day>', 'Send the ghost in the grid to that day'],
@@ -139,9 +144,24 @@ export const terminal = {
   sky: {
     night: (time: string, place: string) => `Sky set to ${time} (${place}). Type sky now to come back to the present.`,
     now: 'The sky is back to the current time.',
-    usage: 'sky takes night or now, for example sky night',
+    usage: 'sky takes night, now, meteor, or a date, for example sky night or sky 12/25',
+    badDate: (text: string) => `sky: can't read "${text}" as a date. Use year-month-day or month/day, for example sky 2000-01-01`,
+    outside: (from: string, to: string) => `The sky only goes from ${from} to ${to}.`,
+    meteor: "One meteor, coming up. Watch the sky on either side of the name; it's gone in under a second.",
+    meteorBright: 'Too bright to see a meteor. Try sky night first.',
+    meteorStill: 'Reduced motion is on, so the meteor stays home.',
+    meteorPaused: "The background animation is stopped, so the meteor can't take off.",
     unavailable: "This browser can't draw the home page sky (it needs WebGL 2), so this command gets the day off.",
     noNight: "It doesn't get fully dark at this location right now, so there is no night to show.",
+  },
+
+  man: {
+    usage: 'man takes a command name, for example man sky',
+    missing: (name: string) => `No manual entry for ${name}`,
+  },
+
+  date: {
+    sky: (stamp: string, atTaichung: boolean) => `Sky: ${stamp}${atTaichung ? ', Taichung' : ''}`,
   },
 
   places: {
