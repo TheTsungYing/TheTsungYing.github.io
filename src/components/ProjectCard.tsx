@@ -55,7 +55,7 @@ function StatusTime({ date, copy }: { readonly date: StatusDate; readonly copy: 
   return <time dateTime={date.datetime}>{copy.date(date.month, date.day, date.year)}</time>
 }
 
-const subsectionClass = 'mt-6 [&>:last-child]:mb-0'
+const subsectionClass = '[&>:last-child]:mb-0'
 const subheadingClass = `mb-3 ${heading4}`
 
 /** 主要專案的完整內容，不需展開就能看到展示。卡片標題為 h3，小節標題為 h4。 */
@@ -189,88 +189,90 @@ export function ProjectCard({
             {collection.detail}
             <span className="plus-mark" aria-hidden="true" />
           </summary>
-          {/*
-           * 單行安裝指令放在展開後的內容裡，收合時卡片高度不變。指令是可選取的文字；
-           * 複製按鈕預設隱藏，瀏覽器端確認剪貼簿可用後才顯示（install.ts）。
-           */}
-          {install !== undefined && (
-            <section className={subsectionClass}>
-              <h4 className={subheadingClass}>{collection.install}</h4>
-              <p className={`mb-2 ${metaText}`}>{install.label}</p>
-              <div className="install" data-install="">
-                <code>{install.command}</code>
-                <button
-                  type="button"
-                  aria-label={collection.copyLabel(project.name)}
-                  data-copied={collection.copied}
-                  data-failed={collection.copyFailed}
-                  hidden
-                >
-                  {collection.copy}
-                </button>
-                <span className="sr-only" role="status" />
-              </div>
-            </section>
-          )}
-          {project.facts.length > 0 && (
-            <section className={subsectionClass}>
-              <h4 className={subheadingClass}>{labels.facts}</h4>
-              <ul className={bulletList}>
-                {project.facts.map((fact) => (
-                  <li key={fact}>{fact}</li>
-                ))}
-              </ul>
-            </section>
-          )}
+          <div className="case-body">
+            {/*
+             * 單行安裝指令放在展開後的內容裡，收合時卡片高度不變。指令是可選取的文字；
+             * 複製按鈕預設隱藏，瀏覽器端確認剪貼簿可用後才顯示（install.ts）。
+             */}
+            {install !== undefined && (
+              <section className={subsectionClass}>
+                <h4 className={subheadingClass}>{collection.install}</h4>
+                <p className={`mb-2 ${metaText}`}>{install.label}</p>
+                <div className="install" data-install="">
+                  <code>{install.command}</code>
+                  <button
+                    type="button"
+                    aria-label={collection.copyLabel(project.name)}
+                    data-copied={collection.copied}
+                    data-failed={collection.copyFailed}
+                    hidden
+                  >
+                    {collection.copy}
+                  </button>
+                  <span className="sr-only" role="status" />
+                </div>
+              </section>
+            )}
+            {project.facts.length > 0 && (
+              <section className={subsectionClass}>
+                <h4 className={subheadingClass}>{labels.facts}</h4>
+                <ul className={bulletList}>
+                  {project.facts.map((fact) => (
+                    <li key={fact}>{fact}</li>
+                  ))}
+                </ul>
+              </section>
+            )}
 
-          {project.caveats.length > 0 && (
-            <section className={subsectionClass}>
-              <h4 className={subheadingClass}>{labels.caveats}</h4>
-              <ul className={bulletList}>
-                {project.caveats.map((caveat) => (
-                  <li key={caveat}>{caveat}</li>
-                ))}
-              </ul>
-            </section>
-          )}
+            {project.caveats.length > 0 && (
+              <section className={subsectionClass}>
+                <h4 className={subheadingClass}>{labels.caveats}</h4>
+                <ul className={bulletList}>
+                  {project.caveats.map((caveat) => (
+                    <li key={caveat}>{caveat}</li>
+                  ))}
+                </ul>
+              </section>
+            )}
 
-          {credits.length > 0 && (
-            <section className={subsectionClass}>
-              <h4 className={subheadingClass}>{labels.credits}</h4>
-              <ul className={bulletList}>
-                {credits.map((credit) => (
-                  <li key={credit.href}>
-                    <ExternalLink href={credit.href}>{credit.label}</ExternalLink>
-                    {phrasing.colon}
-                    {credit.note}
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
+            {credits.length > 0 && (
+              <section className={subsectionClass}>
+                <h4 className={subheadingClass}>{labels.credits}</h4>
+                <ul className={bulletList}>
+                  {credits.map((credit) => (
+                    <li key={credit.href}>
+                      <ExternalLink href={credit.href}>{credit.label}</ExternalLink>
+                      {phrasing.colon}
+                      {credit.note}
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
 
-          {project.stack.length > 0 && (
-            <section className={subsectionClass}>
-              <h4 className={subheadingClass}>{labels.stack}</h4>
-              <TagList items={project.stack} label={phrasing.projectStack(project.name, labels.stack)} />
-            </section>
-          )}
+            {project.stack.length > 0 && (
+              <section className={subsectionClass}>
+                <h4 className={subheadingClass}>{labels.stack}</h4>
+                <TagList items={project.stack} label={phrasing.projectStack(project.name, labels.stack)} />
+              </section>
+            )}
 
-          {project.links.length > 0 && (
-            <section className={subsectionClass}>
-              <h4 className={subheadingClass}>{labels.links}</h4>
-              <ProjectLinks project={project} phrasing={phrasing} />
-            </section>
-          )}
+            {project.links.length > 0 && (
+              <section className={subsectionClass}>
+                <h4 className={subheadingClass}>{labels.links}</h4>
+                <ProjectLinks project={project} phrasing={phrasing} />
+              </section>
+            )}
 
-          {project.license !== undefined && (
-            <section className={subsectionClass}>
-              <h4 className={subheadingClass}>{labels.license}</h4>
-              <p>{project.license}</p>
-            </section>
-          )}
-          <p className="case-stage">{project.stage}</p>
-          {pillarTitles.length > 0 && <p className={metaText}>{collection.cares}{pillarTitles.join(phrasing.pillarSeparator)}</p>}
+            {project.license !== undefined && (
+              <section className={subsectionClass}>
+                <h4 className={subheadingClass}>{labels.license}</h4>
+                <p>{project.license}</p>
+              </section>
+            )}
+            <p className="case-stage">{project.stage}</p>
+            {pillarTitles.length > 0 && <p className={metaText}>{collection.cares}{pillarTitles.join(phrasing.pillarSeparator)}</p>}
+          </div>
         </details>
         {repo && (
           <p className="case-actions">

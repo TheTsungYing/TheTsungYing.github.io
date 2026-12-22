@@ -324,7 +324,7 @@
   .decisions > ul {
     margin-top: 16px;
   }
-  /* 完整專案細節與 GitHub 連結同一列：細節展開時只佔左側。 */
+  /* 完整專案細節的標題與 GitHub 連結同一列；連結疊在標題列右側，展開的內容才能用滿整欄。 */
   .case-more {
     grid-area: more;
     display: grid;
@@ -334,6 +334,18 @@
   }
   .case-more > figure {
     grid-column: 1 / -1;
+  }
+  .case-details {
+    grid-column: 1 / -1;
+    grid-row: var(--more-row, 1);
+  }
+  .case-actions {
+    grid-column: 2;
+    grid-row: var(--more-row, 1);
+    z-index: 1;
+  }
+  .case-more:has(> figure) {
+    --more-row: 2;
   }
   .plus-mark {
     position: relative;
@@ -388,7 +400,8 @@
 
   /*
    * 桌面：每個專案以一屏為上限。展示的高度依視窗高度設上限（--stage-h），
-   * 文字分成左右兩欄以縮短高度；第一則決定在左，其餘決定、完整細節與連結在右。
+   * 文字分成左右兩欄以縮短高度；第一則決定在左，其餘決定在右。完整細節與連結自成最下面一整列，
+   * 展開後分成兩欄，順序與手機相同。
    */
   @media (min-width: 1000px) {
     .case {
@@ -419,6 +432,13 @@
       grid-area: more;
       margin: 0;
     }
+    .case-body {
+      columns: 2;
+      column-gap: 56px;
+    }
+    .case-body > * {
+      break-inside: avoid;
+    }
     /* 路線圖：名稱與摘要並排在上，路線圖橫跨整欄。 */
     .case-atlas {
       grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
@@ -427,8 +447,11 @@
         'exhibit exhibit'
         'label extras'
         'lead extras'
-        'lead more';
-      grid-template-rows: auto auto auto auto 1fr;
+        'more more';
+      grid-template-rows: auto auto auto 1fr auto;
+    }
+    .case-atlas .decision-lead {
+      padding-bottom: 14px;
     }
     .case-atlas > .exhibit {
       margin-block: 24px;
@@ -441,9 +464,14 @@
         'head summary'
         'label extras'
         'lead extras'
-        'lead more';
-      grid-template-rows: auto auto auto auto 1fr;
+        'more more';
+      grid-template-rows: auto auto auto 1fr auto;
       column-gap: 0;
+    }
+    /* 直線往下接到完整細節的橫線，圍成一格。 */
+    .case-sheet .decision-lead {
+      align-self: stretch;
+      padding-bottom: 14px;
     }
     .case-sheet > .exhibit {
       margin-bottom: 20px;
@@ -452,7 +480,7 @@
       padding-right: 28px;
       border-right: 1px solid var(--color-line);
     }
-    .case-sheet :is(.case-summary, .decisions > ul, .case-more) {
+    .case-sheet :is(.case-summary, .decisions > ul) {
       padding-left: 28px;
     }
     .case-sheet :is(.case-head, .case-summary) {
@@ -470,7 +498,7 @@
     .case-sheet .decisions > ul > li:first-child .decision-extra {
       border-top: none;
     }
-    /* 儀表：名稱與一句話橫跨上方，錶盤與操作並排，右側讀數欄是摘要與第一則決定，其餘參考資料排成底部一列。 */
+    /* 儀表：名稱與一句話橫跨上方，錶盤與操作並排，右側讀數欄是摘要與第一則決定，其餘決定與完整細節各排成底部一列。 */
     .case-gauge {
       grid-template-columns: minmax(0, 15fr) minmax(0, 9fr);
       grid-template-areas:
@@ -478,8 +506,9 @@
         'exhibit summary'
         'exhibit label'
         'exhibit lead'
-        'extras more';
-      grid-template-rows: auto auto auto 1fr auto;
+        'extras extras'
+        'more more';
+      grid-template-rows: auto auto auto 1fr auto auto;
     }
     .case-gauge .case-head {
       display: flex;
@@ -516,7 +545,7 @@
         'head exhibit'
         'summary exhibit'
         'decide exhibit'
-        'more exhibit';
+        'more more';
       grid-template-rows: 1fr auto auto auto auto;
     }
     .case-window .case-summary {
@@ -530,7 +559,7 @@
       margin-top: 10px;
     }
     .case-window .case-more {
-      margin-top: 0;
+      margin-top: 14px;
     }
   }
   /* 較窄的畫面依閱讀順序排成一欄；水族箱仍以影片開場。 */
@@ -954,12 +983,17 @@
   .case-details summary {
     color: var(--color-accent);
     font-weight: 550;
+    /* 讓出右側 GitHub 連結的寬度。 */
+    padding-right: 98px;
   }
   .case-details[open] {
     padding-bottom: 10px;
   }
-  .case-details section {
-    margin: 15px 0 26px;
+  .case-body {
+    padding-top: 15px;
+  }
+  .case-body > section {
+    margin: 0 0 26px;
     max-width: 850px;
   }
   /* 單行安裝指令：等寬字的指令框與右側的複製按鈕；窄欄時指令在框內換行，不撐寬頁面。 */
@@ -1001,12 +1035,12 @@
     border-color: var(--color-accent);
     color: var(--color-accent);
   }
-  .case-details > p {
+  .case-body > p {
     color: var(--color-muted);
     font-size: 14px;
     margin: 0;
   }
-  .case-details > p.case-stage {
+  .case-body > p.case-stage {
     font-family: var(--font-mono);
     font-size: 13px;
   }
@@ -1132,7 +1166,7 @@
   .case details:not(.case-details) > p {
     margin-top: 6px;
   }
-  .case .case-details > section h4 {
+  .case .case-body > section h4 {
     font-size: 17px;
     font-weight: 600;
     color: var(--color-fg);
