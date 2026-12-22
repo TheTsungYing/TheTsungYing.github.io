@@ -113,8 +113,20 @@ async function connect(url) {
       for (const listener of listeners) listener(message)
     }
   })
+  // 瀏覽器中途當掉時連線會關閉：讓等待中與之後的指令都失敗，檢查才會結束並回報，不會一直等下去。
+  let closed = false
+  const lost = (method) => new Error(`${method}：與瀏覽器的連線已中斷`)
+  socket.addEventListener('close', () => {
+    closed = true
+    for (const { fail, method } of pending.values()) fail(lost(method))
+    pending.clear()
+  })
   const send = (method, params = {}, sessionId) =>
     new Promise((done, fail) => {
+      if (closed) {
+        fail(lost(method))
+        return
+      }
       const id = ++next
       pending.set(id, { done, fail, method })
       socket.send(JSON.stringify({ id, method, params, sessionId }))

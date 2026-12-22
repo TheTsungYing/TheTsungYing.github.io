@@ -6,6 +6,8 @@
  *      捲過整頁之後掃描一次，再依序觸發能自動觸發的主要互動（觀測面板、四個展示的每個情境、貢獻格子的幽靈、
  *      展開所有細節），每一步之後各掃描一次。互動與掃描的程式在 lib/runtime-text.mjs。
  *
+ * 每種寬度各開一個瀏覽器同時檢查，彼此不共用分頁與設定檔；一頁檢查完才印出那一頁的結果，所以不同寬度的順序不固定。
+ *
  *   npm run check:browser            檢查 dist/
  *   node scripts/check-site-browser.mjs <目錄>
  *
@@ -36,14 +38,11 @@ async function pages() {
     .toSorted()
 }
 
-async function main() {
-  if (!existsSync(join(dist, 'index.html'))) {
-    console.error(`找不到 ${join(dist, 'index.html')}，請先執行 npm run build。`)
-    process.exit(1)
-  }
-  const server = await serveDist(dist)
+/** 以自己的瀏覽器檢查一種寬度的每一頁，回傳沒有通過的項數。 */
+async function checkWidth(server, paths, width) {
   const browser = await launchBrowser()
   let failed = 0
+  let current = ''
   try {
     const { page, evaluate, listeners, sessionId } = browser
     const errors = []
@@ -65,150 +64,178 @@ async function main() {
     await page('Page.enable')
     await page('Log.enable')
 
-    console.log(`瀏覽器：${browser.name}`)
-    for (const path of await pages()) {
-      for (const width of WIDTHS) {
-        errors.length = 0
-        await page('Emulation.setDeviceMetricsOverride', { width, height: HEIGHT, deviceScaleFactor: 1, mobile: width < 768 })
-        const navigated = Date.now()
-        await page('Page.navigate', { url: `${server.origin}${path}` })
-        for (let i = 0; i < 100; i++) {
-          await sleep(100)
-          if (await evaluate('document.readyState === "complete"').catch(() => false)) break
-        }
-        await sleep(SETTLE.load)
-        // 由上到下捲過整頁，每一步記下最寬的 scrollWidth；捲到底之後再量一次。
-        // 不通過時要能判斷原因：記下發生在哪一次量測（第幾步、捲動位置、載入後幾毫秒），
-        // 以及右緣超出視窗、而且沒有被祖先裁掉的元素（含祖先路徑與方框位置）。
-        let widest = 0
-        let culprit
-        const measure = async (when) => {
-          const result = await evaluate(`(() => {
-            const de = document.documentElement
-            const client = de.clientWidth
-            if (de.scrollWidth <= client) return { scroll: de.scrollWidth, client }
-            const name = (element) => element.tagName.toLowerCase()
-              + (element.id ? '#' + element.id : '')
-              + (element.classList.length ? '.' + [...element.classList].slice(0, 3).join('.') : '')
-            const path = (element) => {
-              const parts = []
-              for (let node = element; node && node !== document.body && parts.length < 5; node = node.parentElement) parts.unshift(name(node))
-              return parts.join(' > ')
+    console.log(`${width}px：${browser.name}`)
+    for (const path of paths) {
+      current = path
+      errors.length = 0
+      const lines = []
+      const report = (line) => lines.push(line)
+      await page('Emulation.setDeviceMetricsOverride', { width, height: HEIGHT, deviceScaleFactor: 1, mobile: width < 768 })
+      const navigated = Date.now()
+      await page('Page.navigate', { url: `${server.origin}${path}` })
+      for (let i = 0; i < 100; i++) {
+        await sleep(100)
+        if (await evaluate('document.readyState === "complete"').catch(() => false)) break
+      }
+      await sleep(SETTLE.load)
+      // 由上到下捲過整頁，每一步記下最寬的 scrollWidth；捲到底之後再量一次。
+      // 不通過時要能判斷原因：記下發生在哪一次量測（第幾步、捲動位置、載入後幾毫秒），
+      // 以及右緣超出視窗、而且沒有被祖先裁掉的元素（含祖先路徑與方框位置）。
+      let widest = 0
+      let culprit
+      const measure = async (when) => {
+        const result = await evaluate(`(() => {
+          const de = document.documentElement
+          const client = de.clientWidth
+          if (de.scrollWidth <= client) return { scroll: de.scrollWidth, client }
+          const name = (element) => element.tagName.toLowerCase()
+            + (element.id ? '#' + element.id : '')
+            + (element.classList.length ? '.' + [...element.classList].slice(0, 3).join('.') : '')
+          const path = (element) => {
+            const parts = []
+            for (let node = element; node && node !== document.body && parts.length < 5; node = node.parentElement) parts.unshift(name(node))
+            return parts.join(' > ')
+          }
+          // 祖先的 overflow 不是 visible（或是 SVG 的內部元素）時，超出的部分被裁掉，不會造成捲動。
+          const clipped = (element) => {
+            // SVG 的內部元素由最近的 <svg> 決定：<svg> 預設裁掉超出 viewport 的內容。
+            const svg = element instanceof SVGElement ? element.ownerSVGElement : null
+            if (svg) return getComputedStyle(svg).overflowX !== 'visible' || clipped(svg)
+            for (let node = element.parentElement; node && node !== document.body; node = node.parentElement) {
+              if (getComputedStyle(node).overflowX !== 'visible') return node.getBoundingClientRect().right <= client
             }
-            // 祖先的 overflow 不是 visible（或是 SVG 的內部元素）時，超出的部分被裁掉，不會造成捲動。
-            const clipped = (element) => {
-              // SVG 的內部元素由最近的 <svg> 決定：<svg> 預設裁掉超出 viewport 的內容。
-              const svg = element instanceof SVGElement ? element.ownerSVGElement : null
-              if (svg) return getComputedStyle(svg).overflowX !== 'visible' || clipped(svg)
-              for (let node = element.parentElement; node && node !== document.body; node = node.parentElement) {
-                if (getComputedStyle(node).overflowX !== 'visible') return node.getBoundingClientRect().right <= client
+            return false
+          }
+          const offenders = []
+          for (const element of document.body.querySelectorAll('*')) {
+            const box = element.getBoundingClientRect()
+            if (box.width <= 0 || box.right <= client + 0.5 || clipped(element)) continue
+            // 元素自己或祖先正在位移（translate、transform 或進行中的動畫）時，超出可能只是動畫途中的暫時狀態。
+            let moving = ''
+            for (let node = element; node && node !== document.body; node = node.parentElement) {
+              const style = getComputedStyle(node)
+              const running = node.getAnimations().map((a) => a.animationName ?? a.transitionProperty ?? a.constructor.name)
+              const shifted = [style.translate, style.transform].filter((value) => value && value !== 'none')
+              if (running.length || shifted.length) {
+                moving = name(node) + (running.length ? ' 動畫 ' + running.join(',') : '') + (shifted.length ? ' 位移 ' + shifted.join(' ') : '')
+                break
               }
-              return false
             }
-            const offenders = []
-            for (const element of document.body.querySelectorAll('*')) {
-              const box = element.getBoundingClientRect()
-              if (box.width <= 0 || box.right <= client + 0.5 || clipped(element)) continue
-              // 元素自己或祖先正在位移（translate、transform 或進行中的動畫）時，超出可能只是動畫途中的暫時狀態。
-              let moving = ''
-              for (let node = element; node && node !== document.body; node = node.parentElement) {
-                const style = getComputedStyle(node)
-                const running = node.getAnimations().map((a) => a.animationName ?? a.transitionProperty ?? a.constructor.name)
-                const shifted = [style.translate, style.transform].filter((value) => value && value !== 'none')
-                if (running.length || shifted.length) {
-                  moving = name(node) + (running.length ? ' 動畫 ' + running.join(',') : '') + (shifted.length ? ' 位移 ' + shifted.join(' ') : '')
-                  break
-                }
-              }
-              offenders.push({
-                path: path(element),
-                left: Math.round(box.left),
-                right: Math.round(box.right),
-                width: Math.round(box.width),
-                moving,
-              })
-            }
-            offenders.sort((a, b) => b.right - a.right)
-            return { scroll: de.scrollWidth, client, scrollY: Math.round(scrollY), offenders: offenders.slice(0, 5) }
-          })()`)
-          if (result.scroll - result.client > widest) {
-            widest = result.scroll - result.client
-            culprit = { ...result, when, elapsed: Date.now() - navigated }
+            offenders.push({
+              path: path(element),
+              left: Math.round(box.left),
+              right: Math.round(box.right),
+              width: Math.round(box.width),
+              moving,
+            })
           }
-        }
-        await measure('載入後')
-        const steps = await evaluate('Math.ceil(document.documentElement.scrollHeight / (innerHeight * 0.8))')
-        for (let step = 1; step <= steps; step++) {
-          await evaluate(`window.scrollTo(0, ${step} * innerHeight * 0.8)`)
-          await sleep(SETTLE.step)
-          await measure(`捲動第 ${step}/${steps} 步`)
-        }
-        await sleep(SETTLE.end)
-        await measure('捲到底之後')
-
-        const label = `${path} ${width}px`
-        if (widest > 0) {
-          failed += 1
-          const { when, elapsed, scrollY, scroll, client, offenders } = culprit
-          console.log(`FAIL ${label}：橫向捲動 ${widest}px（${when}，scrollY ${scrollY}，導覽後 ${elapsed}ms，scrollWidth ${scroll}／clientWidth ${client}）`)
-          if (offenders.length === 0) console.log('     找不到沒被裁掉的超出元素（可能是捲動列、偽元素或已經消失的動畫造成）')
-          for (const item of offenders) {
-            console.log(`     ${item.path}：left ${item.left}、right ${item.right}、width ${item.width}`
-              + (item.moving ? `；正在移動的是 ${item.moving}` : ''))
-          }
-        } else {
-          console.log(`PASS ${label}：沒有橫向捲動`)
-        }
-        // 非中文頁：執行後的 DOM 不含中文字。互動會改變捲動位置與畫面狀態，所以放在橫向捲動的量測之後。
-        const lang = await evaluate('document.documentElement.lang')
-        if (!/^zh\b/i.test(lang)) {
-          const problems = []
-          const notes = []
-          const scan = async (when) => {
-            const result = await evaluate(SCAN)
-            if (result.count > 0) problems.push({ when, ...result })
-          }
-          await scan('捲過整頁之後')
-          for (const step of INTERACTIONS) {
-            const note = await evaluate(interaction(step)).catch((error) => `略過：執行失敗（${error.message}）`)
-            if (typeof note === 'string' && note.startsWith('略過')) problems.push({ when: step.name, count: 0, sample: [note] })
-            notes.push(note)
-            await scan(`${step.name}（${note}）`)
-          }
-          if (problems.length > 0) {
-            failed += 1
-            console.log(`FAIL ${label}：執行後的頁面有中文字或互動無法執行（lang="${lang}"）`)
-            for (const problem of problems) {
-              console.log(`     ${problem.when}${problem.count ? `：${problem.count} 處` : ''}`)
-              for (const item of problem.sample) console.log(`       ${item}`)
-            }
-          } else {
-            console.log(`PASS ${label}：載入與 ${INTERACTIONS.length} 組互動之後都沒有中文字`)
-            console.log(`     ${notes.join('；')}`)
-          }
-        }
-
-        const unique = [...new Set(errors)]
-        if (unique.length > 0) {
-          failed += 1
-          console.log(`FAIL ${label}：console 有 ${unique.length} 個錯誤`)
-          for (const error of unique.slice(0, 5)) console.log(`     ${error}`)
-        } else {
-          console.log(`PASS ${label}：console 沒有錯誤`)
+          offenders.sort((a, b) => b.right - a.right)
+          return { scroll: de.scrollWidth, client, scrollY: Math.round(scrollY), offenders: offenders.slice(0, 5) }
+        })()`)
+        if (result.scroll - result.client > widest) {
+          widest = result.scroll - result.client
+          culprit = { ...result, when, elapsed: Date.now() - navigated }
         }
       }
+      await measure('載入後')
+      const steps = await evaluate('Math.ceil(document.documentElement.scrollHeight / (innerHeight * 0.8))')
+      for (let step = 1; step <= steps; step++) {
+        await evaluate(`window.scrollTo(0, ${step} * innerHeight * 0.8)`)
+        await sleep(SETTLE.step)
+        await measure(`捲動第 ${step}/${steps} 步`)
+      }
+      await sleep(SETTLE.end)
+      await measure('捲到底之後')
+
+      const label = `${path} ${width}px`
+      if (widest > 0) {
+        failed += 1
+        const { when, elapsed, scrollY, scroll, client, offenders } = culprit
+        report(`FAIL ${label}：橫向捲動 ${widest}px（${when}，scrollY ${scrollY}，導覽後 ${elapsed}ms，scrollWidth ${scroll}／clientWidth ${client}）`)
+        if (offenders.length === 0) report('     找不到沒被裁掉的超出元素（可能是捲動列、偽元素或已經消失的動畫造成）')
+        for (const item of offenders) {
+          report(`     ${item.path}：left ${item.left}、right ${item.right}、width ${item.width}`
+            + (item.moving ? `；正在移動的是 ${item.moving}` : ''))
+        }
+      } else {
+        report(`PASS ${label}：沒有橫向捲動`)
+      }
+      // 非中文頁：執行後的 DOM 不含中文字。互動會改變捲動位置與畫面狀態，所以放在橫向捲動的量測之後。
+      const lang = await evaluate('document.documentElement.lang')
+      if (!/^zh\b/i.test(lang)) {
+        const problems = []
+        const notes = []
+        const scan = async (when) => {
+          const result = await evaluate(SCAN)
+          if (result.count > 0) problems.push({ when, ...result })
+        }
+        await scan('捲過整頁之後')
+        for (const step of INTERACTIONS) {
+          const note = await evaluate(interaction(step)).catch((error) => `略過：執行失敗（${error.message}）`)
+          if (typeof note === 'string' && note.startsWith('略過')) problems.push({ when: step.name, count: 0, sample: [note] })
+          notes.push(note)
+          await scan(`${step.name}（${note}）`)
+        }
+        if (problems.length > 0) {
+          failed += 1
+          report(`FAIL ${label}：執行後的頁面有中文字或互動無法執行（lang="${lang}"）`)
+          for (const problem of problems) {
+            report(`     ${problem.when}${problem.count ? `：${problem.count} 處` : ''}`)
+            for (const item of problem.sample) report(`       ${item}`)
+          }
+        } else {
+          report(`PASS ${label}：載入與 ${INTERACTIONS.length} 組互動之後都沒有中文字`)
+          report(`     ${notes.join('；')}`)
+        }
+      }
+
+      const unique = [...new Set(errors)]
+      if (unique.length > 0) {
+        failed += 1
+        report(`FAIL ${label}：console 有 ${unique.length} 個錯誤`)
+        for (const error of unique.slice(0, 5)) report(`     ${error}`)
+      } else {
+        report(`PASS ${label}：console 沒有錯誤`)
+      }
+      // 一頁的結果一次印出，同時進行的其他寬度不會插在中間。
+      console.log(lines.join('\n'))
     }
+  } catch (error) {
+    failed += 1
+    console.log(`FAIL ${current} ${width}px：檢查中斷（${error.message}）`)
   } finally {
     const left = await browser.close()
-    await server.close()
     if (left > 0) {
       failed += 1
-      console.log(`FAIL 瀏覽器結束後仍有 ${left} 個程序沒有結束`)
-    } else {
-      console.log('瀏覽器程序已全部結束。')
+      console.log(`FAIL ${width}px：瀏覽器結束後仍有 ${left} 個程序沒有結束`)
     }
   }
-  console.log(failed === 0 ? '全部通過。' : `${failed} 項沒有通過。`)
+  return failed
+}
+
+async function main() {
+  if (!existsSync(join(dist, 'index.html'))) {
+    console.error(`找不到 ${join(dist, 'index.html')}，請先執行 npm run build。`)
+    process.exit(1)
+  }
+  const started = Date.now()
+  const server = await serveDist(dist)
+  const paths = await pages()
+  console.log(`檢查 ${paths.length} 頁 × ${WIDTHS.length} 種寬度，每種寬度各用一個瀏覽器同時進行。`)
+  // allSettled：其中一種寬度的瀏覽器開不起來時，仍等其他寬度跑完並關閉各自的瀏覽器。
+  const results = await Promise.allSettled(WIDTHS.map((width) => checkWidth(server, paths, width)))
+  await server.close()
+  let failed = 0
+  results.forEach((result, index) => {
+    if (result.status === 'fulfilled') {
+      failed += result.value
+      return
+    }
+    failed += 1
+    console.log(`FAIL ${WIDTHS[index]}px：無法開始檢查（${result.reason?.message ?? result.reason}）`)
+  })
+  const seconds = Math.round((Date.now() - started) / 1000)
+  console.log(failed === 0 ? `全部通過，共 ${seconds} 秒。` : `${failed} 項沒有通過，共 ${seconds} 秒。`)
   process.exitCode = failed === 0 ? 0 : 1
 }
 

@@ -55,8 +55,10 @@ jobs:
         run: npm run check:site
 
       # 以 runner 內建的 Google Chrome（無頭模式，透過 DevTools Protocol 驅動，不另裝套件）
-      # 檢查 320、768、1280 三種寬度沒有橫向捲動、console 沒有錯誤。
+      # 檢查 320、768、1280 三種寬度沒有橫向捲動、console 沒有錯誤；每種寬度各開一個瀏覽器同時進行。
+      # 正常約三分鐘，瀏覽器沒有回應時由時間上限結束這一步。
       - name: Check site in browser
+        timeout-minutes: 10
         run: npm run check:browser
 
       - name: Configure Pages
