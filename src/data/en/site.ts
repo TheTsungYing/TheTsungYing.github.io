@@ -5,6 +5,7 @@ import type { PillarTexts, SiteText } from '../content'
  * 標語只用 ASCII 字元（像素字），並以「, 」分成兩個子句換行。
  */
 export const siteText = {
+  ogImageSrc: '/images/og-image-en.jpg',
   role: 'AI agent / LLM application engineer',
   tagline: 'AI writes code, I check its work',
   description:

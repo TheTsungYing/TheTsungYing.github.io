@@ -1,11 +1,12 @@
 /**
- * 產生分享預覽圖：public/images/og-image.jpg（1200×630）。一般建置不需要執行。
+ * 產生各語言的分享預覽圖（1200×630）：public/images/og-image.jpg 與 og-image-en.jpg。一般建置不需要執行。
  *
  *   npm run build
- *   node scripts/build-og-image.mjs
+ *   node scripts/build-og-image.mjs           兩種語言都產生
+ *   node scripts/build-og-image.mjs en        只產生指定的語言（locales.ts 的 id）
  *
- * 做法：以本機的 Microsoft Edge（無頭模式）開啟 dist/ 的首頁，固定觀測時刻並開啟「減少動態」，
- * 隱藏首頁的文字與介面，只留下天空、地球弧面與幽靈；再把 site.name、site.role 與 site.tagline
+ * 做法：以本機的 Microsoft Edge（無頭模式）開啟 dist/ 裡該語言的首頁，固定觀測時刻並開啟「減少動態」，
+ * 隱藏首頁的文字與介面，只留下天空、地球弧面與幽靈；再把名字、職稱與標語
  * 以首頁同樣的字型排在幽靈左側，擷取 1200×630 的範圍存成 JPEG。夜空因此與首頁同一個繪製程式、
  * 同一份星表，不另外合成。
  *
@@ -19,11 +20,36 @@ import { mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { extname, join, normalize, resolve, sep } from 'node:path'
+import { siteText as enSiteText } from '../src/data/en/site.ts'
 import { site } from '../src/data/site.ts'
 
 const root = resolve(import.meta.dirname, '..')
 const dist = join(root, 'dist')
-const output = join(root, 'public/images/og-image.jpg')
+
+/**
+ * 各語言的圖：開啟的頁面、輸出的檔案、文字與三段文字的上緣（px）。標語一個元素一行。
+ * 英文標語排成一行會碰到幽靈，在逗號後換行，整組文字因此往上移，第二行仍在地球弧面上方。
+ */
+const cards = [
+  {
+    id: 'zh-Hant',
+    path: '/',
+    file: 'og-image.jpg',
+    role: site.role,
+    tagline: [site.tagline],
+    top: { name: 168, role: 302, tagline: 384 },
+    pixelSize: 48,
+  },
+  {
+    id: 'en',
+    path: '/en/',
+    file: 'og-image-en.jpg',
+    role: enSiteText.role,
+    tagline: enSiteText.tagline.split(/(?<=,) /),
+    top: { name: 130, role: 264, tagline: 340 },
+    pixelSize: 48,
+  },
+]
 
 /** 冬季、無月的夜晚，獵戶座在畫面中央偏左，與首頁在同一時刻看到的天空相同。 */
 const observedAt = '2026-12-09T21:30'
@@ -142,8 +168,11 @@ async function connect(url) {
   return { send, listeners, close: () => socket.close() }
 }
 
-async function main() {
-  if (!existsSync(join(dist, 'index.html'))) throw new Error('找不到 dist/index.html，請先執行 npm run build。')
+/** 以一個新的 Edge 產生一種語言的圖。 */
+async function buildCard(entry) {
+  const output = join(root, 'public/images', entry.file)
+  const source = `dist${entry.path}index.html`
+  if (!existsSync(join(root, source))) throw new Error(`找不到 ${source}，請先執行 npm run build。`)
   const edge = edgeCandidates.find((path) => existsSync(path))
   if (!edge) throw new Error('找不到 Microsoft Edge，請以環境變數 EDGE 指定 msedge 的路徑。')
 
@@ -207,7 +236,7 @@ async function main() {
       }
       client.listeners.add(listener)
     })
-    await page('Page.navigate', { url: `http://127.0.0.1:${port}/?at=${observedAt}` })
+    await page('Page.navigate', { url: `http://127.0.0.1:${port}${entry.path}?at=${observedAt}` })
     await loaded
 
     // 天空建立後 canvas 才會顯示；星表延後載入，畫上星名後 #skyNames 才標記 data-ready。
@@ -229,8 +258,10 @@ async function main() {
       ghostAt,
       inset,
       name: site.name,
-      role: site.role,
-      tagline: site.tagline,
+      role: entry.role,
+      tagline: entry.tagline,
+      top: entry.top,
+      pixelSize: entry.pixelSize,
     }
     const layout = await evaluate(`(async () => {
       const card = ${JSON.stringify(card)}
@@ -244,9 +275,9 @@ async function main() {
         '#sky, #skySurface, [data-ghost], #ogCard, #ogCard * { visibility: visible !important }',
         '#ogCard { position: absolute; z-index: 100; pointer-events: none; text-align: left; color: var(--color-horizon-fg) }',
         '#ogCard > * { position: absolute; left: ' + card.inset + 'px; margin: 0; white-space: nowrap; text-shadow: 0 0 18px #05070b, 0 0 4px #05070bcc }',
-        '#ogName { top: 168px; font-size: 120px; line-height: 1; letter-spacing: -0.035em }',
-        '#ogRole { top: 302px; font-size: 30px; line-height: 1.3; font-weight: 500; letter-spacing: 0.025em; color: var(--color-horizon-light) }',
-        '#ogTagline { top: 384px; line-height: 1.25; --pixel-size: 48px }',
+        '#ogName { top: ' + card.top.name + 'px; font-size: 120px; line-height: 1; letter-spacing: -0.035em }',
+        '#ogRole { top: ' + card.top.role + 'px; font-size: 30px; line-height: 1.3; font-weight: 500; letter-spacing: 0.025em; color: var(--color-horizon-light) }',
+        '#ogTagline { top: ' + card.top.tagline + 'px; line-height: 1.25; --pixel-size: ' + card.pixelSize + 'px }',
       ].join('\\n')
       document.head.append(style)
 
@@ -263,26 +294,34 @@ async function main() {
       }
       const name = line('ogName', 'font-display', card.name)
       const role = line('ogRole', '', card.role)
-      const tagline = line('ogTagline', 'pixel-text', card.tagline)
+      const tagline = line('ogTagline', 'pixel-text', '')
+      for (const text of card.tagline) {
+        const row = document.createElement('span')
+        row.style.display = 'block'
+        row.textContent = text
+        tagline.append(row)
+      }
+      const pixelFont = card.pixelSize + 'px "TsungYing Pixel"'
+      const pixelText = card.tagline.join('')
       document.body.append(box)
 
-      await document.fonts.load('48px "TsungYing Pixel"', card.tagline)
+      await document.fonts.load(pixelFont, pixelText)
       await document.fonts.ready
       await new Promise((frame) => requestAnimationFrame(() => requestAnimationFrame(frame)))
-      const pixelFont = document.fonts.check('48px "TsungYing Pixel"', card.tagline)
+      const pixelLoaded = document.fonts.check(pixelFont, pixelText)
       const rect = (element) => {
         const r = element.getBoundingClientRect()
         return { left: r.left + scrollX - left, right: r.right + scrollX - left, top: r.top + scrollY - top, bottom: r.bottom + scrollY - top }
       }
       return {
         clip: { x: left, y: top },
-        pixelFont,
+        pixelLoaded,
         ghost: rect(document.querySelector('[data-ghost]')),
         lines: { name: rect(name), role: rect(role), tagline: rect(tagline) },
       }
     })()`)
 
-    if (!layout.pixelFont) throw new Error('像素字沒有載入，標語會改用系統字型。')
+    if (!layout.pixelLoaded) throw new Error('像素字沒有載入，標語會改用系統字型。')
     const { clip, ghost, lines } = layout
     if (clip.x < 0 || clip.y < 0 || clip.x + size.width > viewport.width || clip.y + size.height > viewport.height) {
       throw new Error(`擷取範圍超出視窗：${JSON.stringify(clip)}`)
@@ -317,4 +356,7 @@ async function main() {
   }
 }
 
-await main()
+const wanted = process.argv.slice(2)
+const unknown = wanted.filter((id) => !cards.some((card) => card.id === id))
+if (unknown.length > 0) throw new Error(`沒有這個語言：${unknown.join('、')}（可用：${cards.map((card) => card.id).join('、')}）`)
+for (const card of cards.filter(({ id }) => wanted.length === 0 || wanted.includes(id))) await buildCard(card)

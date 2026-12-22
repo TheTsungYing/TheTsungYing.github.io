@@ -99,11 +99,13 @@ export type DecisionIds<S extends ProjectSlug> = Extract<ProjectData, { readonly
 export type ProjectTexts = { readonly [S in ProjectSlug]: ProjectText<DecisionIds<S>> }
 
 /**
- * 其他語言的網站文字。名字、網址、帳號、信箱、個人連結、區塊路徑與分享預覽圖的檔案共用 site.ts 的那一份；
+ * 其他語言的網站文字。名字、網址、帳號、信箱、個人連結、區塊路徑與分享預覽圖的寬高共用 site.ts 的那一份；
  * 分享預覽圖的替代文字由名字、`role` 與 `tagline` 組成。流程步驟與退回情況以 id 對應，不依陣列順序。
  * 404 頁（`notFound`）在之後的批次翻譯，這裡不提供。
  */
 export interface SiteText {
+  /** 該語言的分享預覽圖路徑，由 scripts/build-og-image.mjs 產生，寬高與 site.ts 的那一張相同。 */
+  readonly ogImageSrc: string
   readonly role: string
   readonly tagline: string
   readonly description: string

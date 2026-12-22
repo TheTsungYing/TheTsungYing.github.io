@@ -167,10 +167,10 @@ export function localizeSite(base: Site, text: SiteText): Site {
       workflowLabels: text.approach.workflowLabels,
       workflowNote: text.approach.workflowNote,
     },
-    // 分享預覽圖的檔案在之後的批次才有各語言版本；替代文字依 site.ts 的規則由名字、職稱與標語組成。
+    // 分享預覽圖上印著文字，每種語言各有一張，寬高相同；替代文字依 site.ts 的規則由名字、職稱與標語組成。
     ...(base.ogImage === undefined
       ? {}
-      : { ogImage: { ...base.ogImage, alt: `${base.name} · ${text.role} · ${text.tagline}` } }),
+      : { ogImage: { ...base.ogImage, src: text.ogImageSrc, alt: `${base.name} · ${text.role} · ${text.tagline}` } }),
   }
 }
 
