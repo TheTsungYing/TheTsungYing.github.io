@@ -201,6 +201,52 @@ export const INTERACTIONS = [
       return '展開 ' + list.length + ' 個'
     `,
   },
+  {
+    name: '終端機：每一個指令，含用法說明、找不到與藏起來的',
+    run: `
+      const button = document.querySelector('.ending-term')
+      if (!button) return '略過：找不到終端機按鈕'
+      const open = async () => {
+        await until(() => !document.querySelector('dialog.term[open]'), 3000)
+        button.click()
+        return until(() => document.querySelector('dialog.term[open]'))
+      }
+      if (!await open()) return '略過：終端機沒有開啟'
+      const log = document.querySelector('.term-log')
+      const enter = (command) => {
+        document.querySelector('.term-input').value = command
+        document.querySelector('.term-line').requestSubmit()
+      }
+      const names = [...document.querySelectorAll('#projects article[data-project]')].map((card) => card.dataset.project)
+      const install = document.querySelector('#projects [data-install] code')?.textContent ?? 'pip install x'
+      // 留在終端機裡的指令。
+      const stay = ['help', 'ls', 'ls -a', 'ls projects', 'ls role', 'ls nope', 'cd ..', 'cd nope', 'cd ghost.txt', 'cd a b',
+        'whoami', 'contact', 'cat', 'cat ghost.txt', 'cat llms.txt', 'cat .env', 'cat projects', 'cat nope',
+        ...names.map((name) => 'cat projects/' + name), 'ghost', 'ghost x', 'ghost goto', 'ghost goto abc', 'git log', 'git push',
+        'pwd', 'sudo rm', 'rm -rf /', 'nope', 'sky', 'moon', 'open', 'open nope', 'flow', 'neofetch', 'pip install nope', install,
+        'ghostsay', 'ghostsay hello', 'ghostsay ' + 'x'.repeat(60), 'vim', 'emacs', 'nano', 'code', 'claude', 'codex', 'achievements', 'test']
+      const silent = []
+      for (const command of stay) {
+        const before = log.childElementCount
+        enter(command)
+        // 第一行是回顯的指令；另外至少要有一行回應。
+        if (!await until(() => log.childElementCount >= before + 2, 5000)) silent.push(command)
+      }
+      await wait(1600)
+      // 印出一行後關閉並前往頁面某處的指令；輸出留在 DOM 裡，回來再掃描。
+      const leave = ['sky night', 'sky now', 'feed', 'open ' + names[0], 'flow play', 'ghost sleep']
+      for (const command of leave) {
+        await open()
+        const before = log.childElementCount
+        enter(command)
+        if (!await until(() => log.childElementCount >= before + 2, 5000)) silent.push(command)
+        await wait(500)
+      }
+      await until(() => !document.querySelector('dialog.term[open]'), 3000)
+      if (silent.length) throw new Error('終端機沒有回應：' + silent.join('、'))
+      return '指令 ' + (stay.length + leave.length) + ' 個、輸出 ' + log.childElementCount + ' 行'
+    `,
+  },
 ]
 
 /** 把一步互動包成頁面內執行的運算式。 */

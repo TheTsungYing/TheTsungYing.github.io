@@ -13,7 +13,8 @@
  *   5. 圖片尺寸：og:image 宣告的寬高、icon 的 `sizes` 與實際圖檔相同；`<img>` 宣告的寬高比與圖檔相同。
  *   6. 語言頁（src/data/locales.ts）：每種語言的首頁存在、`<html lang>` 相符；非中文的語言頁，文字、屬性值
  *      （`aria-label`、`alt`、`title`、`data-*` 等，網址類屬性除外）與 JSON-LD 都不含中文字與全形標點，
- *      標了中文 `lang` 的元素與其子孫除外。
+ *      標了中文 `lang` 的元素與其子孫除外。每種語言首頁的路徑底下都有 llms.txt，非中文的那一份
+ *      不含中文字（連結的網址除外）。
  *   7. 未公開的語言頁有 `noindex`、不在 sitemap，其他頁面也沒有連到它；已公開的語言頁沒有 `noindex`、在 sitemap 裡。
  *   8. 語言版本：每種語言首頁的 canonical 與 og:url 是自己的網址。已公開的語言超過一種時，每一頁的 hreflang 都列出
  *      全部已公開的語言（含自己）與 `x-default`，並有連到其他每種語言、標了該語言 `lang` 的連結；其他頁面不輸出 hreflang。
@@ -398,6 +399,14 @@ async function main() {
     if (htmlLang !== locale.htmlLang) record('language', `${page}：<html lang="${htmlLang ?? ''}">，應為 ${locale.htmlLang}`)
     if (!isChinese(locale.htmlLang)) {
       for (const failure of chineseOutsideLang(html)) record('language', `${page} ${failure}`)
+    }
+    const llms = `${locale.path.replace(/^\//, '')}llms.txt`
+    if (!fileSet.has(llms)) record('language', `${locale.id}：找不到 ${llms}`)
+    else if (!isChinese(locale.htmlLang)) {
+      // 網址不算文字：括號內的連結目的地先移除。
+      const lines = (await readFile(join(dist, llms), 'utf8')).split('\n')
+        .map((line) => line.replace(/\]\([^)]*\)/g, ']'))
+      for (const line of lines.filter((text) => HAN.test(text)).slice(0, SAMPLE)) record('language', `${llms}：「${line.slice(0, 40)}」`)
     }
     const robots = parsed.get(page).find((element) => element.name === 'meta' && element.attrs.get('name') === 'robots')?.attrs.get('content') ?? ''
     const noindex = /\bnoindex\b/i.test(robots)
