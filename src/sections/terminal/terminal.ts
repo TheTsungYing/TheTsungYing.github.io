@@ -1049,9 +1049,12 @@ function build() {
     if (docked && dialog.open && !closing) void swap(false)
   }
 
-  /** 停靠時，最近一個指令連同輸出放不進畫面就回到完整大小；操控頁面的指令除外，訪客正在看頁面。 */
+  /**
+   * 停靠時，最近一個指令連同輸出放不進畫面就回到完整大小。
+   * 操控頁面的指令除外；較慢的輸出到達時焦點已經移到頁面上也除外，免得訪客操作到一半頁面突然不能用。
+   */
   function stretch() {
-    if (!docked || departed || !lastEcho?.isConnected) return
+    if (!docked || departed || !lastEcho?.isConnected || !dialog.contains(document.activeElement)) return
     if (form.getBoundingClientRect().bottom - lastEcho.getBoundingClientRect().top > screen.clientHeight) expand()
   }
 
