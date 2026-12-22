@@ -490,7 +490,7 @@ export async function loadStars(root: HTMLElement, redraw: () => void) {
   let guardsStale = true
   function measureGuards() {
     const base = sky.getBoundingClientRect()
-    const selectors = ['#hero-title', '#hero-title + p', '.sky-tagline', '.sky-copy', '.actions', '.ghost-spot img', '.ghost-hi', '#instruments .toggles', '#tonight']
+    const selectors = ['#hero-title', '#hero-title + p', '.language-inline', '.sky-tagline', '.sky-copy', '.actions', '.ghost-spot img', '.ghost-hi', '#instruments .toggles', '#tonight']
     guards = selectors.flatMap(selector => Array.from(root.querySelectorAll(selector), node => {
       const b = node.getBoundingClientRect()
       return { left: b.left - base.left - 6, right: b.right - base.left + 6, top: b.top - base.top - 6, bottom: b.bottom - base.top + 6 }

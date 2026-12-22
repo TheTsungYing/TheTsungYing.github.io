@@ -9,6 +9,8 @@
 export interface Locale {
   /** 內部識別碼，也是 `contentFor()` 的參數。 */
   readonly id: string
+  /** 該語言自己的名稱，語言切換連結的文字。 */
+  readonly name: string
   /** 該語言首頁的路徑，以斜線開頭與結尾；預設語言是 `/`。 */
   readonly path: string
   /** `<html lang>` 與 JSON-LD `inLanguage` 使用的 BCP 47 語言標籤；`Intl.Segmenter` 等也依它建立。 */
@@ -24,6 +26,7 @@ export interface Locale {
 export const locales = [
   {
     id: 'zh-Hant',
+    name: '繁體中文',
     path: '/',
     htmlLang: 'zh-Hant-TW',
     hreflang: 'zh-Hant',
@@ -32,6 +35,7 @@ export const locales = [
   },
   {
     id: 'en',
+    name: 'English',
     path: '/en/',
     htmlLang: 'en',
     hreflang: 'en',
@@ -45,6 +49,9 @@ export type LocaleId = (typeof locales)[number]['id']
 /** 預設語言：網站根目錄的那一個。 */
 export const defaultLocale: Locale = locales[0]
 
+/** 訪客的語言與每一種都不符時，搜尋引擎提供的語言（hreflang 的 `x-default`）；尚未公開時不輸出。 */
+export const fallbackLocaleId: LocaleId = 'en'
+
 /** 依識別碼取得語言設定；識別碼不在清單中時讓建置失敗。 */
 export function localeOf(id: LocaleId): Locale {
   const locale = locales.find((candidate) => candidate.id === id)
@@ -52,4 +59,13 @@ export function localeOf(id: LocaleId): Locale {
     throw new Error(`沒有這個語言：${id}`)
   }
   return locale
+}
+
+/**
+ * 某一頁的所有語言版本：已公開的語言，包含這一頁自己，順序與 `locales` 相同。
+ * 這個語言尚未公開，或只有一種語言公開時是空的（沒有可以切換的對象）。
+ */
+export function alternatesOf(id: LocaleId): readonly Locale[] {
+  const published = locales.filter((locale: Locale) => locale.published)
+  return published.length > 1 && published.some((locale) => locale.id === id) ? published : []
 }

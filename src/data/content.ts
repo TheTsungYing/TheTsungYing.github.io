@@ -35,7 +35,7 @@ import { pillarTexts as enPillarTexts, siteText as enSiteText } from './en/site'
 import * as enSky from './en/sky'
 import { localizeCapabilities, localizePillars, localizeProjects, localizeSite, projectCollections } from './localize'
 import * as labels from './labels'
-import { localeOf } from './locales'
+import { alternatesOf, localeOf } from './locales'
 import type { Locale, LocaleId } from './locales'
 import type { ProjectData, ProjectSlug } from './projects'
 import * as sky from './sky'
@@ -133,6 +133,8 @@ export type NavLabels = { readonly [Id in SectionId]: string }
 /** 一種語言頁面需要的全部內容。頁面、`<head>` 與 `/llms.txt` 都只從這裡取用。 */
 export interface SiteContent {
   readonly locale: Locale
+  /** 這一頁的所有語言版本（含自己），給語言切換與 hreflang 使用；這個語言未公開或只有一種公開時是空的。 */
+  readonly alternates: readonly Locale[]
   readonly site: Site
   /** 寄信用的 `mailto:` 網址。 */
   readonly emailHref: string
@@ -166,6 +168,7 @@ export interface SiteContent {
 
 const zhHant: SiteContent = {
   locale: localeOf('zh-Hant'),
+  alternates: alternatesOf('zh-Hant'),
   site,
   emailHref,
   sourceRepository,
@@ -187,6 +190,7 @@ const zhHant: SiteContent = {
 /** 英文：文字取自 src/data/en/，其餘沿用繁體中文的資料。終端機尚未翻譯，不提供。 */
 const en: SiteContent = {
   locale: localeOf('en'),
+  alternates: alternatesOf('en'),
   site: localizeSite(site, enSiteText),
   emailHref,
   sourceRepository,

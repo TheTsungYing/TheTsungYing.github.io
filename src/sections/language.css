@@ -1,0 +1,51 @@
+/* 語言切換連結：與頁尾連結同樣是等寬小字與細底線，可點範圍高 2.75rem。 */
+.language-switch {
+  display: flex;
+  gap: 1rem;
+}
+
+.language-switch a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding-inline: 0.25rem;
+  color: var(--color-horizon-fg);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+  text-underline-offset: 0.35rem;
+  white-space: nowrap;
+}
+
+.language-switch a:hover {
+  color: var(--color-horizon-light);
+  text-decoration-color: currentColor;
+}
+
+/* 職稱下方：以負外距抵銷高度，天空與幽靈的位置不受影響。 */
+.language-inline {
+  position: relative;
+  z-index: 10;
+  justify-content: center;
+  margin-bottom: -2.75rem;
+}
+
+/* 右上角：與導覽列同一列，隨頁面捲走；層級高於固定導覽列的底色。 */
+.language-corner {
+  display: none;
+  position: absolute;
+  z-index: 51;
+  top: 1.5rem;
+  right: 1.75rem;
+}
+
+/* 導覽列置中、最寬 43rem：52rem 起右上角才有足夠的空間。 */
+@media (min-width: 52rem) {
+  .language-inline {
+    display: none;
+  }
+  .language-corner {
+    display: flex;
+  }
+}

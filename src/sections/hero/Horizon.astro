@@ -1,6 +1,7 @@
 ---
 import type { SiteContent } from '../../data/content'
 import { Ghost, Intro, ProfileActions, Tagline } from '../Hero'
+import { LanguageSwitch } from '../LanguageSwitch'
 import type { SkyNames } from './stars'
 import credits from './assets/credits.txt?url&no-inline'
 import './scroll.css'
@@ -24,6 +25,7 @@ const skyNames: SkyNames = {
 <section id="horizon" aria-labelledby="hero-title" class="relative isolate overflow-clip bg-horizon text-center text-horizon-fg" data-text={JSON.stringify(skyScriptText)} data-names={JSON.stringify(skyNames)}>
   <h1 id="hero-title" class="relative z-10 font-display text-horizon-name leading-none tracking-[-0.035em]">{site.name}</h1>
   <p class="relative z-10 mt-4 font-medium tracking-wide text-horizon-light sm:text-lg">{site.role}</p>
+  <LanguageSwitch content={content} place="inline" />
   <div class="stage relative">
     <div id="sky">
       <canvas id="skySurface" aria-hidden="true" hidden></canvas>

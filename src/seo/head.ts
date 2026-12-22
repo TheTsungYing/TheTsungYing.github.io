@@ -7,6 +7,8 @@
  */
 
 import type { SiteContent } from '../data/content'
+import type { Locale } from '../data/locales'
+import { fallbackLocaleId } from '../data/locales'
 import type { Project, Site } from '../data/types'
 import { escapeHtml, serializeJsonForScript, toAbsoluteUrl } from './escape'
 
@@ -41,8 +43,9 @@ function pageTitle(content: SiteContent): string {
   return `${site.name}${labels.phrasing.titleSeparator}${site.role}`
 }
 
-function websiteId(site: Site): string {
-  return `${site.url}#website`
+/** 每種語言的首頁各自是一個 WebSite（描述與語言不同）；Person 則是同一個人，兩種語言共用一個 @id。 */
+function websiteId(site: Site, locale: Locale): string {
+  return `${homeUrl(site, locale)}#website`
 }
 
 function personId(site: Site): string {
@@ -80,6 +83,29 @@ function softwareSourceCode(project: Project, site: Site): JsonObject {
   }
 }
 
+/** 某一種語言首頁的完整網址；預設語言就是 `site.url`。 */
+function homeUrl(site: Site, locale: Locale): string {
+  return locale.path === '/' ? site.url : toAbsoluteUrl(site.url, locale.path)
+}
+
+/**
+ * 各語言版本的對應（hreflang 與 og:locale:alternate）。搜尋引擎要求每一頁都列出包含自己在內的所有版本，
+ * 否則整組不採用。只列已公開的語言；這一頁未公開或只有一種語言公開時不輸出。
+ */
+function alternateTags(content: SiteContent): readonly string[] {
+  const { alternates, locale, site } = content
+  const alternate = (hreflang: string, target: Locale) =>
+    `<link rel="alternate" hreflang="${escapeHtml(hreflang)}" href="${escapeHtml(homeUrl(site, target))}">`
+  const fallback = alternates.find((other) => other.id === fallbackLocaleId)
+  return [
+    ...alternates.map((other) => alternate(other.hreflang, other)),
+    ...(fallback === undefined ? [] : [alternate('x-default', fallback)]),
+    ...alternates
+      .filter((other) => other.id !== locale.id)
+      .map((other) => metaProperty('og:locale:alternate', other.ogLocale)),
+  ]
+}
+
 function structuredData(content: SiteContent): JsonObject {
   const { site } = content
   return {
@@ -87,9 +113,9 @@ function structuredData(content: SiteContent): JsonObject {
     '@graph': [
       {
         '@type': 'WebSite',
-        '@id': websiteId(site),
+        '@id': websiteId(site, content.locale),
         name: site.name,
-        url: site.url,
+        url: homeUrl(site, content.locale),
         description: site.description,
         inLanguage: content.locale.htmlLang,
       },
@@ -147,17 +173,19 @@ function joinTags(tags: readonly string[]): string {
 
 /**
  * 回傳首頁 `<head>` 的 HTML 字串：每個標籤一行，行與行以 `\n` 分隔。
- * 包含 canonical、Open Graph、Twitter 與 JSON-LD。
+ * 包含 canonical、各語言版本的對應、Open Graph、Twitter 與 JSON-LD。
  */
 export function renderHead(content: SiteContent): string {
   const { site } = content
   const title = pageTitle(content)
+  const url = homeUrl(site, content.locale)
   const tags: readonly string[] = [
     `<title>${escapeHtml(title)}</title>`,
     metaName('description', site.description),
     // 尚未公開的語言頁（locales.ts 的 published 為 false）不讓搜尋引擎索引，也不列入 sitemap（astro.config.ts）。
     ...(content.locale.published ? [] : [metaName('robots', 'noindex')]),
-    `<link rel="canonical" href="${escapeHtml(site.url)}">`,
+    `<link rel="canonical" href="${escapeHtml(url)}">`,
+    ...alternateTags(content),
     metaName('author', site.name),
     metaName('theme-color', THEME_COLOR),
     metaName('color-scheme', 'dark'),
@@ -165,7 +193,7 @@ export function renderHead(content: SiteContent): string {
     metaProperty('og:site_name', site.name),
     metaProperty('og:title', title),
     metaProperty('og:description', site.description),
-    metaProperty('og:url', site.url),
+    metaProperty('og:url', url),
     metaProperty('og:locale', content.locale.ogLocale),
     ...imageTags(site),
     ...twitterTags(content),

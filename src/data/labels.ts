@@ -41,10 +41,11 @@ export const contactLabels = {
   mailTo: '寄信給 {name}',
 } as const
 
-/** 頁首：跳到主要內容的連結文字，以及頁內導覽列的無障礙名稱。 */
+/** 頁首：跳到主要內容的連結文字，以及頁內導覽列與語言切換的無障礙名稱。 */
 export const headerLabels = {
   skipToContent: '跳到主要內容',
   nav: '頁內導覽',
+  languages: '語言',
 } as const
 
 /** 頁尾：個人頁面清單的無障礙名稱、本站原始碼的連結文字，以及回到頁首連結的無障礙名稱。 */

@@ -1,4 +1,5 @@
 export { SiteHeader } from './SiteHeader'
+export { LanguageSwitch } from './LanguageSwitch'
 export { default as Hero } from './hero/Horizon.astro'
 export { FeaturedProjects } from './FeaturedProjects'
 export { Approach } from './Approach'

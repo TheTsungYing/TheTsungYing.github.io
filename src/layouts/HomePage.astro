@@ -11,6 +11,7 @@ import {
   Capabilities,
   FeaturedProjects,
   Hero,
+  LanguageSwitch,
   SecondaryProjects,
   SiteFooter,
   SiteHeader,
@@ -37,6 +38,7 @@ const [calendar, statuses, build] = await Promise.all([
 
 <BaseLayout head="home" content={content}>
   <SiteHeader content={content} />
+  <LanguageSwitch content={content} place="corner" />
   <main id="main">
     <Hero content={content} />
     <FeaturedProjects content={content} statuses={statuses} />

@@ -40,6 +40,7 @@ export const contactLabels = {
 export const headerLabels = {
   skipToContent: 'Skip to main content',
   nav: 'Page sections',
+  languages: 'Language',
 } as const satisfies Localized<typeof zh.headerLabels>
 
 export const footerLabels = {
