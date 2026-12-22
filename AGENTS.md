@@ -34,7 +34,7 @@ TsungYing 的個人作品集：Astro 建置的單頁靜態網站，部署於 Git
 - 網站網址只設定在 `src/data/site.ts` 的 `site.url`。head 標籤與 JSON-LD 由 `src/seo/` 從資料產生；分享預覽圖（1200×630）以 `site.ogImage` 設定。
 - 頁面上所有給人看或給輔助技術讀的文字，包括區塊標題、小節標題、欄位標籤、`aria-label`、替代文字，以及組字用的連接詞與標點，都放 `src/data/`，不寫死在元件或瀏覽器端模組裡；`/llms.txt` 與終端機共用同一份。
 - 元件不在模組頂層匯入 `src/data/` 的內容，語言相關的資料一律由頁面以 props 傳入（以 lint 規則強制）。
-- 瀏覽器端模組不匯入 `src/data/` 的內容：執行時才顯示的文字，由元件在建置時以 JSON 寫進根元素的 `data-*`（慣例是 `data-text`）；帶數值的句子寫成 `{名稱}` 樣板，以 `src/sections/text.ts` 的 `fill()` 填入。例外是尚未翻譯的終端機（`src/sections/terminal/terminal.ts`）。
+- 瀏覽器端模組不匯入 `src/data/` 的內容：執行時才顯示的文字，由元件在建置時以 JSON 寫進根元素的 `data-*`（慣例是 `data-text`）；帶數值的句子寫成 `{名稱}` 樣板，以 `src/sections/text.ts` 的 `fill()` 填入。例外是終端機：文字量大且多數訪客不會開啟，第一次開啟時才依頁面的 `lang` 動態載入那一種語言的檔案。
 - 專案圖片放 `public/images/`，以 `projects.ts` 的 `image` 欄位設定，帶寬高與替代文字。
 - 型別以 `import type` 匯入，以聯集型別取代 enum，元件檔只匯出元件。
 - `typescript` 固定在 6.x：`astro check` 尚不支援 TypeScript 7。
