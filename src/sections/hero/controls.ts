@@ -564,6 +564,8 @@ export function start(root: HTMLElement) {
     /** 是否跟著現在的時間走；天空不在畫面上時 `instant` 不更新，讀取現在時刻要自己取時鐘。 */
     live: () => live,
     site: () => site,
+    /** 放一顆流星；背景動畫停著（`still()`）或天色太亮時看不到，由呼叫端先檢查。 */
+    meteor: () => surface?.meteor(),
     night,
     dusk(progress: number) {
       if (progress === dusk) return

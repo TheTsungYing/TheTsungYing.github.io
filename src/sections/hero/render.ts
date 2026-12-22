@@ -266,7 +266,17 @@ export async function createSurface(canvas: HTMLCanvasElement, light: Lighting) 
    * - 起點在名字與職稱兩側：x 為寬度的 8%～22%（或對稱的另一側），y 為天空上緣下方 30～95px，
    *   往外下方劃出畫面，不經過名字、職稱、簡介與幽靈的對話框。
    * - 只在入夜後出現：太陽低於地平線 8° 開始淡入，12° 以下完整；整體亮度乘上 0.6，只是一道淡淡的光。
+   *
+   * 終端機的 `sky meteor` 不改排程，只把流星的時間挪到某一顆出現前 0.3 秒（星光閃爍的時間不動），之後照常往下走。
+   * meteors 是兩顆的時刻，一左一右輪流；取的是著色器亂數算出來會出現、而且下一顆離得夠遠的格子（第 22 與第 16 格）。
+   * 改動 trail 的亂數或時間時要重新挑選。
    */
+  const meteors = [155.7, 114.1]
+  let shift = 0
+  function meteor() {
+    shift = meteors[0] - lastSeconds
+    meteors.reverse()
+  }
   let lastView: View | undefined, lastSeconds = 0
   function draw(view: View, seconds: number) {
     lastView = view
@@ -285,7 +295,7 @@ export async function createSurface(canvas: HTMLCanvasElement, light: Lighting) 
       gl.bindTexture(gl.TEXTURE_2D, texture)
       gl.uniform1f(starGain, starfield.gain())
     }
-    gl.uniform4f(ground, view.radius, view.base + view.radius, bleed, seconds)
+    gl.uniform4f(ground, view.radius, view.base + view.radius, bleed, seconds + shift)
     const key = canvas.width + ',' + canvas.height + ',' + view.radius + ',' + view.base
     if (compose && key !== stillKey) {
       const size = canvas.width + ',' + canvas.height
@@ -309,7 +319,7 @@ export async function createSurface(canvas: HTMLCanvasElement, light: Lighting) 
     }
     if (compose && stillReady) {
       gl.useProgram(compose)
-      gl.uniform4f(at('ground'), view.radius, view.base + view.radius, bleed, seconds)
+      gl.uniform4f(at('ground'), view.radius, view.base + view.radius, bleed, seconds + shift)
       gl.uniform1f(at('starGain'), starfield ? starfield.gain() : 0)
       gl.drawArrays(gl.TRIANGLES, 0, 3)
       gl.useProgram(program)
@@ -419,7 +429,7 @@ export async function createSurface(canvas: HTMLCanvasElement, light: Lighting) 
   function lower(factor: number) {
     quality = factor
   }
-  return { update, draw, attach, lower, complete }
+  return { update, draw, attach, lower, complete, meteor }
 }
 
 /** 天空原型的延續層所需的畫面參數，座標以 CSS 像素、y 向下計。 */
