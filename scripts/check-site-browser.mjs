@@ -2,6 +2,9 @@
  * 建置結果的瀏覽器檢查：以無頭 Chrome 或 Edge 開啟 dist/ 的每一頁，在 320、768、1280 三種寬度確認
  *   1. 沒有橫向捲動：由上到下捲過整頁（讓捲動時才載入或才出現的內容都出現），每一步量 scrollWidth。
  *   2. console 沒有錯誤：未捕捉的例外、console.error，以及瀏覽器記錄的錯誤（例如資源 404）。
+ *   3. 非中文頁（`<html lang>` 不是 zh）執行後的 DOM 不含中文字（標了中文 `lang` 的元素除外）：
+ *      捲過整頁之後掃描一次，再依序觸發能自動觸發的主要互動（觀測面板、四個展示的每個情境、貢獻格子的幽靈、
+ *      展開所有細節），每一步之後各掃描一次。互動與掃描的程式在 lib/runtime-text.mjs。
  *
  *   npm run check:browser            檢查 dist/
  *   node scripts/check-site-browser.mjs <目錄>
@@ -14,6 +17,7 @@ import { existsSync } from 'node:fs'
 import { readdir } from 'node:fs/promises'
 import { join, relative, resolve, sep } from 'node:path'
 import { launchBrowser, serveDist, sleep } from './lib/headless.mjs'
+import { INTERACTIONS, SCAN, interaction } from './lib/runtime-text.mjs'
 
 const root = resolve(import.meta.dirname, '..')
 const dist = resolve(process.argv[2] ?? join(root, 'dist'))
@@ -155,6 +159,35 @@ async function main() {
         } else {
           console.log(`PASS ${label}：沒有橫向捲動`)
         }
+        // 非中文頁：執行後的 DOM 不含中文字。互動會改變捲動位置與畫面狀態，所以放在橫向捲動的量測之後。
+        const lang = await evaluate('document.documentElement.lang')
+        if (!/^zh\b/i.test(lang)) {
+          const problems = []
+          const notes = []
+          const scan = async (when) => {
+            const result = await evaluate(SCAN)
+            if (result.count > 0) problems.push({ when, ...result })
+          }
+          await scan('捲過整頁之後')
+          for (const step of INTERACTIONS) {
+            const note = await evaluate(interaction(step)).catch((error) => `略過：執行失敗（${error.message}）`)
+            if (typeof note === 'string' && note.startsWith('略過')) problems.push({ when: step.name, count: 0, sample: [note] })
+            notes.push(note)
+            await scan(`${step.name}（${note}）`)
+          }
+          if (problems.length > 0) {
+            failed += 1
+            console.log(`FAIL ${label}：執行後的頁面有中文字或互動無法執行（lang="${lang}"）`)
+            for (const problem of problems) {
+              console.log(`     ${problem.when}${problem.count ? `：${problem.count} 處` : ''}`)
+              for (const item of problem.sample) console.log(`       ${item}`)
+            }
+          } else {
+            console.log(`PASS ${label}：載入與 ${INTERACTIONS.length} 組互動之後都沒有中文字`)
+            console.log(`     ${notes.join('；')}`)
+          }
+        }
+
         const unique = [...new Set(errors)]
         if (unique.length > 0) {
           failed += 1

@@ -1,0 +1,207 @@
+/**
+ * 瀏覽器檢查（check-site-browser.mjs）用的頁面內程式：非中文頁在執行後的 DOM 不含中文字。
+ *
+ * - SCAN：在頁面內執行的運算式，回傳 DOM 裡不在中文 `lang` 範圍內的中文字（文字節點與屬性值，網址類屬性除外），
+ *   最多 SAMPLE 筆含上下文的例子。規則與 check-site.mjs 檢查建置輸出時相同；script 與 style 的內容不算頁面文字。
+ * - INTERACTIONS：能自動觸發的主要互動，依序執行，每一步之後各掃描一次。每一步是頁面內執行的 async 函式本體，
+ *   回傳一段說明（例如按了幾個按鈕）；找不到該區塊時回傳「略過」開頭的說明，由呼叫端記成失敗。
+ *
+ * 互動以 element.click() 與合成的指標事件觸發，不依賴元素是否在畫面內，也不需要真的移動滑鼠。
+ */
+
+/** 中文字（漢字）與中日韓標點、全形符號；與 check-site.mjs 相同。 */
+const HAN = String.raw`[\p{Script=Han}\u3000-\u303f\uff00-\uffef]`
+/** 值是網址的屬性；與 check-site.mjs 相同。 */
+const URL_ATTRIBUTES = ['href', 'src', 'srcset', 'poster', 'action', 'cite', 'data-src']
+const SAMPLE = 8
+
+export const SCAN = `(() => {
+  const han = new RegExp(${JSON.stringify(HAN)}, 'u')
+  const urls = new Set(${JSON.stringify(URL_ATTRIBUTES)})
+  const chinese = (element) => /^zh\\b/i.test(element?.closest('[lang]')?.getAttribute('lang') ?? '')
+  const name = (element) => element.tagName.toLowerCase()
+    + (element.id ? '#' + element.id : '')
+    + (element.classList.length ? '.' + [...element.classList].slice(0, 2).join('.') : '')
+  const found = []
+  const report = (where, value) => {
+    const index = value.search(han)
+    found.push(where + '：「' + value.slice(Math.max(0, index - 12), index + 24).replace(/\\s+/g, ' ').trim() + '」')
+  }
+  const walker = document.createTreeWalker(document.documentElement, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT)
+  for (let node = walker.currentNode; node; node = walker.nextNode()) {
+    if (node.nodeType === Node.TEXT_NODE) {
+      const parent = node.parentElement
+      if (!parent || ['SCRIPT', 'STYLE', 'NOSCRIPT'].includes(parent.tagName)) continue
+      if (han.test(node.data) && !chinese(parent)) report('<' + name(parent) + '> 的文字', node.data)
+      continue
+    }
+    if (chinese(node)) continue
+    for (const attribute of node.attributes) {
+      if (!urls.has(attribute.name) && han.test(attribute.value)) report('<' + name(node) + ' ' + attribute.name + '>', attribute.value)
+    }
+    // 表單欄位目前的值不在屬性裡（例如輸入後的文字），另外檢查。
+    if ('value' in node && typeof node.value === 'string' && han.test(node.value)) report('<' + name(node) + '> 的值', node.value)
+  }
+  return { count: found.length, sample: found.slice(0, ${SAMPLE}) }
+})()`
+
+/** 頁面內共用的小工具，放在每一步的函式本體前面。 */
+const HELPERS = `
+  const wait = (ms) => new Promise((done) => setTimeout(done, ms))
+  const until = async (test, ms = 8000) => {
+    for (const end = Date.now() + ms; Date.now() < end; await wait(100)) if (test()) return true
+    return false
+  }
+  const exhibit = async (selector) => {
+    const box = document.querySelector(selector)
+    if (!box) return undefined
+    box.scrollIntoView({ block: 'center', behavior: 'instant' })
+    await until(() => box.dataset.state === 'live' || box.dataset.state === 'failed')
+    return box
+  }
+  const clickAll = async (buttons, ms) => {
+    for (const button of buttons) {
+      button.click()
+      await wait(ms)
+    }
+    return buttons.length
+  }
+`
+
+export const INTERACTIONS = [
+  {
+    name: '開觀測面板、切換每個場景、播放與暫停今晚',
+    run: `
+      const toggle = document.querySelector('#profile-sky')
+      if (!toggle) return '略過：找不到觀測面板'
+      window.scrollTo(0, 0)
+      await until(() => !toggle.disabled)
+      if (toggle.getAttribute('aria-expanded') !== 'true') toggle.click()
+      await wait(600)
+      const scenes = await clickAll([...document.querySelectorAll('#events button')], 500)
+      const tonight = document.querySelector('#tonight')
+      if (tonight && !tonight.hidden) {
+        tonight.click()
+        await wait(1200)
+        tonight.click()
+        await wait(300)
+      }
+      return '場景 ' + scenes + ' 個'
+    `,
+  },
+  {
+    name: '路線展示的每條路線',
+    run: `
+      const box = await exhibit('.exhibit.bridge')
+      if (!box) return '略過：找不到路線展示'
+      return '路線 ' + await clickAll([...box.querySelectorAll('.pick-route button')], 900) + ' 條，狀態 ' + box.dataset.state
+    `,
+  },
+  {
+    name: '量測展示的每個量測項目',
+    run: `
+      const box = await exhibit('.exhibit.workshop')
+      if (!box) return '略過：找不到量測展示'
+      return '量測 ' + await clickAll([...box.querySelectorAll('.pick-size button')], 700) + ' 項，狀態 ' + box.dataset.state
+    `,
+  },
+  {
+    name: '快取展示的每個情境、進階模擬與滑桿',
+    run: `
+      const box = await exhibit('.exhibit.cache-lab')
+      if (!box) return '略過：找不到快取展示'
+      const scenarios = await clickAll([...box.querySelectorAll('.scenarios button')], 1800)
+      const tune = box.querySelector('details.tune')
+      if (tune) tune.open = true
+      await wait(200)
+      const choices = await clickAll([...box.querySelectorAll('.cache-choice button')], 300)
+      const range = box.querySelector('input[type="range"]')
+      // 涵蓋整分鐘、不足一分鐘與超過預設效期的時間。
+      for (const value of ['0', '125', '305', '360']) {
+        range.value = value
+        range.dispatchEvent(new Event('input', { bubbles: true }))
+        await wait(200)
+      }
+      box.querySelector('.again')?.click()
+      await wait(1800)
+      return '情境 ' + scenarios + ' 個、快取選項 ' + choices + ' 個，狀態 ' + box.dataset.state
+    `,
+  },
+  {
+    name: '水族箱的短片、原始截圖、進入 3D 後餵食與輕敲',
+    run: `
+      const box = await exhibit('.exhibit.tank-lab')
+      if (!box) return '略過：找不到水族箱'
+      const movie = box.querySelector('.movie-toggle')
+      movie?.click()
+      await wait(400)
+      movie?.click()
+      await wait(400)
+      const scenes = await clickAll([...box.querySelectorAll('.scene-picker button')], 300)
+      box.querySelector('.return-video')?.click()
+      await wait(300)
+      box.querySelector('.enter-tank')?.click()
+      const entered = await until(() => !box.querySelector('.live-tank')?.hidden || /failed|unsupported/.test(box.dataset.state ?? ''), 20000)
+      await wait(1500)
+      const actions = await clickAll([...box.querySelectorAll('.give, .tap, .tank-focus, .tank-focus, .give, .start-over')], 900)
+      return '原始截圖 ' + scenes + ' 張、3D ' + (entered ? '已進入' : '未進入') + '、操作 ' + actions + ' 次，狀態 ' + box.dataset.state
+    `,
+  },
+  {
+    name: '貢獻格子：點幾天、戳幽靈與拖曳',
+    run: `
+      const root = document.querySelector('.activity')
+      if (!root) return '略過：沒有貢獻格子'
+      root.scrollIntoView({ block: 'center', behavior: 'instant' })
+      const svg = root.querySelector('.activity-grid')
+      const ghost = root.querySelector('.activity-ghost')
+      // 等幽靈開場結束（模組延後載入，開場約數秒）。
+      await until(() => root.dataset.live !== undefined && root.dataset.intro === undefined, 15000)
+      await wait(1000)
+      const box = svg.getBoundingClientRect()
+      let clicks = 0
+      for (const [fx, fy] of [[0.98, 0.9], [0.5, 0.5], [0.02, 0.1], [0.75, 0.3], [0.3, 0.7]]) {
+        const at = { clientX: box.left + box.width * fx, clientY: box.top + box.height * fy, bubbles: true }
+        svg.dispatchEvent(new PointerEvent('pointermove', { ...at, pointerType: 'mouse' }))
+        svg.dispatchEvent(new MouseEvent('click', at))
+        clicks += 1
+        await wait(1500)
+      }
+      const poke = async (n) => {
+        const g = ghost.getBoundingClientRect()
+        const at = { clientX: g.left + g.width / 2, clientY: g.top + g.height / 2, bubbles: true, isPrimary: true, pointerId: 7, pointerType: 'mouse', button: 0 }
+        for (let i = 0; i < n; i++) {
+          ghost.dispatchEvent(new PointerEvent('pointerdown', at))
+          ghost.dispatchEvent(new PointerEvent('pointerup', at))
+          await wait(250)
+        }
+      }
+      await poke(1)
+      await wait(1200)
+      await poke(4)
+      await wait(1500)
+      await poke(1)
+      await wait(1200)
+      const g = ghost.getBoundingClientRect()
+      const from = { clientX: g.left + g.width / 2, clientY: g.top + g.height / 2, bubbles: true, isPrimary: true, pointerId: 8, pointerType: 'mouse', button: 0 }
+      ghost.dispatchEvent(new PointerEvent('pointerdown', from))
+      ghost.dispatchEvent(new PointerEvent('pointermove', { ...from, clientX: from.clientX - 60, clientY: from.clientY + 10 }))
+      await wait(400)
+      ghost.dispatchEvent(new PointerEvent('pointerup', { ...from, clientX: from.clientX - 60, clientY: from.clientY + 10 }))
+      await wait(1500)
+      return '點格子 ' + clicks + ' 次、戳與拖曳幽靈'
+    `,
+  },
+  {
+    name: '展開所有專案細節與區塊清單',
+    run: `
+      const list = [...document.querySelectorAll('details')]
+      for (const details of list) details.open = true
+      await wait(500)
+      return '展開 ' + list.length + ' 個'
+    `,
+  },
+]
+
+/** 把一步互動包成頁面內執行的運算式。 */
+export const interaction = (step) => `(async () => {${HELPERS}${step.run}})()`
