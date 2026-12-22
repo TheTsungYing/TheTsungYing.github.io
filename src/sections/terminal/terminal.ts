@@ -3,10 +3,14 @@
  *
  * - 以 `<dialog>` 的 showModal 開在最上層，不改變頁面高度；開啟時頁面其他部分不可操作。
  *   視窗依 visualViewport 擺放，手機鍵盤彈出時跟著可見區域縮小，輸入列留在畫面內。
- * - Esc、`exit`、標題列的關閉按鈕或點視窗外關閉，焦點回到開啟前的元素。
- *   `cd`、`feed` 先關閉再以一般的頁內連結前往目標，網址、捲動與焦點起點都沿用瀏覽器原生的行為。
+ * - Esc、`exit`、標題列的關閉按鈕或點視窗外關閉，焦點回到開啟前的元素；指令前往過頁面某處時，下一個 Tab 從那裡開始。
+ * - 操控頁面的指令（`cd`、`feed`、`sky`、`open`、`ghost goto|sleep|wake`、`flow play`）讓終端機停靠：
+ *   同一個 `<dialog>` 關掉後改以 show() 開啟，縮成貼齊畫面底部的一條，頁面恢復可捲動、可操作，焦點留在輸入列。
+ *   用原生的非 modal 對話框，頁面的 inert、最上層與 backdrop 都由瀏覽器解除，不必自己模擬。
+ *   放不進停靠高度的輸出與標題列的展開按鈕會回到完整大小（modal）。觸控裝置不停靠，關閉後再前往。
+ * - 前往一律用一般的頁內連結，網址、捲動與焦點起點都沿用瀏覽器原生的行為。
  * - 輸入與輸出一律是純文字（textContent），不解讀 HTML、不執行；除了動態載入的模組與圖片，只有 `cat llms.txt` 會向同源取得本站該語言的 llms.txt。
- * - 開啟與關閉各在 200ms 內播完；偏好減少動態效果時直接出現與消失，幽靈不移動。
+ * - 開啟、關閉、停靠與展開各在 200ms 內播完；偏好減少動態效果時直接出現與消失，幽靈不移動。
  * - 文字在 src/data/terminal.ts 與 src/data/en/terminal.ts。`ls` 的區塊來自 `site.sectionPaths`，區塊的 key 就是頁面上該區塊的 id；
  *   主要專案從頁面上的 `article[data-project]` 讀取，錨點 id 是建置時由 projectAnchorId 產生的那一個。
  * - 操控網站的指令（F 批）都走各區塊既有的程式：天空與月相見 almanac.ts，貢獻格子的幽靈見
@@ -25,7 +29,9 @@ import styles from './terminal.css?inline'
 const TIME = {
   open: 160,
   close: 120,
-  /** `cd`、`feed` 送出後先讓指令停留在畫面上這麼久，再關閉並前往。 */
+  /** 停靠與展開的轉場。 */
+  dock: 180,
+  /** 觸控裝置：前往頁面的指令送出後，先停留在畫面上這麼久再關閉並前往。 */
   leave: 260,
   /** 幽靈探頭一次的總時間；減少動態效果時靜止顯示的時間。 */
   ghost: 1800,
@@ -129,7 +135,7 @@ function projects() {
 /** 專案名稱比對：不分大小寫，忽略空白與連字號（`AI CAD Workshop` 與 `ai-cad-workshop` 相同）。 */
 const loose = (text: string) => text.toLowerCase().replace(/[^a-z0-9]/g, '')
 
-/** 等某個元素進到畫面內（大部分）再動作；超過 TIME.arrive 也照做。 */
+/** 等某個元素進到畫面內（大部分）再動作；超過 TIME.arrive 也照做。回傳取消的函式。 */
 function whenInView(target: Element, then: () => void) {
   // 比視窗高很多的目標（例如窄螢幕上的流程圖）到不了固定比例，門檻改以佔滿視窗的六成五為準。
   const ratio = Math.min(0.35, (window.innerHeight * 0.65) / Math.max(1, target.getBoundingClientRect().height))
@@ -146,6 +152,20 @@ function whenInView(target: Element, then: () => void) {
   }, { threshold: [ratio] })
   const timer = window.setTimeout(finish, TIME.arrive)
   watcher.observe(target)
+  return () => {
+    done = true
+    watcher.disconnect()
+    window.clearTimeout(timer)
+  }
+}
+
+/** 讓下一個 Tab 從這個元素開始，焦點本身不留在上面：與頁內連結跳轉後的狀態相同。 */
+function startFrom(target: HTMLElement) {
+  const added = !target.hasAttribute('tabindex')
+  if (added) target.tabIndex = -1
+  target.focus({ preventScroll: true })
+  target.blur()
+  if (added) target.removeAttribute('tabindex')
 }
 
 /** 頁面語言的專案資料，`cat projects/<專案>` 用到時才下載。英文版把英文文字合回共用資料，與建置頁面時相同。 */
@@ -220,6 +240,7 @@ function resolve(path: string): Place {
 
 function build() {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+  const coarse = matchMedia('(pointer: coarse)')
 
   document.head.append(element('style', undefined, styles))
 
@@ -231,7 +252,12 @@ function build() {
   close.type = 'button'
   close.setAttribute('aria-label', copy.closeLabel)
   close.append(hidden(element('span', undefined, '×')))
-  bar.append(hidden(element('span', 'term-dots')), hidden(element('span', 'term-title', copy.title)), close)
+  // 只在停靠時顯示（terminal.css）。
+  const grow = element('button', 'term-expand')
+  grow.type = 'button'
+  grow.setAttribute('aria-label', copy.expandLabel)
+  grow.append(hidden(element('span', 'term-chevron')))
+  bar.append(hidden(element('span', 'term-dots')), hidden(element('span', 'term-title', copy.title)), grow, close)
 
   const body = element('div', 'term-body')
   const screen = element('div', 'term-screen')
@@ -259,7 +285,17 @@ function build() {
   let opener: Element | null = null
   let closing: Promise<void> | undefined
   let settled = true
+  /** 指令已送出、頁面還沒開始動作的這段時間；這時不接受下一個指令。 */
   let leaving = false
+  /** 目前是否停靠在畫面底部。 */
+  let docked = false
+  /** 最近一次指令前往的地方；關閉時焦點起點落在這裡，不回到開啟前的元素。 */
+  let landed: HTMLElement | undefined
+  /** 取消前一個指令還在等目標進入畫面的動作：訪客已經前往別處時不再執行。 */
+  let forget: (() => void) | undefined
+  /** 最近一次送出的指令在記錄裡的那一行，以及它是否操控了頁面。 */
+  let lastEcho: HTMLElement | undefined
+  let departed = false
   let entering: Animation[] = []
   /** 目前這一輪 `test` 的編號；`clear` 或再執行一次 `test` 時加一，舊一輪剩下的輸出就不再印出。 */
   let testRun = 0
@@ -289,6 +325,7 @@ function build() {
     const row = element('p', 'term-echo')
     row.append(hidden(element('span', 'term-ps', `${copy.prompt} `)), value)
     log.append(row)
+    return row
   }
 
   function names(items: readonly string[], tone: Tone) {
@@ -455,23 +492,47 @@ function build() {
     }
   }
 
-  /** 讓指令在畫面上停一下，關閉後再做 `go`（前往某處、操作頁面）。 */
-  function depart(go: () => void) {
+  /**
+   * 讓出頁面再做 `go`（前往 `target`、操作頁面）：停靠到畫面底部；已經停靠時立刻動作。
+   * 觸控裝置的螢幕鍵盤加上停靠的終端機會蓋滿頁面，所以讓指令停留一下就關閉。
+   */
+  function depart(target: HTMLElement | null, go: () => void) {
     // 非同步指令載入期間訪客可能已經關掉（或正在關掉）終端機，或另一個指令已經在前往；這時不再移動頁面。
     if (!dialog.open || closing || leaving) return
     leaving = true
-    window.setTimeout(() => {
-      void dismiss().then(go)
-    }, TIME.leave)
+    departed = true
+    forget?.()
+    forget = undefined
+    if (coarse.matches) {
+      window.setTimeout(() => {
+        void dismiss().then(go)
+      }, TIME.leave)
+      return
+    }
+    const act = () => {
+      leaving = false
+      landed = target ?? undefined
+      go()
+      // 頁內連結會把焦點移出輸入列。
+      if (docked) input.focus({ preventScroll: true })
+    }
+    if (docked) return act()
+    void dock().then(() => {
+      // 轉場途中被關掉或展開時不再移動頁面。
+      if (docked && !closing) act()
+      else leaving = false
+    })
   }
 
-  /** 讓指令在畫面上停一下，關閉後以一般的頁內連結前往。 */
+  /** 以一般的頁內連結前往。 */
+  function follow(hash: string) {
+    const link = element('a')
+    link.href = hash
+    link.click()
+  }
+
   function leave(hash: string) {
-    depart(() => {
-      const link = element('a')
-      link.href = hash
-      link.click()
-    })
+    depart(document.querySelector<HTMLElement>(hash), () => follow(hash))
   }
 
   function run(raw: string) {
@@ -548,9 +609,10 @@ function build() {
 
   // —— F 批：操控網站 ——
 
-  /** 非同步指令的輸出：印完後捲到最後一行。 */
+  /** 非同步指令的輸出：印完後捲到最後一行，停靠時放不下就展開。 */
   const print = (write: () => void) => {
     write()
+    stretch()
     scrollEnd()
   }
 
@@ -607,12 +669,10 @@ function build() {
     )
     if (!card?.id) return say(copy.open.missing(query))
     say(copy.open.going(card.querySelector('.case-name')?.getAttribute('aria-label') ?? card.dataset.project ?? query))
-    depart(() => {
-      const link = element('a')
-      link.href = `#${card.id}`
-      link.click()
+    depart(card, () => {
+      follow(`#${card.id}`)
       // 到了之後打開「完整專案細節」，讓人看到它展開。
-      whenInView(card, () => {
+      forget = whenInView(card, () => {
         const details = card.querySelector<HTMLDetailsElement>('details.case-details')
         if (details) details.open = true
       })
@@ -627,7 +687,7 @@ function build() {
 
   /** 前往格子；幽靈還沒啟動時等它啟動（接近畫面時 index.astro 會載入）再下指令。 */
   function toGrid(grid: HTMLElement, command: ((control: GhostControl) => unknown) | undefined) {
-    depart(() => {
+    depart(grid, () => {
       grid.scrollIntoView({ block: 'center' })
       if (!command) return
       void import('../activity/ghost').then(({ whenGhost }) =>
@@ -636,7 +696,7 @@ function build() {
         .then((control) => {
           if (control) command(control)
         })
-        // 終端機已經關閉，載入失敗時沒有地方回報；幽靈維持原本的樣子。
+        // 回應已經印出來了，載入失敗時不再補一句；幽靈維持原本的樣子。
         .catch(() => undefined)
     })
   }
@@ -689,10 +749,10 @@ function build() {
     if (!map || !replay) return say(copy.flow.missing)
     const still = reduced.matches
     say(still ? copy.flow.still : copy.flow.play)
-    depart(() => {
+    depart(map, () => {
       map.scrollIntoView({ block: 'center' })
       // 走 index.astro 既有的重播；減少動態效果時重播本來就不播放。
-      if (!still) whenInView(map, () => replay.click())
+      if (!still) forget = whenInView(map, () => replay.click())
     })
   }
 
@@ -771,6 +831,8 @@ function build() {
   }
 
   function test() {
+    // 結果逐項印出，一開始就展開，不在印到一半時才變大。
+    expand()
     say(copy.test.heading)
     const run = ++testRun
     let failed = false
@@ -803,6 +865,8 @@ function build() {
     if (!text) return say(copy.ghostsay.usage)
     const characters = Array.from(text)
     const words = characters.slice(0, SAY_MAX).join('')
+    // 對話框比停靠的高度高。
+    expand()
     summon(words)
     say(copy.ghostsay.said(words), 'muted')
     if (characters.length > SAY_MAX) say(copy.ghostsay.tooLong(SAY_MAX), 'muted')
@@ -883,11 +947,13 @@ function build() {
     if (leaving) return
     const value = input.value
     input.value = ''
-    echo(value)
+    lastEcho = echo(value)
+    departed = false
     if (value.trim() && past.at(-1) !== value) past.push(value)
     cursor = past.length
     draft = ''
     run(value)
+    stretch()
     scrollEnd()
   })
 
@@ -920,11 +986,82 @@ function build() {
     if (atEnd) scrollEnd()
   }
 
-  /** 關閉後的收尾：停止追蹤可見區域、收起幽靈、焦點回到開啟前的元素。 */
+  // —— 停靠與展開 ——
+
+  /**
+   * 在停靠與完整大小之間切換。modal 與否只能在開啟時決定，所以關掉後立刻以另一種方式再開；
+   * 兩步在同一個工作裡完成，畫面上沒有中間狀態，記錄與輸入到一半的字都留著。
+   */
+  function swap(next: boolean) {
+    for (const animation of entering) animation.cancel()
+    entering = []
+    const from = frame.getBoundingClientRect()
+    dialog.close()
+    // 對話框會記住開啟當下的焦點並在關閉時還回去；清掉它，關閉後的焦點一律由 settle() 決定。
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
+    docked = next
+    dialog.toggleAttribute('data-docked', next)
+    if (next) dialog.show()
+    else dialog.showModal()
+    input.focus({ preventScroll: true })
+    scrollEnd()
+    if (reduced.matches) return Promise.resolve()
+
+    // 視窗從原本的位置與大小變成新的。停靠時 backdrop 已經消失，以同色的陰影接著淡出，頁面不會突然變亮。
+    const to = frame.getBoundingClientRect()
+    const box = (rect: DOMRect): Keyframe => ({
+      position: 'fixed',
+      left: `${rect.left}px`,
+      top: `${rect.top}px`,
+      width: `${rect.width}px`,
+      height: `${rect.height}px`,
+    })
+    const shade = (alpha: number) => ({ boxShadow: `0 0 0 100vmax rgb(4 6 9 / ${alpha})` })
+    const timing = { duration: TIME.dock, easing: EASE_OUT } as const
+    const move = frame.animate(
+      next ? [{ ...box(from), ...shade(0.62) }, { ...box(to), ...shade(0) }] : [box(from), box(to)],
+      timing,
+    )
+    entering = [move]
+    if (!next) {
+      try {
+        entering.push(dialog.animate([{ opacity: 0 }, { opacity: 1 }], { ...timing, pseudoElement: '::backdrop' }))
+      } catch {
+        // 不支援為 ::backdrop 播放動畫時只移動視窗。
+      }
+    }
+    // 高度逐格改變，輸入列要一直留在畫面內。
+    const stayAtEnd = () => {
+      scrollEnd()
+      if (move.playState === 'running') requestAnimationFrame(stayAtEnd)
+    }
+    stayAtEnd()
+    // 與關閉相同：沒有影格可前進時，超過預定時間就繼續。
+    return Promise.race([
+      move.finished.then(() => undefined, () => undefined),
+      new Promise<void>((resolve) => window.setTimeout(resolve, TIME.dock + 60)),
+    ])
+  }
+
+  const dock = () => swap(true)
+
+  function expand() {
+    if (docked && dialog.open && !closing) void swap(false)
+  }
+
+  /** 停靠時，最近一個指令連同輸出放不進畫面就回到完整大小；操控頁面的指令除外，訪客正在看頁面。 */
+  function stretch() {
+    if (!docked || departed || !lastEcho?.isConnected) return
+    if (form.getBoundingClientRect().bottom - lastEcho.getBoundingClientRect().top > screen.clientHeight) expand()
+  }
+
+  /** 關閉後的收尾：停止追蹤可見區域、收起幽靈，焦點回到開啟前的元素，或指令前往的地方。 */
   function settle() {
     if (settled) return
     settled = true
     leaving = false
+    docked = false
+    dialog.removeAttribute('data-docked')
     viewport?.removeEventListener('resize', fit)
     viewport?.removeEventListener('scroll', fit)
     for (const animation of entering) animation.cancel()
@@ -935,8 +1072,13 @@ function build() {
     if (ghost) delete ghost.dataset.still
     if (bubble) bubble.hidden = true
     const target = opener
+    const place = landed
     opener = null
-    if (target instanceof HTMLElement && target !== document.body && target.isConnected) {
+    landed = undefined
+    // 訪客已經在操作頁面時，焦點留在原地。
+    if (document.activeElement && document.activeElement !== document.body) return
+    if (place?.isConnected) startFrom(place)
+    else if (target instanceof HTMLElement && target !== document.body && target.isConnected) {
       target.focus({ preventScroll: true })
     }
   }
@@ -945,6 +1087,7 @@ function build() {
     if (!dialog.open) return Promise.resolve()
     closing ??= (async () => {
       const motion = !reduced.matches
+      const modal = !docked
       const exits: Animation[] = []
       if (motion) {
         for (const animation of entering) animation.cancel()
@@ -952,12 +1095,15 @@ function build() {
         const timing = { duration: TIME.close, easing: 'ease-in', fill: 'forwards' } as const
         exits.push(
           frame.animate(
-            [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(0.25rem) scale(0.985)' }],
+            [
+              { opacity: 1, transform: 'none' },
+              { opacity: 0, transform: modal ? 'translateY(0.25rem) scale(0.985)' : 'translateY(100%)' },
+            ],
             timing,
           ),
         )
         try {
-          exits.push(dialog.animate([{ opacity: 1 }, { opacity: 0 }], { ...timing, pseudoElement: '::backdrop' }))
+          if (modal) exits.push(dialog.animate([{ opacity: 1 }, { opacity: 0 }], { ...timing, pseudoElement: '::backdrop' }))
         } catch {
           // 不支援為 ::backdrop 播放動畫時只淡出視窗。
         }
@@ -967,6 +1113,8 @@ function build() {
           new Promise((resolve) => window.setTimeout(resolve, TIME.close + 60)),
         ])
       }
+      // 先移開焦點，再關閉：對話框不會把焦點還給舊的元素，由 settle() 決定。
+      if (dialog.contains(document.activeElement)) (document.activeElement as HTMLElement).blur()
       dialog.close()
       for (const animation of exits) animation.cancel()
       settle()
@@ -987,14 +1135,24 @@ function build() {
     event.preventDefault()
     void dismiss()
   })
-  // 瀏覽器沒讓我們攔下而直接關閉時，照樣收尾。
-  dialog.addEventListener('close', settle)
+  // 停靠時焦點可能在頁面上，Esc 一樣關閉終端機。首頁觀測面板開著時先讓它收起面板，
+  // 所以在 capture 階段看它的狀態，不受監聽順序影響。
+  document.addEventListener('keydown', (event) => {
+    if (!docked || event.key !== 'Escape' || event.isComposing || dialog.contains(event.target as Node)) return
+    if (document.querySelector('#profile-sky[aria-expanded="true"]')) return
+    void dismiss()
+  }, { capture: true })
+  // 瀏覽器沒讓我們攔下而直接關閉時，照樣收尾。停靠與展開時的關閉會立刻再開啟，不算。
+  dialog.addEventListener('close', () => {
+    if (!dialog.open) settle()
+  })
   close.addEventListener('click', () => void dismiss())
+  grow.addEventListener('click', expand)
 
   // 點視窗外（按下與放開都在視窗外）關閉；在輸入列按下、拖到外面放開不算。
   let pressedOutside = false
   dialog.addEventListener('pointerdown', (event) => {
-    pressedOutside = event.target === dialog
+    pressedOutside = !docked && event.target === dialog
   })
   dialog.addEventListener('click', (event) => {
     if (event.target === dialog && pressedOutside) void dismiss()
@@ -1006,19 +1164,24 @@ function build() {
 
   return {
     open(from: Element | null, command?: string) {
-      if (dialog.open) {
-        input.focus({ preventScroll: true })
-        return
-      }
-      opener = from
-      settled = false
-      leaving = false
       // 從帶指令的入口開啟時，把指令填進輸入列，由訪客自己按 Enter 送出。
       if (command !== undefined) {
         input.value = command
         input.setSelectionRange(command.length, command.length)
         cursor = past.length
       }
+      if (dialog.open) {
+        // 停靠時從頁面回到輸入列：之後關閉就回到剛才的元素。
+        if (from instanceof HTMLElement && from !== document.body && !dialog.contains(from)) {
+          opener = from
+          landed = undefined
+        }
+        input.focus({ preventScroll: true })
+        return
+      }
+      opener = from
+      settled = false
+      leaving = false
       fit()
       viewport?.addEventListener('resize', fit)
       viewport?.addEventListener('scroll', fit)

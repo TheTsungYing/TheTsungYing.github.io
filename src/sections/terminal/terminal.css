@@ -30,7 +30,7 @@
  * 終端機開著時，後面的頁面不捲動，關閉後恢復。保留捲軸的位置，頁面寬度不變。
  * 指令以程式捲動頁面（cd、open 等）不受影響。不支援 :has() 的瀏覽器維持可捲動。
  */
-html:has(.term[open]) {
+html:has(.term[open]:not([data-docked])) {
   overflow: hidden;
   scrollbar-gutter: stable;
 }
@@ -54,7 +54,7 @@ html:has(.term[open]) {
   line-height: 1.6;
 }
 
-/* 標題列：左邊三個裝飾圓點，中間是標題，右邊是關閉按鈕。 */
+/* 標題列：左邊三個裝飾圓點，中間是標題，右邊是關閉按鈕；停靠時多一個展開按鈕。 */
 .term-bar {
   display: grid;
   flex: none;
@@ -86,7 +86,8 @@ html:has(.term[open]) {
   white-space: nowrap;
 }
 
-.term-close {
+.term-close,
+.term-expand {
   display: grid;
   place-items: center;
   width: 2.75rem;
@@ -96,11 +97,17 @@ html:has(.term[open]) {
   cursor: pointer;
 }
 
-.term-close:hover {
+.term-expand {
+  display: none;
+}
+
+.term-close:hover,
+.term-expand:hover {
   color: var(--color-accent);
 }
 
-.term-close:focus-visible {
+.term-close:focus-visible,
+.term-expand:focus-visible {
   outline: 2px solid var(--color-focus);
   outline-offset: -4px;
   color: var(--color-accent);
@@ -297,4 +304,95 @@ html:has(.term[open]) {
 
 .term-bubble[hidden] {
   display: none;
+}
+
+/*
+ * —— 停靠 ——
+ *
+ * 操控頁面的指令執行後，終端機縮成貼齊畫面底部的一條（非 modal，頁面照常操作）。
+ * 高度只在這裡設定：不超過畫面高度的三成，最高 9rem。
+ */
+:root {
+  --term-dock: min(9rem, 30vh);
+}
+
+.term[data-docked] {
+  inset: auto 0 0;
+  /* 高於固定在頂端的導覽列（50）與語言切換（51）。 */
+  z-index: 60;
+  width: 100%;
+  height: var(--term-dock);
+  padding: 0;
+}
+
+.term[data-docked] .term-window {
+  width: 100%;
+  height: 100%;
+  border-width: 1px 0 0;
+  border-radius: 0;
+  box-shadow: 0 -0.75rem 2rem rgb(0 0 0 / 0.4);
+}
+
+.term[data-docked] .term-bar {
+  grid-template-columns: 5.5rem minmax(0, 1fr) 2.75rem 2.75rem;
+  height: 2rem;
+}
+
+/* 左欄與右邊兩個按鈕同寬，標題維持置中；圓點留在原本的位置。 */
+.term[data-docked] .term-dots {
+  justify-self: start;
+  margin-inline-start: 1.15625rem;
+}
+
+/* 窄螢幕放不下對稱的左欄，標題完整顯示優先於置中。 */
+@media (max-width: 30rem) {
+  .term[data-docked] .term-bar {
+    grid-template-columns: 2.75rem minmax(0, 1fr) 2.75rem 2.75rem;
+  }
+}
+
+.term[data-docked] :is(.term-close, .term-expand) {
+  display: grid;
+  height: 2rem;
+}
+
+/* 只顯示完整的行：高度取行高的整數倍，貼齊下緣，最上面不會露出半行字。 */
+.term[data-docked] .term-body {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding-block: 0.5rem;
+}
+
+.term[data-docked] .term-screen {
+  flex: none;
+  height: 100%;
+  height: round(down, 100%, 1lh);
+  padding-block: 0;
+}
+
+/* 展開按鈕的向上箭頭。 */
+.term-chevron {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-top: 2px solid;
+  border-left: 2px solid;
+  translate: 0 0.125rem;
+  rotate: 45deg;
+}
+
+/* 捲動與鍵盤焦點的目標停在終端機上方；頁尾多留同樣的高度，最後一段也捲得上來。 */
+html:has(.term[data-docked]) {
+  scroll-padding-bottom: calc(var(--term-dock) + 1rem);
+}
+
+html:has(.term[data-docked]) body {
+  padding-bottom: var(--term-dock);
+}
+
+/* 窄螢幕上流程圖的說明原本貼齊畫面底部，停靠時移到終端機上方。 */
+@media (width < 48rem) {
+  html:has(.term[data-docked]) .flow-map:has(.flow-hit:focus-within) .flow-detail {
+    bottom: var(--term-dock);
+  }
 }

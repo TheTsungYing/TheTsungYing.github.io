@@ -257,16 +257,32 @@ export const INTERACTIONS = [
         if (!await until(() => log.childElementCount >= before + 2, 5000)) silent.push(command)
       }
       await wait(1600)
-      // 印出一行後關閉並前往頁面某處的指令；輸出留在 DOM 裡，回來再掃描。
+      // 操控頁面的指令：印出一行後停靠在畫面底部，接著就能打下一個；觸控裝置則是關閉後前往。輸出留在 DOM 裡，結束後再掃描。
+      const touch = matchMedia('(pointer: coarse)').matches
+      const docked = () => document.querySelector('dialog.term[open][data-docked]:not(:modal)')
+      const wrong = []
       const leave = ['sky night', 'sky now', 'feed', 'open ' + names[0], 'flow play', 'ghost sleep']
       for (const command of leave) {
-        await open()
+        if (touch) await open()
         const before = log.childElementCount
         enter(command)
         if (!await until(() => log.childElementCount >= before + 2, 5000)) silent.push(command)
+        if (!touch && !await until(docked, 3000)) wrong.push(command + ' 沒有停靠')
         await wait(500)
       }
-      await until(() => !document.querySelector('dialog.term[open]'), 3000)
+      if (!touch) {
+        // 停靠時輸出很長的指令回到完整大小；展開按鈕也是。
+        enter('help')
+        if (!await until(() => document.querySelector('dialog.term:modal:not([data-docked])'), 3000)) wrong.push('help 沒有展開')
+        enter('cd')
+        await until(docked, 3000)
+        await wait(300)
+        document.querySelector('.term-expand').click()
+        if (!await until(() => document.querySelector('dialog.term:modal:not([data-docked])'), 3000)) wrong.push('展開按鈕沒有作用')
+        document.querySelector('.term-close').click()
+      }
+      if (!await until(() => !document.querySelector('dialog.term[open]'), 3000)) wrong.push('沒有關閉')
+      if (wrong.length) throw new Error('終端機的停靠狀態不對：' + wrong.join('、'))
       if (silent.length) throw new Error('終端機沒有回應：' + silent.join('、'))
       return '指令 ' + (stay.length + leave.length) + ' 個、輸出 ' + log.childElementCount + ' 行'
     `,

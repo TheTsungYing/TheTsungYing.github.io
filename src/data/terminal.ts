@@ -23,6 +23,7 @@ export const terminal = {
   openLabel: '開啟終端機',
   name: '終端機',
   closeLabel: '關閉終端機',
+  expandLabel: '展開終端機',
   inputLabel: '輸入指令',
   /** 標題列與提示字元。 */
   title: `${user}@${host}: ~`,

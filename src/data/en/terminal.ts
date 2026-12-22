@@ -22,6 +22,7 @@ export const terminal = {
   openLabel: 'Open the terminal',
   name: 'Terminal',
   closeLabel: 'Close the terminal',
+  expandLabel: 'Expand the terminal',
   inputLabel: 'Type a command',
   title: `${user}@${host}: ~`,
   prompt: `${user}@${host}:~$`,

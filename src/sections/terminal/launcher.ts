@@ -6,6 +6,7 @@
  * - 按 `/` 或 `` ` ``：只在沒有按 Ctrl、Alt、Meta，焦點不在輸入欄位，也不在已展開的面板
  *   （`aria-expanded="true"` 的控制項與它 `aria-controls` 指向的區域）裡，而且沒有其他對話框開著時。
  *   Shift 不擋：有些鍵盤配置要按 Shift 才打得出 `/`。
+ *   終端機停靠在畫面底部（`data-docked`）時，只要焦點不在輸入欄位，就把焦點帶回它的輸入列。
  *
  * 終端機本體（terminal.ts 與它的樣式）在第一次開啟時才下載，文字只下載頁面語言的那一份。
  */
@@ -22,9 +23,10 @@ const loadText = (): Promise<TerminalText> =>
 const KEYS = new Set(['/', '`'])
 
 function occupied(active: Element | null): boolean {
-  if (document.querySelector('dialog[open], [aria-modal="true"]')) return true
+  if (document.querySelector('dialog[open]:not([data-docked]), [aria-modal="true"]')) return true
   if (!(active instanceof HTMLElement) || active === document.body) return false
   if (active.isContentEditable || active.closest('input, textarea, select')) return true
+  if (document.querySelector('dialog[data-docked]')) return false
   for (const control of document.querySelectorAll('[aria-expanded="true"][aria-controls]')) {
     if (control === active) return true
     const ids = control.getAttribute('aria-controls')?.split(/\s+/) ?? []
