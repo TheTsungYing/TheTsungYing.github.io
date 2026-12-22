@@ -1005,7 +1005,7 @@ function build() {
   say(copy.welcome[1], 'muted')
 
   return {
-    open(from: Element | null) {
+    open(from: Element | null, command?: string) {
       if (dialog.open) {
         input.focus({ preventScroll: true })
         return
@@ -1013,6 +1013,12 @@ function build() {
       opener = from
       settled = false
       leaving = false
+      // 從帶指令的入口開啟時，把指令填進輸入列，由訪客自己按 Enter 送出。
+      if (command !== undefined) {
+        input.value = command
+        input.setSelectionRange(command.length, command.length)
+        cursor = past.length
+      }
       fit()
       viewport?.addEventListener('resize', fit)
       viewport?.addEventListener('scroll', fit)
@@ -1038,11 +1044,14 @@ function build() {
 
 let view: ReturnType<typeof build> | undefined
 
-/** 開啟終端機；`opener` 是開啟前的焦點，關閉時焦點回到這裡。`text` 是頁面語言的文字，第一次開啟時採用。 */
-export function openTerminal(opener: Element | null, text: TerminalText) {
+/**
+ * 開啟終端機；`opener` 是開啟前的焦點，關閉時焦點回到這裡。`text` 是頁面語言的文字，第一次開啟時採用。
+ * `command` 是預先填進輸入列的指令（不送出）。
+ */
+export function openTerminal(opener: Element | null, text: TerminalText, command?: string) {
   if (!view) {
     copy = text
     view = build()
   }
-  view.open(opener)
+  view.open(opener, command)
 }

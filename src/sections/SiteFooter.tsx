@@ -74,6 +74,7 @@ export function SiteFooter({
               <button
                 type="button"
                 className="ending-term"
+                data-term-open=""
                 aria-label={content.terminal.terminal.openLabel}
                 aria-haspopup="dialog"
                 aria-keyshortcuts="/ `"

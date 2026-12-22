@@ -141,14 +141,14 @@ function Connections({ wires }: { readonly wires: readonly Wire[] }) {
 }
 
 function WorkMap({ content }: { readonly content: SiteContent }) {
-  const { capabilities, findProject, site, locale } = content
+  const { capabilities, findProject, locale } = content
   const { capabilityLabels, sectionTitles } = content.labels
   const evidence = evidenceOf(content)
   return (
     <div className="cap-map" data-explorer="">
       <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2" data-reveal-item="">
         <h2 id="capabilities-title" className={displayTitle} aria-label={sectionTitles.capabilities}>
-          <SectionPath path={site.sectionPaths.capabilities} />
+          <SectionPath content={content} section="capabilities" />
           <SplitText text={pixelText(sectionTitles.capabilities)} lang={locale.htmlLang} />
         </h2>
         <span className="cap-label cap-enhanced ml-auto">{capabilityLabels.evidence}</span>

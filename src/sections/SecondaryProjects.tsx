@@ -41,14 +41,14 @@ function SideMark({ slug }: { readonly slug: string }) {
 }
 
 export function SecondaryProjects({ content }: { readonly content: SiteContent }) {
-  const { site, secondaryProjects, locale } = content
+  const { secondaryProjects, locale } = content
   const { projectLabels, sectionTitles, phrasing } = content.labels
   const words = new Intl.Segmenter(locale.htmlLang, { granularity: 'word' })
   return (
     <section id="more" className="pt-12" aria-labelledby="more-title">
       <div className={container}>
         <h2 id="more-title" className={displayTitle} aria-label={sectionTitles.more} data-reveal="" data-reveal-item="">
-          <SectionPath path={site.sectionPaths.more} />
+          <SectionPath content={content} section="more" />
           <SplitText text={pixelText(sectionTitles.more)} lang={locale.htmlLang} />
         </h2>
         <ul className="mt-6">

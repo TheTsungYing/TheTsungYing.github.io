@@ -28,7 +28,7 @@ export function FeaturedProjects({ content, statuses }: FeaturedProjectsProps) {
           className={`col-start-1 row-start-1 self-start ${displayTitle}`}
           data-reveal-item=""
         >
-          <SectionPath path={content.site.sectionPaths.projects} />
+          <SectionPath content={content} section="projects" />
           <SplitText text={pixelText(collection.title)} lang={lang} />
         </h2>
         <Pillars content={content} />

@@ -1,7 +1,8 @@
 /**
- * 隱藏的終端機的入口，隨頁面載入，只負責開啟：
- * - 頁尾的 `>_` 按鈕（SiteFooter 的 `.ending-term`）。HTML 裡是 `hidden`，這裡確認瀏覽器支援才顯示，
- *   停用 JS 或不支援 `<dialog>` 時不出現。
+ * 終端機的入口，隨頁面載入，只負責開啟：
+ * - 頁面上帶 `data-term-open` 的按鈕：頁尾的 `>_`（SiteFooter）、首頁按鈕列下方的那一行（Horizon.astro）、
+ *   各區塊標題上方的路徑（SectionPath）。HTML 裡是 `hidden` 或 `disabled`，這裡確認瀏覽器支援才顯示並啟用，
+ *   停用 JS 或不支援 `<dialog>` 時不出現或不能按。帶 `data-term-command` 的按鈕會把那個指令預先填進輸入列，不替訪客送出。
  * - 按 `/` 或 `` ` ``：只在沒有按 Ctrl、Alt、Meta，焦點不在輸入欄位，也不在已展開的面板
  *   （`aria-expanded="true"` 的控制項與它 `aria-controls` 指向的區域）裡，而且沒有其他對話框開著時。
  *   Shift 不擋：有些鍵盤配置要按 Shift 才打得出 `/`。
@@ -35,14 +36,14 @@ function occupied(active: Element | null): boolean {
 export function startTerminal() {
   if (typeof HTMLDialogElement !== 'function' || !('showModal' in HTMLDialogElement.prototype)) return
   // 頁面沒有終端機按鈕時不註冊任何東西，快速鍵也不啟用。
-  const button = document.querySelector<HTMLButtonElement>('.ending-term')
-  if (!button) return
+  const buttons = document.querySelectorAll<HTMLButtonElement>('button[data-term-open]')
+  if (!buttons.length) return
   let loading: Promise<Terminal> | undefined
 
-  const open = (opener: Element | null) => {
+  const open = (opener: Element | null, command?: string) => {
     loading ??= Promise.all([import('./terminal'), loadText()])
     loading
-      .then(([{ openTerminal }, text]) => openTerminal(opener, text))
+      .then(([{ openTerminal }, text]) => openTerminal(opener, text, command))
       .catch((error: unknown) => {
         // 下載失敗時下次再試，頁面其他部分不受影響。
         loading = undefined
@@ -50,8 +51,11 @@ export function startTerminal() {
       })
   }
 
-  button.hidden = false
-  button.addEventListener('click', () => open(button))
+  for (const button of buttons) {
+    button.hidden = false
+    button.disabled = false
+    button.addEventListener('click', () => open(button, button.dataset.termCommand))
+  }
 
   document.addEventListener('keydown', (event) => {
     if (!KEYS.has(event.key) || event.defaultPrevented || event.repeat || event.isComposing) return

@@ -125,7 +125,7 @@ export function Approach({
               className={displayTitle}
               data-reveal-item=""
             >
-              <SectionPath path={site.sectionPaths.approach} />
+              <SectionPath content={content} section="approach" />
               <SplitText text={pixelText(title)} lang={locale.htmlLang} />
             </h2>
             <p className="mt-4 text-pretty leading-relaxed md:text-lg md:leading-loose" data-reveal-item="">

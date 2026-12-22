@@ -199,6 +199,35 @@
   }
 }
 
+/*
+ * 區塊標題上方的路徑按鈕（SectionPath）。啟用前（停用 JS、不支援 dialog）與純文字相同；
+ * 啟用後結尾多一個游標，表示這裡可以下指令，滑過或聚焦時閃爍。
+ */
+@layer components {
+  .section-path:enabled {
+    cursor: pointer;
+    &::after {
+      content: '_';
+      margin-left: 0.25rem;
+      color: var(--color-accent);
+    }
+    &:is(:hover, :focus-visible) {
+      color: var(--color-accent);
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .section-path:enabled:is(:hover, :focus-visible)::after {
+      animation: section-path-blink 1s steps(1) infinite;
+    }
+  }
+}
+
+@keyframes section-path-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
 @layer base {
   html {
     color-scheme: dark;
