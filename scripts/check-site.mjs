@@ -15,6 +15,8 @@
  *      （`aria-label`、`alt`、`title`、`data-*` 等，網址類屬性除外）與 JSON-LD 都不含中文字與全形標點，
  *      標了中文 `lang` 的元素與其子孫除外。
  *   7. 未公開的語言頁有 `noindex`、不在 sitemap，其他頁面也沒有連到它；已公開的語言頁沒有 `noindex`、在 sitemap 裡。
+ *   8. 語言版本：每種語言首頁的 canonical 與 og:url 是自己的網址。已公開的語言超過一種時，每一頁的 hreflang 都列出
+ *      全部已公開的語言（含自己）與 `x-default`，並有連到其他每種語言、標了該語言 `lang` 的連結；其他頁面不輸出 hreflang。
  *
  * HTML 以正規表示式切出標籤與屬性（註解、script 與 style 的內容先移除），只依賴 Node.js 內建模組。
  * 有任何一項不通過時結束碼為 1。
@@ -22,7 +24,7 @@
 import { existsSync, statSync } from 'node:fs'
 import { readFile, readdir } from 'node:fs/promises'
 import { extname, join, relative, resolve, sep } from 'node:path'
-import { locales } from '../src/data/locales.ts'
+import { fallbackLocaleId, locales } from '../src/data/locales.ts'
 import { site } from '../src/data/site.ts'
 
 const root = resolve(import.meta.dirname, '..')
@@ -159,6 +161,7 @@ const CHECKS = {
   images: 'og:image、icon 與 <img> 宣告的尺寸和圖檔相同',
   language: '語言頁的 <html lang> 相符，非中文頁不含中文字（標了中文 lang 的元素除外）',
   publishing: '未公開的語言頁有 noindex、不在 sitemap、沒有被連結；已公開的語言頁可被索引且在 sitemap',
+  alternates: '語言頁的 canonical、og:url 是自己的網址，hreflang 與語言切換連結列出所有已公開的語言',
 }
 
 // —— 語言 ——
@@ -414,6 +417,38 @@ async function main() {
           record('publishing', `${other}：<${element.name} href="${element.attrs.get('href')}"> 連到未公開的 ${locale.path}`)
         }
       }
+    }
+  }
+
+  // 8：語言版本的對應。
+  const homeOf = (locale) => new URL(locale.path, site.url).href
+  const published = locales.filter((locale) => locale.published)
+  for (const locale of locales) {
+    const page = `${locale.path.replace(/^\//, '')}index.html`
+    const elements = parsed.get(page)
+    if (elements === undefined) continue
+    const links = elements.filter((element) => element.name === 'link')
+    const canonical = links.filter((element) => element.attrs.get('rel') === 'canonical').map((element) => element.attrs.get('href'))
+    if (canonical.join() !== homeOf(locale)) record('alternates', `${page}：canonical 是「${canonical.join('、')}」，應為 ${homeOf(locale)}`)
+    const ogUrl = elements.find((element) => element.name === 'meta' && element.attrs.get('property') === 'og:url')?.attrs.get('content')
+    if (ogUrl !== homeOf(locale)) record('alternates', `${page}：og:url 是「${ogUrl ?? ''}」，應為 ${homeOf(locale)}`)
+
+    const versions = locale.published && published.length > 1 ? published : []
+    const fallback = versions.find((other) => other.id === fallbackLocaleId)
+    const expected = [
+      ...versions.map((other) => `${other.hreflang} ${homeOf(other)}`),
+      ...(fallback === undefined ? [] : [`x-default ${homeOf(fallback)}`]),
+    ]
+    const actual = links
+      .filter((element) => element.attrs.get('rel') === 'alternate' && element.attrs.has('hreflang'))
+      .map((element) => `${element.attrs.get('hreflang')} ${element.attrs.get('href')}`)
+    if (actual.toSorted().join('\n') !== expected.toSorted().join('\n')) {
+      record('alternates', `${page}：hreflang 是「${actual.join('、')}」，應為「${expected.join('、')}」`)
+    }
+    for (const other of versions.filter((version) => version.id !== locale.id)) {
+      const linked = elements.some((element) => element.name === 'a' && element.attrs.get('lang') === other.htmlLang
+        && resolveUrl(element.attrs.get('href') ?? '', pageUrl(page))?.href === homeOf(other))
+      if (!linked) record('alternates', `${page}：沒有連到 ${other.path}、標了 lang="${other.htmlLang}" 的語言切換連結`)
     }
   }
 
