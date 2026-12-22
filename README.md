@@ -131,7 +131,7 @@ $env:GITHUB_TOKEN = gh auth token; npm run build; Remove-Item Env:GITHUB_TOKEN
 由於元件只在 Node.js 環境中渲染，元件在 render 階段不可讀取 `window`、`document` 等瀏覽器物件，輸出必須確定；effect 與事件處理函式不會在瀏覽器執行。
 
 - SEO：head 標籤與 JSON-LD 由 `src/seo/` 從 `src/data/` 的資料產生，`src/layouts/BaseLayout.astro` 輸出。首頁輸出 canonical、Open Graph、Twitter 與 JSON-LD；404 頁只輸出標題與 `noindex`。
-- 語言：每種語言一頁，繁體中文在 `/`（`src/pages/index.astro`），英文在 `/en/`（`src/pages/en/index.astro`），兩者都只是以語言呼叫共用版面 `src/layouts/HomePage.astro`。語言清單在 `src/data/locales.ts`；英文文字放 `src/data/en/`，由 `src/data/localize.ts` 以 id、slug 與網址合回共用資料。英文頁目前未公開（`published: false`）：輸出 `noindex`、不列入 sitemap，中文頁也沒有連到它。把 `published` 改成 `true` 就公開：移除 `noindex`、列入 sitemap，兩種語言的頁面都輸出 hreflang（語言不符的訪客以 `fallbackLocaleId` 為準）與語言切換連結（`src/sections/LanguageSwitch.tsx`）。
+- 語言：每種語言一頁，繁體中文在 `/`（`src/pages/index.astro`），英文在 `/en/`（`src/pages/en/index.astro`），兩者都只是以語言呼叫共用版面 `src/layouts/HomePage.astro`。語言清單在 `src/data/locales.ts`；英文文字放 `src/data/en/`，由 `src/data/localize.ts` 以 id、slug 與網址合回共用資料。已公開的語言（`published: true`）列入 sitemap，各頁都輸出 hreflang（語言不符的訪客以 `fallbackLocaleId` 為準）與語言切換連結（`src/sections/LanguageSwitch.tsx`）；未公開的語言頁輸出 `noindex`、不列入 sitemap，也沒有其他頁面連到它。
 - 404 頁：GitHub Pages 整個網站只有一張，所以各語言並列；其他語言公開後才出現。
 - 終端機：文字在 `src/data/terminal.ts` 與 `src/data/en/terminal.ts`，訪客第一次開啟時只下載頁面語言的那一份。
 - sitemap：由 `@astrojs/sitemap` 產生 `sitemap-index.xml` 與 `sitemap-0.xml`，只列已公開語言的首頁，404 頁自動排除。

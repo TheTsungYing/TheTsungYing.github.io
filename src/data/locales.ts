@@ -40,7 +40,7 @@ export const locales = [
     htmlLang: 'en',
     hreflang: 'en',
     ogLocale: 'en_US',
-    published: false,
+    published: true,
   },
 ] as const satisfies readonly Locale[]
 
