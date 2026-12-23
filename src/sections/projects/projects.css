@@ -162,8 +162,10 @@
   }
   /*
    * 每個主要專案各佔一段，內容全部直接排在頁面上。版面依展示的形狀而不同（ProjectCard 的 layouts）：
-   * atlas 路線圖橫跨整欄；sheet 立體模型與右側的說明欄像一張工程圖紙；
-   * gauge 標題橫跨上方，錶盤與操作並排；window 以整幅影片開場，名稱像展品標籤放在下方。
+   * atlas 路線圖橫跨整欄；sheet 立體模型上下都有以細線分格的標題欄，像一張工程圖紙；
+   * gauge 標題橫跨上方，錶盤與操作並排；window 名稱與說明在左，影片像一扇窗在右。
+   * 每一種版面的名稱、標語與狀態列都在卡片最上方，展示不排在它們之前，與 DOM 及 Tab 的順序一致。
+   * 較窄的畫面全部依這個順序排成一欄。
    */
   .case {
     display: grid;
@@ -456,12 +458,12 @@
     .case-atlas > .exhibit {
       margin-block: 24px;
     }
-    /* 工程圖紙：模型橫跨整欄，下方以細線分格的標題欄記錄名稱、摘要與決定。 */
+    /* 工程圖紙：以細線分格的標題欄在上記錄名稱與摘要，模型橫跨整欄，決定在下方同樣分格。 */
     .case-sheet {
       grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
       grid-template-areas:
-        'exhibit exhibit'
         'head summary'
+        'exhibit exhibit'
         'label extras'
         'lead extras'
         'more more';
@@ -474,7 +476,7 @@
       padding-bottom: 14px;
     }
     .case-sheet > .exhibit {
-      margin-bottom: 20px;
+      margin-block: 20px;
     }
     .case-sheet :is(.case-head, .decisions > h4, .decision-lead) {
       padding-right: 28px;
@@ -483,9 +485,9 @@
     .case-sheet :is(.case-summary, .decisions > ul) {
       padding-left: 28px;
     }
+    /* 展示自己有外框，標題欄只留中間的直線，直線接到展示上緣的留白為止。 */
     .case-sheet :is(.case-head, .case-summary) {
-      padding-block: 4px 18px;
-      border-bottom: 1px solid var(--color-line);
+      align-self: stretch;
     }
     .case-sheet .decisions > h4 {
       padding-top: 14px;
@@ -537,16 +539,15 @@
     .case-gauge .decision-lead .decision-title {
       font-size: 19px;
     }
-    /* 水族箱：影片像一扇窗放在右側，名稱與說明像展品標籤靠在左下。 */
+    /* 水族箱：影片像一扇窗放在右側，名稱與說明像展品標籤在左側由上往下排。 */
     .case-window {
       grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
       grid-template-areas:
-        '. exhibit'
         'head exhibit'
         'summary exhibit'
         'decide exhibit'
         'more more';
-      grid-template-rows: 1fr auto auto auto auto;
+      grid-template-rows: auto auto 1fr auto;
     }
     .case-window .case-summary {
       margin-top: 14px;
@@ -562,16 +563,6 @@
       margin-top: 14px;
     }
   }
-  /* 較窄的畫面依閱讀順序排成一欄；水族箱仍以影片開場。 */
-  @media (max-width: 999px) {
-    .case-window {
-      grid-template-areas: 'exhibit' 'head' 'summary' 'decide' 'more';
-    }
-    .case-window > .exhibit {
-      margin-bottom: 28px;
-    }
-  }
-
   @media (max-width: 1000px) {
     & > div {
       --glyph: 44px;

@@ -33,7 +33,7 @@ interface ProjectCardProps {
 
 /**
  * 每個主要專案的版面，配合展示的形狀安排：路線圖橫跨整欄、立體模型像工程圖紙、
- * 倒數錶盤像一組儀表、水族箱以整幅影片開場。對應的格線定義在 projects.css。
+ * 倒數錶盤像一組儀表、水族箱的影片像一扇窗。名稱、標語與狀態列一律在卡片最上方。對應的格線定義在 projects.css。
  */
 const layouts: Partial<Record<ProjectSlug, string>> = {
   annealbridge: 'atlas',
