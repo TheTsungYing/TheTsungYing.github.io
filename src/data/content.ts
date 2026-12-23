@@ -105,7 +105,7 @@ export type ProjectTexts = { readonly [S in ProjectSlug]: ProjectText<DecisionId
 /**
  * 其他語言的網站文字。名字、網址、帳號、信箱、個人連結、區塊路徑與分享預覽圖的寬高共用 site.ts 的那一份；
  * 分享預覽圖的替代文字由名字、`role` 與 `tagline` 組成。流程步驟與退回情況以 id 對應，不依陣列順序。
- * 404 頁標題上方的終端機輸出每種語言相同，共用 site.ts 的那一份。
+ * 404 頁標題上方的終端機輸出每種語言相同，共用 site.ts 的那一份；印在 console 的文字只用預設語言的，不另外翻譯。
  */
 export interface SiteText {
   /** 404 頁：標題、內文與回到該語言首頁的連結文字。 */

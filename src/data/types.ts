@@ -166,9 +166,13 @@ export interface Site {
   readonly footerNote: readonly string[]
   /** 首頁以下四個區塊大標題上方的路徑（裝飾，對輔助技術隱藏）。 */
   readonly sectionPaths: Readonly<Record<SectionId, string>>
-  /** 404 頁：標題上方的終端機輸出（一個元素一行）、標題、內文與回到首頁的連結文字。 */
+  /**
+   * 404 頁：標題上方的終端機輸出（一個元素一行）、載入時印在瀏覽器 console 的一次測試輸出、標題、內文與回到首頁的連結文字。
+   * 只有一張 404 頁，console 的文字只用預設語言（頁面的 `<html lang>`）的那一份。
+   */
   readonly notFound: {
     readonly terminal: readonly string[]
+    readonly console: { readonly command: string; readonly fail: string; readonly failed: string }
     readonly title: string
     readonly description: string
     readonly home: string

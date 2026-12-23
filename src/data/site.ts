@@ -123,6 +123,7 @@ export const site: Site = {
   },
   notFound: {
     terminal: ['$ cd /this/page', 'cd: no such file or directory'],
+    console: { command: '$ test page', fail: 'FAIL', failed: '找到這個頁面' },
     title: '這裡什麼都沒有，只有我',
     description: '你要找的網址不存在，可能已經移除，或是打錯了。',
     home: '回到首頁',

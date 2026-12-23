@@ -8,20 +8,24 @@
  *
  * 幽靈從畫面右下角探頭、指向左上方的文字。圖的右側與下方是裁切邊，貼齊畫面的右緣與下緣：
  * 頁面至少一個畫面高，幽靈排在最後並推到底部。點或戳牠會縮回去再探出來（src/sections/poke.ts）。
+ *
+ * 載入時往瀏覽器的 console 印一次測試輸出，格式與首頁相同；參數於建置時組好，寫在 `data-console`。
  */
 import { Clauses } from '../components/Clauses'
 import BaseLayout from '../layouts/BaseLayout.astro'
 import { contentFor } from '../data/content'
+import { consoleArgs } from '../sections/terminal/consoleLine'
 import { container, heading2, link } from '../styles/classes'
 
 const content = contentFor('zh-Hant')
-const { terminal, title, description, home } = content.site.notFound
+const { terminal, console: log, title, description, home } = content.site.notFound
+const consoleLog = consoleArgs([log.command], [{ tone: 'fail', status: log.fail, text: log.failed }])
 const { clauseBreak } = content.labels.phrasing
 const others = content.alternates.filter((other) => other.id !== content.locale.id).map((other) => contentFor(other.id))
 ---
 
 <BaseLayout head="noindex" content={content} title={title}>
-  <main id="main" class="not-found">
+  <main id="main" class="not-found" data-console={JSON.stringify(consoleLog)}>
     <div class={`${container} py-16`}>
       <p class="mb-4 font-mono text-sm text-muted">
         {terminal.map((line) => <span class="block">{line}</span>)}
@@ -57,6 +61,10 @@ const others = content.alternates.filter((other) => other.id !== content.locale.
   import { startPoke } from '../sections/poke'
 
   startPoke()
+
+  // 用 console.log 而不是 console.error：FAIL 是文字內容，不是這一頁的錯誤。
+  const line = document.querySelector('main')?.dataset.console
+  if (line) console.log(...(JSON.parse(line) as string[]))
 </script>
 
 <style>

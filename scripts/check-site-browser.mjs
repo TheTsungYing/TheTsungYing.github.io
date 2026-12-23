@@ -5,7 +5,7 @@
  *   3. 非中文頁（`<html lang>` 不是 zh）執行後的 DOM 不含中文字（標了中文 `lang` 的元素除外）：
  *      捲過整頁之後掃描一次，再依序觸發能自動觸發的主要互動（觀測面板、四個展示的每個情境、貢獻格子的幽靈、
  *      展開所有細節），每一步之後各掃描一次。互動與掃描的程式在 lib/runtime-text.mjs。
- *   4. 有終端機入口的頁面載入時在 console 印出提示剛好一次，內容與頁面語言相符；沒有入口的頁面（404）什麼都不印。
+ *   4. 有終端機入口的頁面載入時在 console 印出提示剛好一次，內容與頁面語言相符；沒有入口的頁面（404）只印自己的那一則。
  *      接著操作終端機（中文頁只執行終端機的那幾步）：每個事件發生的那一步各多印一行，語言相符、不重複，也沒有別的訊息。
  *      只看 log、info、debug：console.warn 可能來自環境（例如沒有 WebGL），不列入。
  *
@@ -55,6 +55,9 @@ const HINT = {
   en: ['PASS  Opened DevTools', 'PASS  Reads the console', 'SKIP  Terminal not opened yet (press / to open)'],
 }
 
+/** 沒有終端機的頁面（404）載入時印出的完整內容。 */
+const NOT_FOUND = { zh: '$ test page\n  FAIL  找到這個頁面' }
+
 /** 終端機各事件在 console 多印的那一行，鍵與 lib/runtime-text.mjs 的 `consoleLog` 相同。 */
 const EVENTS = {
   zh: {
@@ -79,10 +82,12 @@ const EVENTS = {
 
 /** 檢查一頁載入時印出的訊息，回傳問題清單；`hasTerminal` 是頁面上有沒有終端機的入口。 */
 function hintProblems(logs, lang, hasTerminal) {
-  const expected = hasTerminal ? 1 : 0
-  if (logs.length !== expected) return [`應該印出 ${expected} 則，實際 ${logs.length} 則`, ...logs]
-  if (!hasTerminal) return []
+  if (logs.length !== 1) return [`應該印出 1 則，實際 ${logs.length} 則`, ...logs]
   const [text] = logs
+  if (!hasTerminal) {
+    const expected = NOT_FOUND[lang.split('-')[0]]
+    return text === expected ? [] : [`應該是「${expected}」，實際是「${text}」`]
+  }
   const results = HINT[lang.split('-')[0]]
   if (!results) return [`沒有 lang="${lang}" 的預期內容，請補上`]
   const problems = ['.-----.', '$ test visitor', ...results]
@@ -228,7 +233,7 @@ async function checkWidth(server, paths, width) {
         report(`FAIL ${label}：載入時 console 印出的訊息不正確（lang="${lang}"）`)
         for (const problem of hint) report(`     ${problem}`)
       } else {
-        report(`PASS ${label}：${hasTerminal ? 'console 印出終端機提示一次，內容與語言相符' : '沒有終端機，console 沒有印出訊息'}`)
+        report(`PASS ${label}：console 印出${hasTerminal ? '終端機提示' : ' 404 頁的測試輸出'}一次，內容與語言相符`)
       }
 
       // 互動：非中文頁執行全部，每一步之後確認執行後的 DOM 不含中文字；中文頁只執行終端機的步驟，檢查 console 的紀錄。
