@@ -62,6 +62,8 @@ const COMMANDS = [
   'help', 'ls', 'cd', 'whoami', 'contact', 'cat', 'ghost', 'feed', 'git', 'clear', 'exit', 'pwd',
   'sky', 'moon', 'open', 'flow', 'neofetch', 'test', 'ghostsay', 'man', 'history', 'date',
 ] as const
+/** `sky` 後面可以接的動作；其他的當作日期。 */
+const SKY_ACTIONS = ['night', 'now', 'meteor'] as const
 
 /** 幽靈從視窗下緣探出頭、左右晃一下、再縮回去。只動 transform。 */
 const PEEK: Keyframe[] = [
@@ -630,12 +632,12 @@ function build() {
   const placeName = (atTaichung: boolean) => (atTaichung ? copy.places.taichung : copy.places.device)
 
   async function sky(text = '') {
-    const action = text.toLowerCase()
-    const word = action === 'night' || action === 'now' || action === 'meteor'
+    const action = SKY_ACTIONS.find((candidate) => candidate === text.toLowerCase())
     // 有數字的當作日期，看不懂時說明日期的寫法；其他的回用法。
-    if (!word && !/\d/.test(text)) return say(copy.sky.usage)
+    if (!action && !/\d/.test(text)) return say(copy.sky.usage)
     const { skyMeteor, skyNight, skyNow, skyOn } = await import('./almanac')
-    const reply = action === 'night' ? skyNight() : action === 'now' ? skyNow() : action === 'meteor' ? skyMeteor() : skyOn(text)
+    const actions = { night: skyNight, now: skyNow, meteor: skyMeteor }
+    const reply = action ? actions[action]() : skyOn(text)
     print(() => {
       switch (reply.kind) {
         case 'unavailable':
@@ -988,7 +990,7 @@ function build() {
       case 'git':
         return ['log']
       case 'sky':
-        return ['night', 'now', 'meteor']
+        return SKY_ACTIONS
       case 'man':
         return documented
       case 'ghost':
