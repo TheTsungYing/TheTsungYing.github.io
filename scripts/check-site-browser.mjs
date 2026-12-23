@@ -8,6 +8,8 @@
  *   4. 有終端機入口的頁面載入時在 console 印出提示剛好一次，內容與頁面語言相符；沒有入口的頁面（404）只印自己的那一則。
  *      接著操作終端機（中文頁只執行終端機的那幾步）：每個事件發生的那一步各多印一行，語言相符、不重複，也沒有別的訊息。
  *      只看 log、info、debug：console.warn 可能來自環境（例如沒有 WebGL），不列入。
+ *   5. 首頁的版面規則（LAYOUT）：
+ *      - 展示的畫布以 touch-action 把垂直滑動留給頁面。只看樣式，不模擬手勢：沒有 WebGL 時（CI）模型不會出現。
  *
  * 每種寬度各開一個瀏覽器同時檢查，彼此不共用分頁與設定檔；一頁檢查完才印出那一頁的結果，所以不同寬度的順序不固定。
  *
@@ -79,6 +81,20 @@ const EVENTS = {
     rm: '  FAIL  rm did not work (good)',
   },
 }
+
+/** 在頁面內執行的版面檢查，回傳問題清單；沒有主要專案的頁面（404）回傳 undefined。都不依賴 WebGL。 */
+const LAYOUT = `(() => {
+  const cards = [...document.querySelectorAll('#projects article[data-project]')]
+  if (cards.length === 0) return undefined
+  const problems = []
+  for (const canvas of document.querySelectorAll('#projects .exhibit canvas')) {
+    const action = getComputedStyle(canvas).touchAction
+    if (!/pan-y|auto|manipulation/.test(action)) {
+      problems.push(canvas.closest('article').dataset.project + ' 的畫布 touch-action 是 ' + action + '，手指垂直滑過時頁面不會捲動')
+    }
+  }
+  return problems
+})()`
 
 /** 檢查一頁載入時印出的訊息，回傳問題清單；`hasTerminal` 是頁面上有沒有終端機的入口。 */
 function hintProblems(logs, lang, hasTerminal) {
@@ -234,6 +250,15 @@ async function checkWidth(server, paths, width) {
         for (const problem of hint) report(`     ${problem}`)
       } else {
         report(`PASS ${label}：console 印出${hasTerminal ? '終端機提示' : ' 404 頁的測試輸出'}一次，內容與語言相符`)
+      }
+
+      const layout = await evaluate(LAYOUT)
+      if (layout?.length > 0) {
+        failed += 1
+        report(`FAIL ${label}：首頁的版面規則不符`)
+        for (const problem of layout) report(`     ${problem}`)
+      } else if (layout) {
+        report(`PASS ${label}：首頁的版面規則都符合`)
       }
 
       // 互動：非中文頁執行全部，每一步之後確認執行後的 DOM 不含中文字；中文頁只執行終端機的步驟，檢查 console 的紀錄。

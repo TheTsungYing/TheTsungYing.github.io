@@ -859,7 +859,8 @@
   }
   .clip-view canvas {
     cursor: grab;
-    touch-action: none;
+    /* 觸控的垂直滑動交給頁面捲動，水平拖曳才旋轉（workshop.ts）。 */
+    touch-action: pan-y pinch-zoom;
     filter: drop-shadow(1px 18px 12px #010b1a6b);
   }
   .clip-view canvas:focus-visible {

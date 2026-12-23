@@ -18,6 +18,9 @@ export interface WorkshopText {
   readonly unit: string
 }
 
+/** 觸控移動超過這個距離（像素）才判斷是旋轉模型還是捲動頁面。 */
+const TOUCH_SLOP = 8
+
 export function mount(box: HTMLElement) {
   const text = readText<WorkshopText>(box)
   const mm = ' ' + text.unit
@@ -29,6 +32,9 @@ export function mount(box: HTMLElement) {
   let raf = 0,
     i = 0,
     drag: Point | null = null,
+    turning = false,
+    held: { yaw: number; pitch: number; free: boolean } | null = null,
+    free = false,
     pinned = true,
     yaw = 0.5,
     pitch = 0.51,
@@ -135,6 +141,7 @@ export function mount(box: HTMLElement) {
   }
   function select(k: number, animate = true) {
     i = k
+    free = false
     pressed(buttons, k)
     if (!draw) return
     cancelAnimationFrame(raf)
@@ -158,6 +165,7 @@ export function mount(box: HTMLElement) {
   function turn(a: number, b: number) {
     cancelAnimationFrame(raf)
     pressed(buttons, -1)
+    free = true
     pinned = false
     yaw += a
     pitch = Math.max(-1.45, Math.min(1.45, pitch + b))
@@ -167,6 +175,9 @@ export function mount(box: HTMLElement) {
   canvas.onpointerdown = (evt) => {
     if (!evt.isPrimary || evt.button !== 0) return
     drag = [evt.clientX, evt.clientY]
+    // 觸控要先看滑動的方向，滑鼠一按下就能旋轉。
+    turning = evt.pointerType === 'mouse'
+    held = { yaw, pitch, free }
     canvas.setPointerCapture(evt.pointerId)
   }
   canvas.onpointermove = (e) => {
@@ -174,8 +185,34 @@ export function mount(box: HTMLElement) {
     const x = e.clientX - drag[0],
       y = e.clientY - drag[1]
     if (!x && !y) return
+    if (!turning) {
+      if (Math.hypot(x, y) < TOUCH_SLOP) return
+      // 垂直滑動是在捲動頁面，由瀏覽器接手。
+      if (Math.abs(y) >= Math.abs(x)) {
+        drag = null
+        return
+      }
+      // 從這一點開始旋轉，判斷方向時移動的距離不算，模型不會跳一下。
+      turning = true
+      drag = [e.clientX, e.clientY]
+      round.stop()
+      return
+    }
     drag = [e.clientX, e.clientY]
     turn(-x * 0.011, y * 0.011)
+  }
+  // 瀏覽器中途接手手勢（捲動、雙指縮放）時回到按下前的角度，不留下半轉的模型。
+  canvas.onpointercancel = () => {
+    if (!drag || !turning || !held) return
+    drag = null
+    if (!free) return
+    if (!held.free) {
+      select(i)
+      return
+    }
+    yaw = held.yaw
+    pitch = held.pitch
+    display()
   }
   canvas.onlostpointercapture = () => (drag = null)
   canvas.onkeydown = (e) => {
