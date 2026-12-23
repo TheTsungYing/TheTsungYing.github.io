@@ -138,6 +138,8 @@ export const terminal = {
           ['open <專案>', '打開那個專案'],
           ['ghost goto <月/日>', '叫格子裡的幽靈飛去那天'],
           ['ghost sleep|wake', '叫它睡覺／起床'],
+          ['ghost hide', '叫幽靈躲到頁面某處，換你找'],
+          ['ghost hint', '找不到時，問它躲在哪一區'],
           ['flow play', '重播開發流程圖'],
         ],
       },
@@ -214,7 +216,7 @@ export const terminal = {
   },
 
   ghostCommand: {
-    usage: 'ghost 後面可以接 goto <月/日>、sleep、wake；只打 ghost 會在這裡探頭。',
+    usage: 'ghost 後面可以接 goto <月/日>、sleep、wake、hide、hint；只打 ghost 會在這裡探頭。',
     noGrid: '這次建置沒有貢獻格子，幽靈今天不住那裡。',
     badDate: (text: string) => `ghost: 看不懂「${text}」，日期請寫成 月/日，例如 ghost goto 12/1`,
     outside: (from: string, to: string) => `格子只有 ${from} 到 ${to}，那天不在裡面。`,
@@ -224,6 +226,17 @@ export const terminal = {
     wake: '叫醒幽靈。',
     awake: '它本來就醒著，彈了一下表示有聽到。',
     still: '減少動態效果開著，幽靈不打瞌睡，也不用叫醒。',
+    hide: '幽靈躲好了，在頁面的某個角落。找到就點它，找不到打 ghost hint。',
+    /** 已經躲著時再打一次 `ghost hide`。 */
+    hideAgain: '幽靈換了一個地方躲。',
+    hint: (path: string) => `它在 ${path}，慢慢找。`,
+    notHiding: '幽靈現在沒有在躲，打 ghost hide 它才會去。',
+    found: '找到幽靈了。想再玩一次就打 ghost hide。',
+    /** 躲在頁面上的幽靈：按鈕的無障礙名稱，以及被找到時它說的話。 */
+    seek: {
+      label: '躲起來的幽靈',
+      found: '被你找到了！下次我會躲好一點。',
+    },
   },
 
   flow: {
@@ -310,6 +323,7 @@ export const terminal = {
       env: '偷看 .env',
       claude: '呼叫 Claude',
       codex: '呼叫 Codex',
+      seeker: '幽靈捉迷藏',
     },
     unknown: '???',
     memoryOnly: '（這個瀏覽器不能儲存，進度只到關掉這一頁為止）',

@@ -68,6 +68,28 @@ const HELPERS = `
   }
 `
 
+/** 終端機各步驟共用：開啟、送出一行指令，以及讀取輸出。頁面沒有終端機時 `openTerminal` 回傳 false。 */
+const TERMINAL = `
+  const touch = matchMedia('(pointer: coarse)').matches
+  const dialogOpen = () => document.querySelector('dialog.term[open]')
+  const docked = () => document.querySelector('dialog.term[open][data-docked]:not(:modal)')
+  const openTerminal = async () => {
+    await until(() => !dialogOpen(), 3000)
+    document.querySelector('.ending-term')?.click()
+    return until(dialogOpen)
+  }
+  const field = () => document.querySelector('.term-input')
+  const submit = () => document.querySelector('.term-line').requestSubmit()
+  const enter = (command) => {
+    field().value = command
+    submit()
+  }
+  const lines = () => [...document.querySelectorAll('.term-log p')].map((row) => row.textContent)
+  const expect = (ok, message) => {
+    if (!ok) throw new Error(message)
+  }
+`
+
 /** 自己排路線的每一種說明：還沒開始、排到一半（單複數各一），以及四種檢查結果。 */
 const OWN_ROUTES = [
   ['起點', ''],
@@ -246,7 +268,7 @@ export const INTERACTIONS = [
       // 留在終端機裡的指令。
       const stay = ['help', 'ls', 'ls -a', 'ls projects', 'ls role', 'ls nope', 'cd ..', 'cd nope', 'cd ghost.txt', 'cd a b',
         'whoami', 'contact', 'cat', 'cat ghost.txt', 'cat llms.txt', 'cat .env', 'cat projects', 'cat nope',
-        ...names.map((name) => 'cat projects/' + name), 'ghost', 'ghost x', 'ghost goto', 'ghost goto abc', 'git log', 'git push',
+        ...names.map((name) => 'cat projects/' + name), 'ghost', 'ghost x', 'ghost goto', 'ghost goto abc', 'ghost hint', 'git log', 'git push',
         'pwd', 'sudo rm', 'rm -rf /', 'nope', 'sky', 'sky 2026-02-30', 'sky 3000-01-01', 'moon', 'open', 'open nope', 'flow', 'neofetch', 'pip install nope', install,
         'ghostsay', 'ghostsay hello', 'ghostsay ' + 'x'.repeat(60), 'vim', 'emacs', 'nano', 'code', 'claude', 'codex', 'achievements',
         'man', 'man sky', 'man pip', 'man nope', 'man vim', 'history', 'date', 'test']
@@ -296,6 +318,60 @@ export const INTERACTIONS = [
       if (wrong.length) throw new Error('終端機的停靠狀態不對：' + wrong.join('、'))
       if (silent.length) throw new Error('終端機沒有回應：' + silent.join('、'))
       return '指令 ' + (stay.length + leave.length) + ' 個、輸出 ' + log.childElementCount + ' 行'
+    `,
+  },
+  {
+    // 位置是隨機的，但不會連續兩次相同：一直換到四處都出現過為止，不需要另外提供指定位置的做法。
+    name: '終端機：找幽靈，四個位置都躲過、提示、找到與成就',
+    run: `${TERMINAL}
+      if (!await openTerminal()) return '略過：終端機沒有開啟'
+      // 等上一步的平滑捲動停下來，才量得出 ghost hide 有沒有捲動頁面。
+      let still = NaN
+      await until(() => scrollY === still || (still = scrollY, false))
+      const ghosts = () => document.querySelectorAll('.seek-ghost:not([aria-disabled])')
+      const seen = new Set()
+      let previous
+      let tries = 0
+      while (seen.size < 4 && tries < 60) {
+        tries += 1
+        const top = scrollY
+        enter('ghost hide')
+        expect(await until(() => ghosts().length === 1 && ghosts()[0].closest('section').id !== previous, 3000), '幽靈沒有躲到新的地方')
+        const { id } = ghosts()[0].closest('section')
+        previous = id
+        await until(() => touch ? !dialogOpen() : docked(), 3000)
+        expect(touch || docked(), 'ghost hide 沒有停靠')
+        expect(scrollY === top, 'ghost hide 捲動了頁面')
+        if (touch) await openTerminal()
+        await wait(250)
+        enter('ghost hint')
+        const path = '~/' + document.querySelector('#' + id + ' .section-path').textContent.replace('~/', '')
+        expect(lines().at(-1).includes(path), 'ghost hint 沒有回答 ' + path)
+        expect(touch || docked(), 'ghost hint 不該展開')
+        seen.add(id)
+      }
+      expect(seen.size === 4, '只躲過 ' + [...seen].join('、'))
+      if (touch) {
+        document.querySelector('.term-close').click()
+        await until(() => !dialogOpen(), 3000)
+      }
+      const [ghost] = ghosts()
+      const box = ghost.getBoundingClientRect()
+      expect(box.width >= 44 && box.height >= 44, '可點範圍小於 44×44')
+      expect(ghost.tabIndex === 0 && ghost.getAttribute('aria-label'), '幽靈不能用鍵盤找到或沒有名稱')
+      const before = lines().length
+      ghost.click()
+      expect(document.querySelector('.seek [role="status"]').textContent && document.querySelector('.seek-bubble'), '找到之後幽靈沒有說話')
+      expect(lines().length > before, '找到之後終端機沒有印出來')
+      expect(localStorage.getItem('tsungying:terminal:found').includes('seeker'), '沒有解鎖成就')
+      // 停留期間掃描得到對話框的文字，之後整組移除。
+      expect(await until(() => !document.querySelector('.seek'), 6000), '找到之後幽靈沒有離開')
+      if (!dialogOpen()) await openTerminal()
+      enter('ghost hint')
+      enter('achievements')
+      document.querySelector('.term-close').click()
+      await until(() => !dialogOpen(), 3000)
+      return '找幽靈 ' + tries + ' 次走完四個位置'
     `,
   },
 ]

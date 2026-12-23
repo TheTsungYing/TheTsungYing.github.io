@@ -123,6 +123,8 @@ export const terminal = {
           ['open <project>', 'Open that project'],
           ['ghost goto <month/day>', 'Send the ghost in the grid to that day'],
           ['ghost sleep|wake', 'Put it to sleep / wake it up'],
+          ['ghost hide', 'The ghost hides on the page; you go find it'],
+          ['ghost hint', 'Ask which section it is hiding in'],
           ['flow play', 'Replay the workflow diagram'],
         ],
       },
@@ -194,7 +196,7 @@ export const terminal = {
   },
 
   ghostCommand: {
-    usage: 'ghost takes goto <month/day>, sleep, or wake. On its own, ghost peeks out right here.',
+    usage: 'ghost takes goto <month/day>, sleep, wake, hide, or hint. On its own, ghost peeks out right here.',
     noGrid: "This build has no contribution graph, so the ghost isn't living there today.",
     badDate: (text: string) => `ghost: can't read "${text}" as a date. Use month/day, for example ghost goto 12/1`,
     outside: (from: string, to: string) => `The grid only runs from ${from} to ${to}, and that day isn't in it.`,
@@ -204,6 +206,15 @@ export const terminal = {
     wake: 'Waking the ghost.',
     awake: 'It was already awake. It gave a little hop to show it heard you.',
     still: "Reduced motion is on, so the ghost doesn't doze off and doesn't need waking.",
+    hide: 'The ghost is hiding in some corner of this page. Click it when you find it. Stuck? ghost hint.',
+    hideAgain: 'The ghost moved to a new hiding spot.',
+    hint: (path: string) => `It's in ${path}. Take your time.`,
+    notHiding: "The ghost isn't hiding right now. Type ghost hide to send it off.",
+    found: 'You found the ghost. Type ghost hide to play again.',
+    seek: {
+      label: 'The hiding ghost',
+      found: "You found me! I'll hide better next time.",
+    },
   },
 
   flow: {
@@ -287,6 +298,7 @@ export const terminal = {
       env: 'A peek at .env',
       claude: 'Calling Claude',
       codex: 'Calling Codex',
+      seeker: 'Hide-and-seek with the ghost',
     },
     unknown: '???',
     memoryOnly: "(This browser can't save your progress, so it only lasts until you close this page.)",

@@ -4,7 +4,7 @@
  * - 以 `<dialog>` 的 showModal 開在最上層，不改變頁面高度；開啟時頁面其他部分不可操作。
  *   視窗依 visualViewport 擺放，手機鍵盤彈出時跟著可見區域縮小，輸入列留在畫面內。
  * - Esc、`exit`、標題列的關閉按鈕或點視窗外關閉，焦點回到開啟前的元素；指令前往過頁面某處時，下一個 Tab 從那裡開始。
- * - 操控頁面的指令（`cd`、`feed`、`sky`、`open`、`ghost goto|sleep|wake`、`flow play`）讓終端機停靠：
+ * - 操控頁面的指令（`cd`、`feed`、`sky`、`open`、`ghost goto|sleep|wake|hide`、`flow play`）讓終端機停靠：
  *   同一個 `<dialog>` 關掉後改以 show() 開啟，縮成貼齊畫面底部的一條，頁面恢復可捲動、可操作，焦點留在輸入列。
  *   用原生的非 modal 對話框，頁面的 inert、最上層與 backdrop 都由瀏覽器解除，不必自己模擬。
  *   放不進停靠高度的輸出與標題列的展開按鈕會回到完整大小（modal）。觸控裝置不停靠，關閉後再前往。
@@ -100,7 +100,7 @@ let copy: TerminalText
 
 type Egg = keyof TerminalText['achievements']['names']
 /** 彩蛋的順序，也是 `achievements` 列出的順序。 */
-const EGGS: readonly Egg[] = ['editor', 'dotfiles', 'env', 'claude', 'codex']
+const EGGS: readonly Egg[] = ['editor', 'dotfiles', 'env', 'claude', 'codex', 'seeker']
 
 type Tone = 'muted' | 'dir' | 'key' | 'pass' | 'fail' | 'copy'
 type Segment = string | readonly [text: string, tone: Tone]
@@ -733,8 +733,37 @@ function build() {
     })
   }
 
+  /** 找幽靈的模組，第一次 `ghost hide` 之後才有。 */
+  let seek: typeof import('./hideAndSeek') | undefined
+
+  /** `ghost hide`：終端機讓開，但不捲動頁面，捲過去就等於公布答案。 */
+  async function hideGhost() {
+    seek ??= await import('./hideAndSeek')
+    const { hide, hidingIn } = seek
+    print(() => {
+      say(hidingIn() ? copy.ghostCommand.hideAgain : copy.ghostCommand.hide)
+      depart(null, () =>
+        hide(copy.ghostCommand.seek, () => {
+          // 終端機關著時（觸控裝置）也記下來，下次開啟看得到。
+          say(copy.ghostCommand.found)
+          unlock('seeker')
+          scrollEnd()
+        }),
+      )
+    })
+  }
+
+  /** `ghost hint`：幽靈所在區塊的路徑，寫法與區塊標題上方的相同。 */
+  function hintGhost() {
+    const id = seek?.hidingIn()
+    const section = copy.sections.find((candidate) => candidate.id === id)
+    say(section ? copy.ghostCommand.hint(`~/${section.name}`) : copy.ghostCommand.notHiding)
+  }
+
   async function commandGhost(args: readonly string[]) {
     const action = args[0].toLowerCase()
+    if (action === 'hide') return hideGhost()
+    if (action === 'hint') return hintGhost()
     const grid = document.querySelector<HTMLElement>('.activity')
     const svg = grid?.querySelector<SVGSVGElement>('.activity-grid')
     if (action !== 'goto' && action !== 'sleep' && action !== 'wake') return say(copy.ghostCommand.usage)
@@ -994,7 +1023,7 @@ function build() {
       case 'man':
         return documented
       case 'ghost':
-        return ['goto', 'sleep', 'wake']
+        return ['goto', 'sleep', 'wake', 'hide', 'hint']
       case 'flow':
         return ['play']
       case 'open':
