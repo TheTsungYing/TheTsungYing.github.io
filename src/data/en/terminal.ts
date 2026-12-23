@@ -313,6 +313,19 @@ export const terminal = {
     unknown: '???',
     memoryOnly: "(This browser can't save your progress, so it only lasts until you close this page.)",
   },
+
+  consoleLog: {
+    status: { pass: 'PASS', warn: 'WARN', fail: 'FAIL' },
+    lines: {
+      opened: 'Terminal opened',
+      command: 'Ran a first command',
+      tour: 'Finished the tour',
+      ghost: 'Found the ghost',
+      eggs: 'Found every Easter egg',
+      sudo: 'Someone tried sudo',
+      rm: 'rm did not work (good)',
+    },
+  },
 } as const satisfies Localized<typeof zh.terminal>
 
 export const consoleHint = {

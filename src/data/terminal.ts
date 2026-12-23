@@ -341,6 +341,23 @@ export const terminal = {
     unknown: '???',
     memoryOnly: '（這個瀏覽器不能儲存，進度只到關掉這一頁為止）',
   },
+
+  /**
+   * 訪客第一次做到這些事時，往瀏覽器的 console 多印一行，接在下方 `consoleHint` 那一段之後。
+   * 每一行都在事情發生的當下才印，每次載入頁面最多一次。
+   */
+  consoleLog: {
+    status: { pass: 'PASS', warn: 'WARN', fail: 'FAIL' },
+    lines: {
+      opened: '開了終端機',
+      command: '下了第一個指令',
+      tour: '走完導覽',
+      ghost: '找到幽靈',
+      eggs: '彩蛋全部找到',
+      sudo: '有人想 sudo',
+      rm: 'rm 沒有成功（這是好事）',
+    },
+  },
 } as const
 
 /**

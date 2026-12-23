@@ -12,6 +12,7 @@
  * - 前往一律用一般的頁內連結，網址、捲動與焦點起點都沿用瀏覽器原生的行為。
  * - 輸入與輸出一律是純文字（textContent），不解讀 HTML、不執行；除了動態載入的模組與圖片，只有 `cat llms.txt` 會向同源取得本站該語言的 llms.txt。
  * - 開啟、關閉、停靠與展開各在 200ms 內播完；偏好減少動態效果時直接出現與消失，幽靈不移動。
+ * - 訪客第一次做到某些事（MILESTONES）時，往瀏覽器的 console 多印一行，接在頁面載入時的提示（consoleHint.ts）之後。
  * - 文字在 src/data/terminal.ts 與 src/data/en/terminal.ts。`ls` 的區塊來自 `site.sectionPaths`，區塊的 key 就是頁面上該區塊的 id；
  *   主要專案從頁面上的 `article[data-project]` 讀取，錨點 id 是建置時由 projectAnchorId 產生的那一個。
  * - 操控網站的指令（F 批）都走各區塊既有的程式：天空與月相見 almanac.ts，貢獻格子的幽靈見
@@ -23,6 +24,8 @@ import type { terminal } from '../../data/terminal'
 import type { Project } from '../../data/types'
 import type { GhostControl } from '../activity/ghost'
 import { checkOrder, runCheck } from './checks'
+import { consoleArgs } from './consoleLine'
+import type { ConsoleTone } from './consoleLine'
 // 以字串匯入、建立終端機時才插入頁面：直接匯入的話，Astro 會把它併進首頁一開始就載入的樣式。
 import styles from './terminal.css?inline'
 
@@ -102,6 +105,32 @@ let copy: TerminalText
 type Egg = keyof TerminalText['achievements']['names']
 /** 彩蛋的順序，也是 `achievements` 列出的順序。 */
 const EGGS: readonly Egg[] = ['editor', 'dotfiles', 'env', 'claude', 'codex', 'seeker']
+
+/** 印在瀏覽器 console 的事件與各自的狀態；說明在 `consoleLog.lines`。 */
+const MILESTONES = {
+  opened: 'pass',
+  command: 'pass',
+  tour: 'pass',
+  ghost: 'pass',
+  eggs: 'pass',
+  sudo: 'warn',
+  rm: 'fail',
+} as const satisfies Readonly<Record<keyof TerminalText['consoleLog']['lines'], ConsoleTone>>
+
+type Milestone = keyof typeof MILESTONES
+const reached = new Set<Milestone>()
+
+/**
+ * 往瀏覽器的 console 多印一行；每個事件在一次頁面載入期間只印一次。
+ * 一律用 console.log：WARN、FAIL 是文字內容，不是這個網站的警告或錯誤。
+ */
+function milestone(event: Milestone) {
+  if (reached.has(event)) return
+  reached.add(event)
+  const tone = MILESTONES[event]
+  const { status, lines } = copy.consoleLog
+  console.log(...consoleArgs([], [{ tone, status: status[tone], text: lines[event] }]))
+}
 
 type Tone = 'muted' | 'dir' | 'key' | 'pass' | 'fail' | 'copy'
 type Segment = string | readonly [text: string, tone: Tone]
@@ -587,8 +616,10 @@ function build() {
       case 'pwd':
         return say(copy.pwd)
       case 'sudo':
+        milestone('sudo')
         return say(copy.sudo)
       case 'rm':
+        milestone('rm')
         return say(copy.rm)
       case 'sky':
         return background(sky(args[0]))
@@ -754,6 +785,7 @@ function build() {
         hide(copy.ghostCommand.seek, () => {
           // 終端機關著時（觸控裝置）也記下來，下次開啟看得到。
           say(copy.ghostCommand.found)
+          milestone('ghost')
           unlock('seeker')
           scrollEnd()
         }),
@@ -935,6 +967,7 @@ function build() {
       else {
         guide = undefined
         say(copy.tour.done, 'key')
+        milestone('tour')
       }
       scrollEnd()
     })
@@ -1066,7 +1099,9 @@ function build() {
   const found = createFound()
 
   function unlock(egg: Egg) {
-    if (found.add(egg)) say(copy.hidden.found(copy.achievements.names[egg]), 'muted')
+    if (!found.add(egg)) return
+    say(copy.hidden.found(copy.achievements.names[egg]), 'muted')
+    if (found.found.size === EGGS.length) milestone('eggs')
   }
 
   function achievements() {
@@ -1150,6 +1185,7 @@ function build() {
     if (value.trim() && past.at(-1) !== value) past.push(value)
     cursor = past.length
     draft = ''
+    if (value.trim()) milestone('command')
     if (!followTour(value)) run(value)
     stretch()
     scrollEnd()
@@ -1386,6 +1422,7 @@ function build() {
       viewport?.addEventListener('resize', fit)
       viewport?.addEventListener('scroll', fit)
       dialog.showModal()
+      milestone('opened')
       input.focus({ preventScroll: true })
       scrollEnd()
       if (reduced.matches) return

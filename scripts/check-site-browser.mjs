@@ -5,7 +5,8 @@
  *   3. 非中文頁（`<html lang>` 不是 zh）執行後的 DOM 不含中文字（標了中文 `lang` 的元素除外）：
  *      捲過整頁之後掃描一次，再依序觸發能自動觸發的主要互動（觀測面板、四個展示的每個情境、貢獻格子的幽靈、
  *      展開所有細節），每一步之後各掃描一次。互動與掃描的程式在 lib/runtime-text.mjs。
- *   4. 有終端機入口的頁面在 console 印出提示剛好一次，內容與頁面語言相符；沒有入口的頁面（404）什麼都不印。
+ *   4. 有終端機入口的頁面載入時在 console 印出提示剛好一次，內容與頁面語言相符；沒有入口的頁面（404）什麼都不印。
+ *      接著操作終端機（中文頁只執行終端機的那幾步）：每個事件發生的那一步各多印一行，語言相符、不重複，也沒有別的訊息。
  *      只看 log、info、debug：console.warn 可能來自環境（例如沒有 WebGL），不列入。
  *
  * 每種寬度各開一個瀏覽器同時檢查，彼此不共用分頁與設定檔；一頁檢查完才印出那一頁的結果，所以不同寬度的順序不固定。
@@ -54,7 +55,29 @@ const HINT = {
   en: ['PASS  Opened DevTools', 'PASS  Reads the console', 'SKIP  Terminal not opened yet (press / to open)'],
 }
 
-/** 檢查一頁印出的訊息，回傳問題清單；`hasTerminal` 是頁面上有沒有終端機的入口。 */
+/** 終端機各事件在 console 多印的那一行，鍵與 lib/runtime-text.mjs 的 `consoleLog` 相同。 */
+const EVENTS = {
+  zh: {
+    opened: '  PASS  開了終端機',
+    command: '  PASS  下了第一個指令',
+    tour: '  PASS  走完導覽',
+    ghost: '  PASS  找到幽靈',
+    eggs: '  PASS  彩蛋全部找到',
+    sudo: '  WARN  有人想 sudo',
+    rm: '  FAIL  rm 沒有成功（這是好事）',
+  },
+  en: {
+    opened: '  PASS  Terminal opened',
+    command: '  PASS  Ran a first command',
+    tour: '  PASS  Finished the tour',
+    ghost: '  PASS  Found the ghost',
+    eggs: '  PASS  Found every Easter egg',
+    sudo: '  WARN  Someone tried sudo',
+    rm: '  FAIL  rm did not work (good)',
+  },
+}
+
+/** 檢查一頁載入時印出的訊息，回傳問題清單；`hasTerminal` 是頁面上有沒有終端機的入口。 */
 function hintProblems(logs, lang, hasTerminal) {
   const expected = hasTerminal ? 1 : 0
   if (logs.length !== expected) return [`應該印出 ${expected} 則，實際 ${logs.length} 則`, ...logs]
@@ -196,43 +219,65 @@ async function checkWidth(server, paths, width) {
       } else {
         report(`PASS ${label}：沒有橫向捲動`)
       }
-      // 非中文頁：執行後的 DOM 不含中文字。互動會改變捲動位置與畫面狀態，所以放在橫向捲動的量測之後。
+      // 載入時的訊息：在操作頁面之前檢查。
       const lang = await evaluate('document.documentElement.lang')
-      if (!/^zh\b/i.test(lang)) {
-        const problems = []
-        const notes = []
-        const scan = async (when) => {
-          const result = await evaluate(SCAN)
-          if (result.count > 0) problems.push({ when, ...result })
+      const hasTerminal = await evaluate('document.querySelector("[data-term-open]") !== null')
+      const hint = hintProblems(logs, lang, hasTerminal)
+      if (hint.length > 0) {
+        failed += 1
+        report(`FAIL ${label}：載入時 console 印出的訊息不正確（lang="${lang}"）`)
+        for (const problem of hint) report(`     ${problem}`)
+      } else {
+        report(`PASS ${label}：${hasTerminal ? 'console 印出終端機提示一次，內容與語言相符' : '沒有終端機，console 沒有印出訊息'}`)
+      }
+
+      // 互動：非中文頁執行全部，每一步之後確認執行後的 DOM 不含中文字；中文頁只執行終端機的步驟，檢查 console 的紀錄。
+      // 互動會改變捲動位置與畫面狀態，所以放在橫向捲動的量測之後。
+      const chinese = /^zh\b/i.test(lang)
+      const interactions = chinese ? INTERACTIONS.filter((step) => hasTerminal && step.consoleLog) : INTERACTIONS
+      const problems = []
+      const notes = []
+      const events = []
+      const scan = async (when) => {
+        if (chinese) return
+        const result = await evaluate(SCAN)
+        if (result.count > 0) problems.push({ when, ...result })
+      }
+      // 彩蛋進度存在瀏覽器裡，同一個瀏覽器先檢查過的頁面會留下來；清掉才會再發生「全部找到」。
+      await evaluate('localStorage.clear()')
+      const touch = await evaluate('matchMedia("(pointer: coarse)").matches')
+      await scan('捲過整頁之後')
+      for (const step of interactions) {
+        const printed = logs.length
+        const note = await evaluate(interaction(step)).catch((error) => `略過：執行失敗（${error.message}）`)
+        if (typeof note === 'string' && note.startsWith('略過')) problems.push({ when: step.name, count: 0, sample: [note] })
+        notes.push(note)
+        await scan(`${step.name}（${note}）`)
+        const expected = (touch && step.touchLog ? step.touchLog : step.consoleLog ?? []).map((event) => EVENTS[lang.split('-')[0]]?.[event] ?? event)
+        const actual = logs.slice(printed)
+        if (actual.join('\n') !== expected.join('\n')) {
+          events.push(`${step.name}：應該印出「${expected.join('｜')}」，實際「${actual.join('｜')}」`)
         }
-        await scan('捲過整頁之後')
-        for (const step of INTERACTIONS) {
-          const note = await evaluate(interaction(step)).catch((error) => `略過：執行失敗（${error.message}）`)
-          if (typeof note === 'string' && note.startsWith('略過')) problems.push({ when: step.name, count: 0, sample: [note] })
-          notes.push(note)
-          await scan(`${step.name}（${note}）`)
-        }
+      }
+      if (interactions.length > 0) {
         if (problems.length > 0) {
           failed += 1
-          report(`FAIL ${label}：執行後的頁面有中文字或互動無法執行（lang="${lang}"）`)
+          report(`FAIL ${label}：${chinese ? '' : '執行後的頁面有中文字或'}互動無法執行（lang="${lang}"）`)
           for (const problem of problems) {
             report(`     ${problem.when}${problem.count ? `：${problem.count} 處` : ''}`)
             for (const item of problem.sample) report(`       ${item}`)
           }
         } else {
-          report(`PASS ${label}：載入與 ${INTERACTIONS.length} 組互動之後都沒有中文字`)
+          report(`PASS ${label}：${chinese ? '' : '載入與 '}${interactions.length} 組互動${chinese ? '都能執行' : '之後都沒有中文字'}`)
           report(`     ${notes.join('；')}`)
         }
-      }
-
-      const hasTerminal = await evaluate('document.querySelector("[data-term-open]") !== null')
-      const hint = hintProblems(logs, lang, hasTerminal)
-      if (hint.length > 0) {
-        failed += 1
-        report(`FAIL ${label}：console 的終端機提示不正確（lang="${lang}"）`)
-        for (const problem of hint) report(`     ${problem}`)
-      } else {
-        report(`PASS ${label}：${hasTerminal ? 'console 印出終端機提示一次，內容與語言相符' : '沒有終端機，console 沒有印出訊息'}`)
+        if (events.length > 0) {
+          failed += 1
+          report(`FAIL ${label}：操作終端機時 console 的紀錄不正確（lang="${lang}"）`)
+          for (const problem of events) report(`     ${problem}`)
+        } else {
+          report(`PASS ${label}：終端機的每個事件在 console 各印一行，語言相符、沒有重複`)
+        }
       }
 
       const unique = [...new Set(errors)]

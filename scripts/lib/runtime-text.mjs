@@ -6,6 +6,9 @@
  * - INTERACTIONS：能自動觸發的主要互動，依序執行，每一步之後各掃描一次。每一步是頁面內執行的 async 函式本體，
  *   回傳一段說明（例如按了幾個按鈕）；找不到該區塊時回傳「略過」開頭的說明，由呼叫端記成失敗。
  *
+ * 帶 `consoleLog` 的步驟（終端機）另外列出這一步會讓瀏覽器 console 依序多印哪幾件事，由呼叫端比對；
+ * 中文頁也執行這幾步，確認兩種語言各印各的文字。`touchLog` 是觸控裝置上不同時的清單。
+ *
  * 互動以 element.click() 與合成的指標事件觸發，不依賴元素是否在畫面內，也不需要真的移動滑鼠。
  */
 
@@ -249,6 +252,7 @@ export const INTERACTIONS = [
   },
   {
     name: '終端機：每一個指令，含用法說明、找不到與藏起來的',
+    consoleLog: ['opened', 'command', 'sudo', 'rm'],
     run: `
       const button = document.querySelector('.ending-term')
       if (!button) return '略過：找不到終端機按鈕'
@@ -269,7 +273,8 @@ export const INTERACTIONS = [
       const stay = ['help', 'ls', 'ls -a', 'ls projects', 'ls role', 'ls nope', 'cd ..', 'cd nope', 'cd ghost.txt', 'cd a b',
         'whoami', 'contact', 'cat', 'cat ghost.txt', 'cat llms.txt', 'cat .env', 'cat projects', 'cat nope',
         ...names.map((name) => 'cat projects/' + name), 'ghost', 'ghost x', 'ghost goto', 'ghost goto abc', 'ghost hint', 'git log', 'git push',
-        'pwd', 'sudo rm', 'rm -rf /', 'nope', 'sky', 'sky 2026-02-30', 'sky 3000-01-01', 'moon', 'open', 'open nope', 'flow', 'neofetch', 'pip install nope', install,
+        // sudo 與 rm 各打兩次：console 的紀錄只能各有一行。
+        'pwd', 'sudo rm', 'rm -rf /', 'sudo', 'rm', 'nope', 'sky', 'sky 2026-02-30', 'sky 3000-01-01', 'moon', 'open', 'open nope', 'flow', 'neofetch', 'pip install nope', install,
         'ghostsay', 'ghostsay hello', 'ghostsay ' + 'x'.repeat(60), 'vim', 'emacs', 'nano', 'code', 'claude', 'codex', 'achievements',
         'man', 'man sky', 'man pip', 'man nope', 'man vim', 'history', 'date', 'test']
       const silent = []
@@ -328,6 +333,8 @@ export const INTERACTIONS = [
   {
     // 位置是隨機的，但不會連續兩次相同：一直換到四處都出現過為止，不需要另外提供指定位置的做法。
     name: '終端機：找幽靈，四個位置都躲過、提示、找到與成就',
+    // 前一步已經找到其他彩蛋，這裡找到最後一個。
+    consoleLog: ['ghost', 'eggs'],
     run: `${TERMINAL}
       if (!await openTerminal()) return '略過：終端機沒有開啟'
       // 記錄有行數上限，前面的步驟可能已經填滿；清空後才能以行數判斷有沒有印出來。
@@ -383,6 +390,8 @@ export const INTERACTIONS = [
   },
   {
     name: '終端機：導覽，走完五步、三種離開的方式',
+    consoleLog: ['tour'],
+    touchLog: [],
     run: `${TERMINAL}
       if (!await openTerminal()) return '略過：終端機沒有開啟'
       // 記錄有行數上限，前面的步驟可能已經填滿；清空後才能以行數判斷有沒有印出來。
