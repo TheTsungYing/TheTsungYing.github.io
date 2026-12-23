@@ -8,6 +8,7 @@
  *   同一個 `<dialog>` 關掉後改以 show() 開啟，縮成貼齊畫面底部的一條，頁面恢復可捲動、可操作，焦點留在輸入列。
  *   用原生的非 modal 對話框，頁面的 inert、最上層與 backdrop 都由瀏覽器解除，不必自己模擬。
  *   放不進停靠高度的輸出與標題列的展開按鈕會回到完整大小（modal）。觸控裝置不停靠，關閉後再前往。
+ * - `tour` 把五個指令依序填進輸入列，由訪客自己送出；送出別的指令、`q` 或關閉終端機就結束。進度只在記憶體裡。
  * - 前往一律用一般的頁內連結，網址、捲動與焦點起點都沿用瀏覽器原生的行為。
  * - 輸入與輸出一律是純文字（textContent），不解讀 HTML、不執行；除了動態載入的模組與圖片，只有 `cat llms.txt` 會向同源取得本站該語言的 llms.txt。
  * - 開啟、關閉、停靠與展開各在 200ms 內播完；偏好減少動態效果時直接出現與消失，幽靈不移動。
@@ -60,7 +61,7 @@ const MAX_LINES = 400
 const EASE_OUT = 'cubic-bezier(0.16, 1, 0.3, 1)'
 const COMMANDS = [
   'help', 'ls', 'cd', 'whoami', 'contact', 'cat', 'ghost', 'feed', 'git', 'clear', 'exit', 'pwd',
-  'sky', 'moon', 'open', 'flow', 'neofetch', 'test', 'ghostsay', 'man', 'history', 'date',
+  'sky', 'moon', 'open', 'flow', 'neofetch', 'test', 'ghostsay', 'man', 'history', 'date', 'tour',
 ] as const
 /** `sky` 後面可以接的動作；其他的當作日期。 */
 const SKY_ACTIONS = ['night', 'now', 'meteor'] as const
@@ -298,6 +299,11 @@ function build() {
   /** 最近一次送出的指令在記錄裡的那一行，以及它是否操控了頁面。 */
   let lastEcho: HTMLElement | undefined
   let departed = false
+  /** 最近一個指令還沒做完的部分：動態載入後才印的輸出，以及停靠的轉場。導覽等它們結束才說下一步。 */
+  let work: Promise<unknown> = Promise.resolve()
+  let docking: Promise<unknown> = Promise.resolve()
+  /** 進行中的導覽，每一次 `tour` 是一個新的物件；`at` 是目前這一步的位置，`waiting` 是這一步已送出、還沒說下一步。 */
+  let guide: { readonly commands: readonly string[]; at: number; waiting?: boolean } | undefined
   let entering: Animation[] = []
   /** 目前這一輪 `test` 的編號；`clear` 或再執行一次 `test` 時加一，舊一輪剩下的輸出就不再印出。 */
   let testRun = 0
@@ -424,7 +430,7 @@ function build() {
     }
     const place = resolve(path)
     if (place.kind === 'file') return copy.cat.ghost.forEach((text) => say(text))
-    if (place.kind === 'llms') return void showLlms()
+    if (place.kind === 'llms') return background(showLlms())
     if (place.kind === 'project') return background(showProject(place.name))
     if (place.kind === 'home' || place.kind === 'section') {
       return say(copy.cat.directory(path))
@@ -519,7 +525,7 @@ function build() {
       if (docked) input.focus({ preventScroll: true })
     }
     if (docked) return act()
-    void dock().then(() => {
+    docking = dock().then(() => {
       // 轉場途中被關掉或展開時不再移動頁面。
       if (docked && !closing) act()
       else leaving = false
@@ -599,7 +605,9 @@ function build() {
       case 'history':
         return history()
       case 'date':
-        return void date()
+        return background(date())
+      case 'tour':
+        return startTour()
       case 'test':
         return test()
       case 'ghostsay':
@@ -626,7 +634,7 @@ function build() {
 
   /** 非同步指令：動態載入失敗（例如頁面開著時網站剛好重新部署）時回一句，終端機照常可用。 */
   const background = (task: Promise<unknown>) => {
-    void task.catch(() => print(() => say(copy.loadFailed, 'muted')))
+    work = task.catch(() => print(() => say(copy.loadFailed, 'muted')))
   }
 
   const placeName = (atTaichung: boolean) => (atTaichung ? copy.places.taichung : copy.places.device)
@@ -864,6 +872,75 @@ function build() {
     })
   }
 
+  // —— I 批：導覽 ——
+
+  /** 導覽的五個指令，順序與 `copy.tour.steps` 相同；區塊與專案名稱取自頁面。 */
+  function tourCommands() {
+    const folder = copy.sections.find((section) => section.id === 'projects')?.name ?? ''
+    return [`ls ${folder}`, `open ${projects()[0]?.name ?? ''}`, 'flow play', 'sky night', 'sky meteor']
+  }
+
+  /** 填進這一步的指令並全選：按 Enter 直接送出，照說明打 q（或別的指令）會取代它，不必先清除。 */
+  function fillStep(command: string) {
+    fill(command)
+    input.select()
+  }
+
+  /** 說明目前這一步並預填指令；訪客已經開始打別的字時不蓋掉。 */
+  function showStep() {
+    if (!guide) return
+    const { commands, at } = guide
+    say(copy.tour.step(at + 1, commands.length, copy.tour.steps[at]), 'key')
+    if (!input.value) fillStep(commands[at])
+  }
+
+  function startTour() {
+    if (coarse.matches) return say(copy.tour.touch)
+    guide = { commands: tourCommands(), at: 0 }
+    showStep()
+  }
+
+  function endTour() {
+    if (!guide) return
+    // 還留在輸入列裡的預填指令不是訪客打的，一起收走。
+    if (input.value === guide.commands[guide.at]) input.value = ''
+    guide = undefined
+    say(copy.tour.ended, 'muted')
+  }
+
+  /** 送出一行時由導覽先看：照預填的送出就執行並進到下一步，其他的結束導覽。不屬於導覽時回傳 false。 */
+  function followTour(value: string) {
+    if (!guide) return false
+    const tour = guide
+    const command = value.trim()
+    if (!command) {
+      if (!tour.waiting) fillStep(tour.commands[tour.at])
+      return true
+    }
+    if (command === 'q') {
+      endTour()
+      return true
+    }
+    const onTrack = !tour.waiting && command.split(/\s+/).join(' ').toLowerCase() === tour.commands[tour.at]
+    if (onTrack) tour.waiting = true
+    else guide = undefined
+    run(value)
+    // 指令的輸出與停靠都結束之後才接著說，順序才對；失敗的步驟照該指令的回應印出，一樣往下走。
+    void work.then(() => docking).then(() => {
+      // 等待期間關掉了終端機、送出了別的指令，或重新開始了導覽。
+      if (guide !== (onTrack ? tour : undefined)) return
+      tour.waiting = false
+      if (!onTrack) say(copy.tour.ended, 'muted')
+      else if (++tour.at < tour.commands.length) showStep()
+      else {
+        guide = undefined
+        say(copy.tour.done, 'key')
+      }
+      scrollEnd()
+    })
+    return true
+  }
+
   // —— F 批：工程師會想打的 ——
 
   function neofetch() {
@@ -944,12 +1021,16 @@ function build() {
     say(copy.test.heading)
     const run = ++testRun
     let failed = false
+    let finish = () => {}
+    background(new Promise<void>((resolve) => {
+      finish = resolve
+    }))
     const step = (index: number) => {
-      if (run !== testRun) return
+      if (run !== testRun) return finish()
       const id = checkOrder[index]
       if (id === undefined) {
         print(() => say(failed ? copy.test.someFail : copy.test.allPass, 'muted'))
-        return
+        return finish()
       }
       let problems: readonly string[]
       try {
@@ -997,6 +1078,13 @@ function build() {
   }
 
   // —— 輸入 ——
+
+  /** 把指令填進輸入列，不送出。 */
+  function fill(command: string) {
+    input.value = command
+    input.setSelectionRange(command.length, command.length)
+    cursor = past.length
+  }
 
   function recall(step: number) {
     if (!past.length) return
@@ -1062,7 +1150,7 @@ function build() {
     if (value.trim() && past.at(-1) !== value) past.push(value)
     cursor = past.length
     draft = ''
-    run(value)
+    if (!followTour(value)) run(value)
     stretch()
     scrollEnd()
   })
@@ -1173,6 +1261,7 @@ function build() {
     if (settled) return
     settled = true
     leaving = false
+    endTour()
     docked = false
     dialog.removeAttribute('data-docked')
     viewport?.removeEventListener('resize', fit)
@@ -1273,15 +1362,13 @@ function build() {
   })
 
   say(copy.welcome[0])
-  say(copy.welcome[1], 'muted')
+  say(coarse.matches ? copy.welcomeTouch : copy.welcome[1], 'muted')
 
   return {
     open(from: Element | null, command?: string) {
       // 從帶指令的入口開啟時，把指令填進輸入列，由訪客自己按 Enter 送出。
       if (command !== undefined) {
-        input.value = command
-        input.setSelectionRange(command.length, command.length)
-        cursor = past.length
+        fill(command)
       }
       if (dialog.open) {
         // 停靠時從頁面回到輸入列：之後關閉就回到剛才的元素。

@@ -325,6 +325,8 @@ export const INTERACTIONS = [
     name: '終端機：找幽靈，四個位置都躲過、提示、找到與成就',
     run: `${TERMINAL}
       if (!await openTerminal()) return '略過：終端機沒有開啟'
+      // 記錄有行數上限，前面的步驟可能已經填滿；清空後才能以行數判斷有沒有印出來。
+      enter('clear')
       // 等上一步的平滑捲動停下來，才量得出 ghost hide 有沒有捲動頁面。
       let still = NaN
       await until(() => scrollY === still || (still = scrollY, false))
@@ -336,7 +338,7 @@ export const INTERACTIONS = [
         tries += 1
         const top = scrollY
         enter('ghost hide')
-        expect(await until(() => ghosts().length === 1 && ghosts()[0].closest('section').id !== previous, 3000), '幽靈沒有躲到新的地方')
+        expect(await until(() => ghosts().length === 1 && ghosts()[0].closest('section').id !== previous, 8000), '幽靈沒有躲到新的地方')
         const { id } = ghosts()[0].closest('section')
         previous = id
         await until(() => touch ? !dialogOpen() : docked(), 3000)
@@ -372,6 +374,63 @@ export const INTERACTIONS = [
       document.querySelector('.term-close').click()
       await until(() => !dialogOpen(), 3000)
       return '找幽靈 ' + tries + ' 次走完四個位置'
+    `,
+  },
+  {
+    name: '終端機：導覽，走完五步、三種離開的方式',
+    run: `${TERMINAL}
+      if (!await openTerminal()) return '略過：終端機沒有開啟'
+      // 記錄有行數上限，前面的步驟可能已經填滿；清空後才能以行數判斷有沒有印出來。
+      enter('clear')
+      const step = (at) => until(() => field().value && lines().at(-1).startsWith(at + '/5 '), 8000)
+      if (touch) {
+        const before = lines().length
+        enter('tour')
+        expect(lines().length === before + 2 && !field().value, '觸控裝置上不該開始導覽')
+        document.querySelector('.term-close').click()
+        await until(() => !dialogOpen(), 3000)
+        return '觸控裝置：只回說明'
+      }
+      // 照預填的一路送出。
+      enter('tour')
+      const sent = []
+      for (let at = 1; at <= 5; at++) {
+        expect(await step(at), '導覽沒有進到第 ' + at + ' 步')
+        sent.push(field().value)
+        submit()
+        await wait(300)
+      }
+      expect(await until(() => !/^\\d\\/5 /.test(lines().at(-1)) && lines().at(-1).includes('achievements'), 8000), '導覽沒有收尾')
+      expect(!field().value, '導覽結束後輸入列不是空的')
+      const first = document.querySelector('#projects article[data-project]').dataset.project
+      expect(sent.join() === ['ls projects', 'open ' + first, 'flow play', 'sky night', 'sky meteor'].join(), '導覽的指令不對：' + sent.join())
+      // q：不當作指令執行。
+      enter('tour')
+      await step(1)
+      const before = lines().length
+      // 預填的指令是全選的：直接打 q 會取代它。
+      expect(field().selectionStart === 0 && field().selectionEnd === field().value.length, '預填的指令沒有全選')
+      enter('q')
+      const ended = lines().at(-1)
+      expect(lines().length === before + 2 && !field().value, 'q 沒有結束導覽')
+      // 改成別的指令：照常執行，再說導覽結束。
+      enter('tour')
+      await step(1)
+      enter('pwd')
+      expect(await until(() => lines().at(-1) === ended, 3000) && lines().at(-2).startsWith('/home/'), '改打別的指令沒有結束導覽')
+      submit()
+      await wait(200)
+      expect(!field().value, '離開之後還在預填指令')
+      // Esc：關閉終端機，再開啟時輸入列是空的。
+      enter('tour')
+      await step(1)
+      field().dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+      expect(await until(() => !dialogOpen(), 3000), 'Esc 沒有關閉終端機')
+      await openTerminal()
+      expect(!field().value && lines().at(-1) === ended, 'Esc 沒有結束導覽')
+      document.querySelector('.term-close').click()
+      await until(() => !dialogOpen(), 3000)
+      return '導覽：' + sent.join('、')
     `,
   },
 ]

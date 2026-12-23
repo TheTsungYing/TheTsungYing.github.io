@@ -32,12 +32,14 @@ export const terminal = {
   llmsPath: '/en/llms.txt',
   feedProject: 'bettabyte' satisfies ProjectSlug,
 
-  welcome: ['You found it. Every command here actually works.', 'Type help to see what you can do. Esc or exit to leave.'],
+  welcome: ['You found it. Every command here actually works.', "First time here? Type tour and I'll show you around. help lists everything. Esc or exit to leave."],
+  welcomeTouch: 'Type help to see what you can do. Esc or exit to leave.',
 
   help: {
     heading: 'Commands:',
     rows: [
       ['help', 'List the commands (this one)'],
+      ['tour', 'Five commands, typed by you, with a guide'],
       ['ls', "See what's here"],
       ['cd <section>', 'Go to that section; cd ~ goes back to the top'],
       ['whoami', "Who you are, and who I am while we're at it"],
@@ -222,6 +224,14 @@ export const terminal = {
     still: 'Reduced motion is on, so the workflow diagram shows its finished state right away.',
     usage: 'flow takes one word, play: flow play',
     missing: 'There is no workflow diagram on this page.',
+  },
+
+  tour: {
+    step: (at: number, total: number, text: string) => `${at}/${total} ${text} Enter runs it, q quits.`,
+    steps: ['See the projects.', 'Open the first one.', 'Replay the workflow diagram.', 'Turn the sky to night.', 'Send a meteor.'],
+    done: "That's the tour, and you ran every command yourself. help has more; achievements tracks Easter eggs.",
+    ended: 'Tour over. Type tour to go again.',
+    touch: "The tour needs the page and the keyboard side by side, and a touch screen can't fit both. Type help and pick something to try.",
   },
 
   neofetch: {

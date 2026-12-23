@@ -38,12 +38,15 @@ export const terminal = {
   /** `feed` 前往的專案。 */
   feedProject: 'bettabyte' satisfies ProjectSlug,
 
-  welcome: ['你找到了。這裡的每一個指令都是真的能用的。','輸入 help 看看有什麼，Esc 或 exit 離開。'],
+  welcome: ['你找到了。這裡的每一個指令都是真的能用的。', '第一次來就打 tour，帶你走一圈；help 列出全部指令，Esc 或 exit 離開。'],
+  /** 觸控裝置上的第二行：導覽在那裡不能用，不提。 */
+  welcomeTouch: '輸入 help 看看有什麼，Esc 或 exit 離開。',
 
   help: {
     heading: '可以用的指令：',
     rows: [
       ['help', '列出指令（就是這個）'],
+      ['tour', '帶你親手下五個指令'],
       ['ls', '看看這裡有什麼'],
       ['cd <區塊>', '前往那一區；cd ~ 回到最上面'],
       ['whoami', '你是誰，順便介紹我'],
@@ -244,6 +247,16 @@ export const terminal = {
     still: '減少動態效果開著，流程圖直接顯示完成的樣子。',
     usage: 'flow 後面接 play',
     missing: '這一頁沒有流程圖。',
+  },
+
+  /** `tour`：帶訪客依序送出五個指令。每一步寫短一點，320px 寬停靠時連同預填的指令要看得到。 */
+  tour: {
+    step: (at: number, total: number, text: string) => `${at}/${total} ${text}按 Enter 執行，q 離開。`,
+    /** 依序對應 terminal.ts 的 tourCommands()。 */
+    steps: ['看看有哪些專案。', '打開第一個專案。', '重播開發流程圖。', '把天空切到夜晚。', '放一顆流星。'],
+    done: '走完了，指令都是你自己下的。help 還有更多，彩蛋進度看 achievements。',
+    ended: '導覽結束，想再走一次就打 tour。',
+    touch: '導覽要一邊看頁面一邊打指令，觸控裝置的螢幕放不下。打 help 挑一個試試吧。',
   },
 
   neofetch: {
