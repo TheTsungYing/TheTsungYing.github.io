@@ -342,3 +342,15 @@ export const terminal = {
     memoryOnly: '（這個瀏覽器不能儲存，進度只到關掉這一頁為止）',
   },
 } as const
+
+/**
+ * 頁面載入時印在瀏覽器 console 的一段（src/sections/terminal/consoleHint.ts 於建置時組字）。
+ * 每一行在印出的當下都成立：看得到它的人開了 DevTools，而終端機還沒開過。
+ */
+export const consoleHint = {
+  command: '$ test visitor',
+  pass: terminal.test.pass,
+  passed: ['打開了 DevTools', '會看 console'],
+  skip: 'SKIP',
+  skipped: '還沒開終端機（按 / 開啟）',
+} as const

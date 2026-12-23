@@ -5,6 +5,8 @@
  *   3. 非中文頁（`<html lang>` 不是 zh）執行後的 DOM 不含中文字（標了中文 `lang` 的元素除外）：
  *      捲過整頁之後掃描一次，再依序觸發能自動觸發的主要互動（觀測面板、四個展示的每個情境、貢獻格子的幽靈、
  *      展開所有細節），每一步之後各掃描一次。互動與掃描的程式在 lib/runtime-text.mjs。
+ *   4. 有終端機入口的頁面在 console 印出提示剛好一次，內容與頁面語言相符；沒有入口的頁面（404）什麼都不印。
+ *      只看 log、info、debug：console.warn 可能來自環境（例如沒有 WebGL），不列入。
  *
  * 每種寬度各開一個瀏覽器同時檢查，彼此不共用分頁與設定檔；一頁檢查完才印出那一頁的結果，所以不同寬度的順序不固定。
  *
@@ -38,6 +40,35 @@ async function pages() {
     .toSorted()
 }
 
+/** console 訊息去掉格式後的純文字：`%c` 移除、`%%` 還原，樣式參數不列入。 */
+function plainText(args) {
+  const [template, ...rest] = args.map((arg) => String(arg.value ?? arg.description ?? ''))
+  if (template === undefined) return ''
+  const styles = template.match(/%[%c]/g)?.filter((token) => token === '%c').length ?? 0
+  return [template.replace(/%([%c])/g, (_, token) => (token === '%' ? '%' : '')), ...rest.slice(styles)].join(' ')
+}
+
+/** 各語言提示裡的測試結果；幽靈與指令每種語言相同。 */
+const HINT = {
+  zh: ['PASS  打開了 DevTools', 'PASS  會看 console', 'SKIP  還沒開終端機（按 / 開啟）'],
+  en: ['PASS  Opened DevTools', 'PASS  Reads the console', 'SKIP  Terminal not opened yet (press / to open)'],
+}
+
+/** 檢查一頁印出的訊息，回傳問題清單；`hasTerminal` 是頁面上有沒有終端機的入口。 */
+function hintProblems(logs, lang, hasTerminal) {
+  const expected = hasTerminal ? 1 : 0
+  if (logs.length !== expected) return [`應該印出 ${expected} 則，實際 ${logs.length} 則`, ...logs]
+  if (!hasTerminal) return []
+  const [text] = logs
+  const results = HINT[lang.split('-')[0]]
+  if (!results) return [`沒有 lang="${lang}" 的預期內容，請補上`]
+  const problems = ['.-----.', '$ test visitor', ...results]
+    .filter((line) => !text.split('\n').some((actual) => actual.trim() === line))
+    .map((line) => `缺少「${line}」`)
+  if (!/^zh\b/i.test(lang) && /[\p{Script=Han}\u3000-\u303f\uff00-\uffef]/u.test(text)) problems.push('含有中文字')
+  return problems.length > 0 ? [...problems, text] : []
+}
+
 /** 以自己的瀏覽器檢查一種寬度的每一頁，回傳沒有通過的項數。 */
 async function checkWidth(server, paths, width) {
   const browser = await launchBrowser()
@@ -46,6 +77,7 @@ async function checkWidth(server, paths, width) {
   try {
     const { page, evaluate, listeners, sessionId } = browser
     const errors = []
+    const logs = []
     listeners.add((message) => {
       if (message.sessionId !== sessionId) return
       if (message.method === 'Runtime.exceptionThrown') {
@@ -54,6 +86,9 @@ async function checkWidth(server, paths, width) {
       }
       if (message.method === 'Runtime.consoleAPICalled' && ['error', 'assert'].includes(message.params.type)) {
         errors.push(message.params.args.map((arg) => arg.value ?? arg.description ?? '').join(' '))
+      }
+      if (message.method === 'Runtime.consoleAPICalled' && ['log', 'info', 'debug'].includes(message.params.type)) {
+        logs.push(plainText(message.params.args))
       }
       if (message.method === 'Log.entryAdded' && message.params.entry.level === 'error') {
         const { text, url } = message.params.entry
@@ -68,6 +103,7 @@ async function checkWidth(server, paths, width) {
     for (const path of paths) {
       current = path
       errors.length = 0
+      logs.length = 0
       const lines = []
       const report = (line) => lines.push(line)
       await page('Emulation.setDeviceMetricsOverride', { width, height: HEIGHT, deviceScaleFactor: 1, mobile: width < 768 })
@@ -187,6 +223,16 @@ async function checkWidth(server, paths, width) {
           report(`PASS ${label}：載入與 ${INTERACTIONS.length} 組互動之後都沒有中文字`)
           report(`     ${notes.join('；')}`)
         }
+      }
+
+      const hasTerminal = await evaluate('document.querySelector("[data-term-open]") !== null')
+      const hint = hintProblems(logs, lang, hasTerminal)
+      if (hint.length > 0) {
+        failed += 1
+        report(`FAIL ${label}：console 的終端機提示不正確（lang="${lang}"）`)
+        for (const problem of hint) report(`     ${problem}`)
+      } else {
+        report(`PASS ${label}：${hasTerminal ? 'console 印出終端機提示一次，內容與語言相符' : '沒有終端機，console 沒有印出訊息'}`)
       }
 
       const unique = [...new Set(errors)]

@@ -3,6 +3,7 @@ import { ProfileLinks } from '../components/ProfileLinks'
 import type { SiteContent } from '../data/content'
 import { container, link } from '../styles/classes'
 import type { BuildInfo } from './buildInfo'
+import { consoleHintArgs } from './terminal/consoleHint'
 import './footer.css'
 
 /** commit 結尾的一行 trailer。欄寬不夠時只在冒號後換行。 */
@@ -50,6 +51,7 @@ function BuildLine({
  * 連結下方一行是建置時 HEAD 提交的日期與短代碼；取不到時（build 為 undefined）不輸出。
  * 回到頂端是幽靈加上細線箭頭；點擊時幽靈往上飄走再回到頁首（backToTop.ts），
  * 停用 JS 或偏好減少動態效果時是一般的頁內連結。
+ * `data-console` 是 launcher.ts 要印在瀏覽器 console 的內容，只在有終端機的語言輸出。
  */
 export function SiteFooter({
   content,
@@ -61,7 +63,11 @@ export function SiteFooter({
   const { site, emailHref, sourceRepository } = content
   const { buildInfoLabels, contactLabels, footerLabels, phrasing } = content.labels
   return (
-    <footer className="site-ending border-t border-line bg-horizon" data-reveal="pen">
+    <footer
+      className="site-ending border-t border-line bg-horizon"
+      data-reveal="pen"
+      data-console={content.terminal && JSON.stringify(consoleHintArgs(content.terminal))}
+    >
       <div className={`${container} ending-layout`}>
         <div className="ending-identity" data-reveal-item="">
           <div className="ending-sign">

@@ -314,3 +314,11 @@ export const terminal = {
     memoryOnly: "(This browser can't save your progress, so it only lasts until you close this page.)",
   },
 } as const satisfies Localized<typeof zh.terminal>
+
+export const consoleHint = {
+  command: '$ test visitor',
+  pass: terminal.test.pass,
+  passed: ['Opened DevTools', 'Reads the console'],
+  skip: 'SKIP',
+  skipped: 'Terminal not opened yet (press / to open)',
+} as const satisfies Localized<typeof zh.consoleHint>

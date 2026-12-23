@@ -9,6 +9,8 @@
  *   終端機停靠在畫面底部（`data-docked`）時，只要焦點不在能打字的欄位，就把焦點帶回它的輸入列；
  *   單選鈕、核取方塊與滑桿不能打字，不擋。
  *
+ * 確認可以開啟之後，往瀏覽器的 console 印一次提示（頁尾的 `data-console`，內容見 consoleHint.ts）。
+ *
  * 終端機本體（terminal.ts 與它的樣式）在第一次開啟時才下載，文字只下載頁面語言的那一份。
  */
 import type { TerminalText } from './terminal'
@@ -69,4 +71,8 @@ export function startTerminal() {
     event.preventDefault()
     open(document.activeElement)
   })
+
+  // 直接解析而不用 text.ts 的 readText()：那個模組在另一個檔案，會讓首次載入多一個請求。
+  const hint = document.querySelector<HTMLElement>('[data-console]')?.dataset.console
+  if (hint) console.log(...(JSON.parse(hint) as string[]))
 }

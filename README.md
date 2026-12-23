@@ -24,7 +24,7 @@ TsungYing 的個人作品集網站，以 Astro、React（只在建置時渲染�
 兩支檢查都讀 `npm run build` 產生的 `dist/`，只依賴 Node.js 內建模組，任何一項不通過時結束碼為 1。CI 在建置之後依序執行，失敗時不上傳、不部署。
 
 - `npm run check:site`（`scripts/check-site.mjs`）：靜態解析每一個 HTML 檔。頁內錨點（`href="#…"`）都有對應的 id；指向本站的 `href`、`src`、`srcset`、`poster`、head 的圖片網址與 CSS 的 `url()` 檔案都存在；全頁一個 h1、標題階層不跳級；連到其他網站的連結都有 `rel="noreferrer"`（mailto 與站內連結除外）；og:image 宣告的寬高、icon 的 `sizes` 與 `<img>` 宣告的寬高比和圖檔相同。另外依 `src/data/locales.ts` 檢查各語言頁：`<html lang>` 相符；非中文的語言頁，文字、屬性值與 JSON-LD 都不含中文字與全形標點（標了中文 `lang` 的元素除外）；未公開的語言頁有 `noindex`、不在 sitemap、沒有被其他頁面連結；canonical 與 og:url 是自己的網址；已公開的語言超過一種時，每一頁的 hreflang 與語言切換連結都列出其他語言。
-- `npm run check:browser`（`scripts/check-site-browser.mjs`）：以本機的 127.0.0.1 提供 `dist/`，用無頭瀏覽器透過 DevTools Protocol 開啟每一頁，在 320、768、1280 寬由上到下捲過整頁，確認沒有橫向捲動、console 沒有錯誤（含資源 404）。每種寬度各開一個瀏覽器同時進行。瀏覽器依序找環境變數 `BROWSER_PATH`、本機安裝的 Edge 或 Chrome、Linux 的 `google-chrome` 等指令；CI 使用 runner 內建的 Google Chrome，在 CI 的 Linux 上關閉 Chrome 的沙箱（只載入本機的建置結果）。結束時依本次的暫存設定檔關閉所有瀏覽器程序並確認沒有殘留。
+- `npm run check:browser`（`scripts/check-site-browser.mjs`）：以本機的 127.0.0.1 提供 `dist/`，用無頭瀏覽器透過 DevTools Protocol 開啟每一頁，在 320、768、1280 寬由上到下捲過整頁，確認沒有橫向捲動、console 沒有錯誤（含資源 404），以及有終端機的頁面在 console 印出提示剛好一次。每種寬度各開一個瀏覽器同時進行。瀏覽器依序找環境變數 `BROWSER_PATH`、本機安裝的 Edge 或 Chrome、Linux 的 `google-chrome` 等指令；CI 使用 runner 內建的 Google Chrome，在 CI 的 Linux 上關閉 Chrome 的沙箱（只載入本機的建置結果）。結束時依本次的暫存設定檔關閉所有瀏覽器程序並確認沒有殘留。
 
 ### GitHub 貢獻格子
 
@@ -133,7 +133,7 @@ $env:GITHUB_TOKEN = gh auth token; npm run build; Remove-Item Env:GITHUB_TOKEN
 - SEO：head 標籤與 JSON-LD 由 `src/seo/` 從 `src/data/` 的資料產生，`src/layouts/BaseLayout.astro` 輸出。首頁輸出 canonical、Open Graph、Twitter 與 JSON-LD；404 頁只輸出標題與 `noindex`。
 - 語言：每種語言一頁，繁體中文在 `/`（`src/pages/index.astro`），英文在 `/en/`（`src/pages/en/index.astro`），兩者都只是以語言呼叫共用版面 `src/layouts/HomePage.astro`。語言清單在 `src/data/locales.ts`；英文文字放 `src/data/en/`，由 `src/data/localize.ts` 以 id、slug 與網址合回共用資料。已公開的語言（`published: true`）列入 sitemap，各頁都輸出 hreflang（語言不符的訪客以 `fallbackLocaleId` 為準）與語言切換連結（`src/sections/LanguageSwitch.tsx`）；未公開的語言頁輸出 `noindex`、不列入 sitemap，也沒有其他頁面連到它。
 - 404 頁：GitHub Pages 整個網站只有一張，所以各語言並列；其他語言公開後才出現。
-- 終端機：文字在 `src/data/terminal.ts` 與 `src/data/en/terminal.ts`，訪客第一次開啟時只下載頁面語言的那一份。
+- 終端機：文字在 `src/data/terminal.ts` 與 `src/data/en/terminal.ts`，訪客第一次開啟時只下載頁面語言的那一份。頁面載入、確認終端機可用後，`launcher.ts` 會往瀏覽器的 console 印一次提示；內容由 `src/sections/terminal/consoleHint.ts` 於建置時組好，寫在頁尾的 `data-console`。
 - sitemap：由 `@astrojs/sitemap` 產生 `sitemap-index.xml` 與 `sitemap-0.xml`，只列已公開語言的首頁，404 頁自動排除。
 - robots.txt：由 `src/pages/robots.txt.ts` 產生，指向 `sitemap-index.xml` 的絕對網址。
 - llms.txt：給 AI 讀的 Markdown，把整個網站的內容整理成文字，由 `src/seo/llms.ts` 從 `src/data/` 產生、`src/pages/llms.txt.ts` 輸出；英文版由 `src/pages/en/llms.txt.ts` 輸出在 `/en/llms.txt`，兩種語言都公開後互相連結。內容依序為介紹、我在意的三件事、開發方式、我負責的工作、主要專案的完整細節與其他專案；每一段文字都取自 `src/data/`，小節標題與欄位標籤和頁面共用同一份資料（`collection`、`site.approach` 與 `labels.ts`），產生器只加上 Markdown 標記與連接用的標點。輸出只取決於 `src/data/`，不讀時間、不連網，不含貢獻格子與專案狀態列的資料，有沒有 `GITHUB_TOKEN` 結果都相同。頁面上沒有連到它的連結，入口是隱藏終端機的 `cat llms.txt`（向同源取得同一個檔案）。修改 `src/data/` 後重新建置即會更新。
