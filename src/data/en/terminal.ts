@@ -39,7 +39,7 @@ export const terminal = {
     heading: 'Commands:',
     rows: [
       ['help', 'List the commands (this one)'],
-      ['tour', 'Five commands, typed by you, with a guide'],
+      ['tour', 'Five commands you run yourself, with a guide'],
       ['ls', "See what's here"],
       ['cd <section>', 'Go to that section; cd ~ goes back to the top'],
       ['whoami', "Who you are, and who I am while we're at it"],
