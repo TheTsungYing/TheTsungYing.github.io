@@ -193,14 +193,6 @@ html:has(.sky-header) {
         background: var(--color-horizon-gold);
       }
     }
-    .sky-copy,
-    .actions {
-      opacity: var(--reveal, 1);
-      transform: translateY(calc((1 - var(--reveal, 1)) * 14px));
-    }
-    .actions.waiting {
-      pointer-events: none;
-    }
   }
 }
 @media (prefers-reduced-motion: reduce) {

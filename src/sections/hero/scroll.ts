@@ -3,6 +3,9 @@ import type { Sky } from './controls'
 /** 天空原型：on 捲動時推向入夜並載入延續層；off 回到原本的放大淡出，方便對照。 */
 export type SkyMode = 'on' | 'off'
 
+/** 標語開始打字前的等待（毫秒）：載入時、像素字還沒到時最多等多久，以及訪客捲到半句停下時。 */
+const TYPE_DELAY = { load: 250, font: 2000, paused: 700 }
+
 const clamp = (value: number) => Math.min(1, Math.max(0, value))
 function ease(value: number) {
   const x = clamp(value)
@@ -46,8 +49,6 @@ export function startScroll(root: HTMLElement, skyState: Sky, mode: SkyMode) {
   const instruments = root.querySelector<HTMLElement>('#instruments')!
   const intro = root.querySelector<HTMLElement>('.sky-intro')!
   const line = intro.querySelector<HTMLElement>('.sky-tagline')!
-  const copy = intro.querySelector<HTMLElement>('.sky-copy')!
-  const actions = intro.querySelector<HTMLElement>('.actions')!
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
   const desktop = matchMedia('(min-width: 768px)')
   let stops = measureTagline(line)
@@ -55,6 +56,7 @@ export function startScroll(root: HTMLElement, skyState: Sky, mode: SkyMode) {
     lastY = 0,
     movement = 0,
     typed = -1,
+    fontSettled = false,
     previousZoom = -1,
     previousProgress = -1
   let tucked = false
@@ -139,6 +141,7 @@ export function startScroll(root: HTMLElement, skyState: Sky, mode: SkyMode) {
     following ||= requestAnimationFrame(follow)
   }
 
+  /** 只有標語逐字出現；按鈕與自介從第一次繪製起就完整顯示。 */
   function updateIntro(progress: number) {
     if (progress === previousProgress) return
     previousProgress = progress
@@ -150,16 +153,11 @@ export function startScroll(root: HTMLElement, skyState: Sky, mode: SkyMode) {
       line.style.setProperty('--cursor', (cursor?.x ?? -2) + 'px')
       line.style.setProperty('--row', (cursor?.y ?? 0) + 'px')
     }
-    // 依閱讀順序出現：標語打完之前按鈕先浮現，再來是下方的自介。
-    const links = ease((progress - 0.35) / 0.41)
-    const text = ease((progress - 0.5) / 0.41)
-    copy.style.setProperty('--reveal', String(text))
-    actions.style.setProperty('--reveal', String(links))
-    actions.classList.toggle('waiting', links === 0)
   }
 
   // 捲動可以加快打字。若停在半句就自動接續，讀過的內容不再收回。
   function reveal(progress: number) {
+    const advanced = progress > readProgress
     readProgress = Math.max(readProgress, progress)
     updateIntro(readProgress)
     if (readProgress === 1) {
@@ -168,9 +166,13 @@ export function startScroll(root: HTMLElement, skyState: Sky, mode: SkyMode) {
       return
     }
     if (typingFrame) return
+    // 沒有新進度的更新（天空就緒、版面重新量測）不重新計時，否則載入期間會一再延後開始。
+    if (idle && progress && !advanced) return
     window.clearTimeout(idle)
+    idle = 0
     if (!progress) return
     idle = window.setTimeout(() => {
+      idle = 0
       const start = performance.now()
       const from = readProgress
       function finish(now: number) {
@@ -179,7 +181,7 @@ export function startScroll(root: HTMLElement, skyState: Sky, mode: SkyMode) {
         typingFrame = readProgress < 1 ? requestAnimationFrame(finish) : 0
       }
       typingFrame = requestAnimationFrame(finish)
-    }, 700)
+    }, window.scrollY > 0 ? TYPE_DELAY.paused : fontSettled ? TYPE_DELAY.load : TYPE_DELAY.font)
   }
 
   function update() {
@@ -235,7 +237,11 @@ export function startScroll(root: HTMLElement, skyState: Sky, mode: SkyMode) {
   // 標語用像素字。字型到達前量到的可能是備用字型的寬度，到達後重新量一次，打字的游標才會停在字的右緣。
   // 字型載入失敗時文字改用備用字型，同樣重新量。
   const tagline = getComputedStyle(line)
+  // 等待也從這裡重新起算：打字途中才換字型，字寬與游標會跳一下。字型太晚到時不再等，先以備用字型打字。
   const remeasure = () => {
+    fontSettled = true
+    window.clearTimeout(idle)
+    idle = 0
     stops = measureTagline(line)
     previousProgress = typed = -1
     queue()

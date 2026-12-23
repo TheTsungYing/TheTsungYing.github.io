@@ -9,6 +9,7 @@
  *      接著操作終端機（中文頁只執行終端機的那幾步）：每個事件發生的那一步各多印一行，語言相符、不重複，也沒有別的訊息。
  *      只看 log、info、debug：console.warn 可能來自環境（例如沒有 WebGL），不列入。
  *   5. 首頁的版面規則（LAYOUT）：
+ *      - 按鈕列從第一次繪製起就完整顯示、可以點，內部排列之後不再改變。以載入時逐格取樣判斷（ACTIONS_PROBE）。
  *      - 展示的畫布以 touch-action 把垂直滑動留給頁面。只看樣式，不模擬手勢：沒有 WebGL 時（CI）模型不會出現。
  *
  * 每種寬度各開一個瀏覽器同時檢查，彼此不共用分頁與設定檔；一頁檢查完才印出那一頁的結果，所以不同寬度的順序不固定。
@@ -82,11 +83,38 @@ const EVENTS = {
   },
 }
 
+/**
+ * 頁面載入前植入：從按鈕列出現在 DOM 的第一格起逐格取樣，內容與前一格不同才記一筆。
+ * 只記按鈕列自己的狀態與內部排列，不記它在頁面上的位置：像素字到達前後標語的行數可能不同，與這項檢查無關。
+ */
+const ACTIONS_PROBE = `(() => {
+  const states = (window.__actionStates = [])
+  const sample = () => {
+    const actions = document.querySelector('#horizon .actions')
+    if (actions) {
+      const { opacity, visibility, pointerEvents } = getComputedStyle(actions)
+      const { left, top } = actions.getBoundingClientRect()
+      const items = [...actions.children].map((item) => {
+        const box = item.getBoundingClientRect()
+        return box.width === 0 ? '不顯示' : Math.round(box.left - left) + ',' + Math.round(box.top - top)
+      })
+      const state = '不透明度 ' + opacity + '、' + visibility + '、pointer-events ' + pointerEvents + '、位置 ' + items.join(' ')
+      if (states.at(-1) !== state) states.push(state)
+    }
+    if (performance.now() < 5000) requestAnimationFrame(sample)
+  }
+  requestAnimationFrame(sample)
+})()`
+
 /** 在頁面內執行的版面檢查，回傳問題清單；沒有主要專案的頁面（404）回傳 undefined。都不依賴 WebGL。 */
 const LAYOUT = `(() => {
   const cards = [...document.querySelectorAll('#projects article[data-project]')]
   if (cards.length === 0) return undefined
   const problems = []
+  const states = window.__actionStates ?? []
+  if (states.length !== 1 || !/^不透明度 1、visible、pointer-events auto、/.test(states[0]) || states[0].includes('不顯示')) {
+    problems.push('按鈕列應該從第一次繪製起就完整顯示且不再變動，實際依序是：' + (states.join('｜') || '沒有取樣到'))
+  }
   for (const canvas of document.querySelectorAll('#projects .exhibit canvas')) {
     const action = getComputedStyle(canvas).touchAction
     if (!/pan-y|auto|manipulation/.test(action)) {
@@ -142,6 +170,7 @@ async function checkWidth(server, paths, width) {
     await page('Runtime.enable')
     await page('Page.enable')
     await page('Log.enable')
+    await page('Page.addScriptToEvaluateOnNewDocument', { source: ACTIONS_PROBE })
 
     console.log(`${width}px：${browser.name}`)
     for (const path of paths) {
