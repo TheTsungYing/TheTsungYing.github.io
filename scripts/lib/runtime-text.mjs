@@ -284,26 +284,31 @@ export const INTERACTIONS = [
       const touch = matchMedia('(pointer: coarse)').matches
       const docked = () => document.querySelector('dialog.term[open][data-docked]:not(:modal)')
       const wrong = []
+      // 首頁的天空建立不起來時（沒有 WebGL 2，例如 CI 的無頭瀏覽器），sky 只回一句說明、不動頁面，也就不停靠。
+      // 天空建立成功才會顯示畫布（hero/controls.ts 的 init 與 fallback）。
+      const skyReady = document.querySelector('#skySurface')?.hidden === false
       const leave = ['sky 2000-01-01', 'sky 12/25', 'sky night', 'sky meteor', 'sky now', 'feed', 'open ' + names[0], 'flow play', 'ghost sleep']
       for (const command of leave) {
         if (touch) await open()
         const before = log.childElementCount
         enter(command)
         if (!await until(() => log.childElementCount >= before + 2, 5000)) silent.push(command)
-        if (!touch && !await until(docked, 3000)) wrong.push(command + ' 沒有停靠')
+        const still = !skyReady && command.startsWith('sky ')
+        if (!touch && !still && !await until(docked, 3000)) wrong.push(command + ' 沒有停靠')
         await wait(500)
       }
       if (!touch) {
         // 天空真的切到指定的日期；短回應不展開。
         enter('sky 2000-01-01')
-        if (!await until(() => document.querySelector('#horizon #when')?.value === '2000-01-01', 3000)) wrong.push('sky 2000-01-01 沒有切換日期')
+        if (skyReady && !await until(() => document.querySelector('#horizon #when')?.value === '2000-01-01', 3000)) wrong.push('sky 2000-01-01 沒有切換日期')
         await wait(500)
         const before = log.childElementCount
         enter('date')
-        // 回顯、現在的時間，以及天空顯示的時刻。
-        if (!await until(() => log.childElementCount >= before + 3, 3000)) wrong.push('date 沒有印出天空的時刻')
+        // 回顯、現在的時間，以及天空顯示的時刻；天空不能用時沒有最後那一行。
+        if (!await until(() => log.childElementCount >= before + (skyReady ? 3 : 2), 3000)) wrong.push(skyReady ? 'date 沒有印出天空的時刻' : 'date 沒有回應')
         await wait(300)
-        if (!docked()) wrong.push('date 不該展開')
+        // 天空不能用時，前面那句較長的說明在窄畫面放不進停靠高度，終端機已經展開，這一項不適用。
+        if (skyReady && !docked()) wrong.push('date 不該展開')
         // 停靠時輸出很長的指令回到完整大小；展開按鈕也是。
         enter('help')
         if (!await until(() => document.querySelector('dialog.term:modal:not([data-docked])'), 3000)) wrong.push('help 沒有展開')
