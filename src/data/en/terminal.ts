@@ -28,8 +28,10 @@ export const terminal = {
   prompt: `${user}@${host}:~$`,
   sections,
   file: 'ghost.txt',
-  llmsFile: 'llms.txt',
-  llmsPath: '/en/llms.txt',
+  servedFiles: [
+    { name: 'llms.txt', path: '/en/llms.txt' },
+    { name: 'humans.txt', path: '/en/humans.txt' },
+  ],
   feedProject: 'bettabyte' satisfies ProjectSlug,
 
   welcome: ['You found it. Every command here actually works.', "First time here? Type tour and I'll show you around. help lists everything. Esc or exit to leave."],
@@ -91,7 +93,7 @@ export const terminal = {
     noFile: 'cat: I need a file name, for example cat ghost.txt',
     missing: (path: string) => `cat: ${path}: No such file or directory`,
     directory: (path: string) => `cat: ${path}: Is a directory`,
-    llmsFailed: "cat: llms.txt: couldn't read the file this time. Reload the page and try again.",
+    notLoaded: (name: string) => `cat: ${name}: couldn't read the file this time. Reload the page and try again.`,
   },
 
   ghost: '(The ghost peeks up from the bottom of the window, looks at you, and ducks back down.)',

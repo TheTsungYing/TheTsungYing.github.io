@@ -10,7 +10,7 @@
  *   放不進停靠高度的輸出與標題列的展開按鈕會回到完整大小（modal）。觸控裝置不停靠，關閉後再前往。
  * - `tour` 把五個指令依序填進輸入列，由訪客自己送出；送出別的指令、`q` 或關閉終端機就結束。進度只在記憶體裡。
  * - 前往一律用一般的頁內連結，網址、捲動與焦點起點都沿用瀏覽器原生的行為。
- * - 輸入與輸出一律是純文字（textContent），不解讀 HTML、不執行；除了動態載入的模組與圖片，只有 `cat llms.txt` 會向同源取得本站該語言的 llms.txt。
+ * - 輸入與輸出一律是純文字（textContent），不解讀 HTML、不執行；除了動態載入的模組與圖片，只有 `cat llms.txt` 與 `cat humans.txt` 會向同源取得本站該語言的那個檔案。
  * - 開啟、關閉、停靠與展開各在 200ms 內播完；偏好減少動態效果時直接出現與消失，幽靈不移動。
  * - 訪客第一次做到某些事（MILESTONES）時，往瀏覽器的 console 多印一行，接在頁面載入時的提示（consoleHint.ts）之後。
  * - 文字在 src/data/terminal.ts 與 src/data/en/terminal.ts。`ls` 的區塊來自 `site.sectionPaths`，區塊的 key 就是頁面上該區塊的 id；
@@ -136,7 +136,8 @@ type Tone = 'muted' | 'dir' | 'key' | 'pass' | 'fail' | 'copy'
 type Segment = string | readonly [text: string, tone: Tone]
 
 type Place =
-  | { readonly kind: 'home' | 'outside' | 'file' | 'llms' | 'missing' }
+  | { readonly kind: 'home' | 'outside' | 'file' | 'missing' }
+  | { readonly kind: 'served'; readonly name: string; readonly path: string }
   | { readonly kind: 'section' | 'project'; readonly id: string; readonly name: string }
 
 function element<K extends keyof HTMLElementTagNameMap>(tag: K, className?: string, text?: string) {
@@ -260,7 +261,8 @@ function resolve(path: string): Place {
   if (path.startsWith('..') || path.startsWith('/')) return { kind: 'outside' }
   const clean = path.replace(/^~\//, '').replace(/^\.\//, '').replace(/\/+$/, '')
   if (clean === copy.file) return { kind: 'file' }
-  if (clean === copy.llmsFile) return { kind: 'llms' }
+  const served = copy.servedFiles.find((candidate) => candidate.name === clean)
+  if (served) return { kind: 'served', ...served }
   const [head, child, ...rest] = clean.split('/')
   const section = copy.sections.find((candidate) => candidate.name === head)
   if (!section || !document.getElementById(section.id)) return { kind: 'missing' }
@@ -376,6 +378,8 @@ function build() {
 
   // —— 指令 ——
 
+  const servedNames = copy.servedFiles.map((file) => file.name)
+
   function rows(items: readonly (readonly [string, string])[], className = 'term-row') {
     for (const [key, text] of items) {
       const row = element('p', className)
@@ -406,17 +410,15 @@ function build() {
         line([
           ...(all ? ['.env  '] : []),
           ...copy.sections.flatMap((section) => [[`${section.name}/`, 'dir'] as const, '  ']),
-          copy.file,
-          '  ',
-          copy.llmsFile,
+          [copy.file, ...servedNames].join('  '),
         ])
         if (all) unlock('dotfiles')
         return
       case 'file':
         say(copy.file)
         return
-      case 'llms':
-        say(copy.llmsFile)
+      case 'served':
+        say(place.name)
         return
       case 'section':
         if (place.id === 'projects') names(projects().map((project) => `${project.name}/`), 'dir')
@@ -441,7 +443,7 @@ function build() {
       case 'project':
         return leave(`#${place.id}`)
       case 'file':
-      case 'llms':
+      case 'served':
         return say(copy.cd.notDirectory(path ?? ''))
       case 'outside':
         return say(copy.cd.outside)
@@ -459,7 +461,7 @@ function build() {
     }
     const place = resolve(path)
     if (place.kind === 'file') return copy.cat.ghost.forEach((text) => say(text))
-    if (place.kind === 'llms') return background(showLlms())
+    if (place.kind === 'served') return background(showServed(place.name, place.path))
     if (place.kind === 'project') return background(showProject(place.name))
     if (place.kind === 'home' || place.kind === 'section') {
       return say(copy.cat.directory(path))
@@ -998,18 +1000,18 @@ function build() {
   }
 
   /**
-   * `cat llms.txt`：向同源取得建置時產生的檔案，整份放進同一個段落、以 textContent 原樣印出，
+   * `cat llms.txt`、`cat humans.txt`：向同源取得建置時產生的檔案，整份放進同一個段落、以 textContent 原樣印出，
    * 與檔案逐字相同（不解析 Markdown）。內容不打包進這個模組，終端機的大小因此不隨內容增加。
    */
-  async function showLlms() {
+  async function showServed(name: string, path: string) {
     let text: string | undefined
     try {
-      const response = await fetch(copy.llmsPath)
+      const response = await fetch(path)
       if (response.ok) text = await response.text()
     } catch {
       text = undefined
     }
-    print(() => (text === undefined ? say(copy.cat.llmsFailed, 'muted') : say(text)))
+    print(() => (text === undefined ? say(copy.cat.notLoaded(name), 'muted') : say(text)))
   }
 
   async function showProject(slug: string) {
@@ -1136,9 +1138,9 @@ function build() {
       case 'cd':
         return [...dirs, ...nested]
       case 'ls':
-        return [...dirs, ...nested, copy.file, copy.llmsFile]
+        return [...dirs, ...nested, copy.file, ...servedNames]
       case 'cat':
-        return [copy.file, copy.llmsFile, ...projects().map((project) => `projects/${project.name}`)]
+        return [copy.file, ...servedNames, ...projects().map((project) => `projects/${project.name}`)]
       case 'git':
         return ['log']
       case 'sky':

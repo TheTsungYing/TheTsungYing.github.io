@@ -7,10 +7,12 @@
  * - `home`：首頁，輸出 canonical、Open Graph、Twitter 與 JSON-LD（`renderHead(content)`）。
  * - `noindex`：不應被索引的頁面（例如 404），只輸出標題與 `noindex`（`renderNoindexHead(content, title)`）。
  *
+ * 首頁的 `<!doctype html>` 之後有一段給看原始碼的人的註解（`renderSourceComment(content)`）；放在 doctype 之前會進入相容模式。
+ *
  * 首頁先行載入標語與大標題用的像素字（global.css 的 `@font-face`），避免文字等字型時延後出現。
  */
 import type { SiteContent } from '../data/content'
-import { renderHead, renderNoindexHead } from '../seo'
+import { renderHead, renderNoindexHead, renderSourceComment } from '../seo'
 import '../styles/global.css'
 
 type Props =
@@ -23,6 +25,7 @@ const headHtml = props.head === 'home' ? renderHead(content) : renderNoindexHead
 ---
 
 <!doctype html>
+{props.head === 'home' && <Fragment set:html={renderSourceComment(content)} />}
 <html lang={content.locale.htmlLang}>
   <head>
     <meta charset="utf-8" />

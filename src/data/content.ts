@@ -29,12 +29,14 @@ import type { TechUsage } from './index'
 import * as enActivity from './en/activity'
 import { capabilityTexts as enCapabilityTexts } from './en/capabilities'
 import * as enExhibits from './en/exhibits'
+import * as enHumans from './en/humans'
 import * as enLabels from './en/labels'
 import { projectTexts as enProjectTexts } from './en/projects'
 import { pillarTexts as enPillarTexts, siteText as enSiteText } from './en/site'
 import * as enSky from './en/sky'
 import * as enTerminal from './en/terminal'
 import { localizeCapabilities, localizePillars, localizeProjects, localizeSite, projectCollections } from './localize'
+import * as humans from './humans'
 import * as labels from './labels'
 import { alternatesOf, localeOf } from './locales'
 import type { KnownLocale, Locale, LocaleId } from './locales'
@@ -156,6 +158,8 @@ export interface SiteContent {
   readonly techIndex: readonly TechUsage[]
   /** 區塊標題、欄位標籤、組字用的連接詞與標點（labels.ts）。 */
   readonly labels: Localized<typeof labels>
+  /** 給看原始碼的人的文字：HTML 註解與 `/humans.txt`（humans.ts）。 */
+  readonly humans: Localized<typeof humans>
   /** 主要專案的展示文字（exhibits.ts）。 */
   readonly exhibits: Localized<typeof exhibits>
   /** 首頁天空的介面文字與天體名稱（sky.ts）。 */
@@ -187,6 +191,7 @@ const zhHant: SiteContent = {
   capabilities,
   techIndex,
   labels,
+  humans,
   exhibits,
   sky,
   activity,
@@ -204,6 +209,7 @@ const en: SiteContent = {
   ...projectCollections(localizeProjects(projects, enProjectTexts), buildTechIndex),
   capabilities: localizeCapabilities(capabilities, enCapabilityTexts),
   labels: enLabels,
+  humans: enHumans,
   navLabels: enLabels.navLabels,
   exhibits: enExhibits,
   sky: enSky,

@@ -13,8 +13,8 @@
  *   5. 圖片尺寸：og:image 宣告的寬高、icon 的 `sizes` 與實際圖檔相同；`<img>` 宣告的寬高比與圖檔相同。
  *   6. 語言頁（src/data/locales.ts）：每種語言的首頁存在、`<html lang>` 相符；非中文的語言頁，文字、屬性值
  *      （`aria-label`、`alt`、`title`、`data-*` 等，網址類屬性除外）與 JSON-LD 都不含中文字與全形標點，
- *      標了中文 `lang` 的元素與其子孫除外。每種語言首頁的路徑底下都有 llms.txt，非中文的那一份
- *      不含中文字（連結的網址除外）。
+ *      標了中文 `lang` 的元素與其子孫除外。每種語言首頁的路徑底下都有 llms.txt 與 humans.txt，非中文的那一份
+ *      不含中文字（連結的網址除外）。每種語言的首頁在 doctype 之後都有一段含原始碼網址的註解，非中文頁的不含中文字；其他頁面沒有。
  *   7. 未公開的語言頁有 `noindex`、不在 sitemap，其他頁面也沒有連到它；已公開的語言頁沒有 `noindex`、在 sitemap 裡。
  *   8. 語言版本：每種語言首頁的 canonical 與 og:url 是自己的網址。已公開的語言超過一種時，每一頁的 hreflang 都列出
  *      全部已公開的語言（含自己）與 `x-default`，並有連到其他每種語言、標了該語言 `lang` 的連結；其他頁面不輸出 hreflang。
@@ -31,6 +31,10 @@ import { site } from '../src/data/site.ts'
 const root = resolve(import.meta.dirname, '..')
 const dist = resolve(process.argv[2] ?? join(root, 'dist'))
 const origin = new URL(site.url).origin
+/** 本站原始碼的 repo（與 src/data/index.ts 的 `sourceRepository` 相同）。 */
+const sourceRepository = `https://github.com/${site.handle}/${site.handle}.github.io`
+/** 緊接在 doctype 之後的註解；doctype 必須是檔案的第一個內容，才是標準模式。 */
+const SOURCE_COMMENT = /^<!doctype html>\s*<!--([\s\S]*?)-->/i
 /** 每一項最多列出幾個沒通過的例子。 */
 const SAMPLE = 8
 /** `<img>` 宣告與實際寬高比可接受的相對誤差（四捨五入造成的差距）。 */
@@ -161,6 +165,8 @@ const CHECKS = {
   rel: '對外連結都有 rel="noreferrer"',
   images: 'og:image、icon 與 <img> 宣告的尺寸和圖檔相同',
   language: '語言頁的 <html lang> 相符，非中文頁不含中文字（標了中文 lang 的元素除外）',
+  texts: '每種語言都有 llms.txt 與 humans.txt，非中文的那一份不含中文字',
+  comment: '首頁的 doctype 之後都有含原始碼網址的註解，非中文頁的不含中文字，其他頁面沒有',
   publishing: '未公開的語言頁有 noindex、不在 sitemap、沒有被連結；已公開的語言頁可被索引且在 sitemap',
   alternates: '語言頁的 canonical、og:url 是自己的網址，hreflang 與語言切換連結列出所有已公開的語言',
 }
@@ -386,6 +392,10 @@ async function main() {
   }
 
   // 6、7：語言頁與公開狀態。
+  const homes = new Set(locales.map((locale) => `${locale.path.replace(/^\//, '')}index.html`))
+  for (const page of pages.filter((name) => !homes.has(name))) {
+    if (SOURCE_COMMENT.test(await readFile(join(dist, page), 'utf8'))) record('comment', `${page}：不是首頁，不該有註解`)
+  }
   const listed = await sitemapUrls(files)
   for (const locale of locales) {
     const page = `${locale.path.replace(/^\//, '')}index.html`
@@ -400,13 +410,23 @@ async function main() {
     if (!isChinese(locale.htmlLang)) {
       for (const failure of chineseOutsideLang(html)) record('language', `${page} ${failure}`)
     }
-    const llms = `${locale.path.replace(/^\//, '')}llms.txt`
-    if (!fileSet.has(llms)) record('language', `${locale.id}：找不到 ${llms}`)
-    else if (!isChinese(locale.htmlLang)) {
+    for (const name of ['llms.txt', 'humans.txt']) {
+      const file = `${locale.path.replace(/^\//, '')}${name}`
+      if (!fileSet.has(file)) {
+        record('texts', `${locale.id}：找不到 ${file}`)
+        continue
+      }
+      if (isChinese(locale.htmlLang)) continue
       // 網址不算文字：括號內的連結目的地先移除。
-      const lines = (await readFile(join(dist, llms), 'utf8')).split('\n')
+      const lines = (await readFile(join(dist, file), 'utf8')).split('\n')
         .map((line) => line.replace(/\]\([^)]*\)/g, ']'))
-      for (const line of lines.filter((text) => HAN.test(text)).slice(0, SAMPLE)) record('language', `${llms}：「${line.slice(0, 40)}」`)
+      for (const line of lines.filter((text) => HAN.test(text)).slice(0, SAMPLE)) record('texts', `${file}：「${line.slice(0, 40)}」`)
+    }
+    const comment = SOURCE_COMMENT.exec(html)?.[1]
+    if (comment === undefined) record('comment', `${page}：doctype 之後沒有註解`)
+    else {
+      if (!comment.includes(sourceRepository)) record('comment', `${page}：註解裡沒有 ${sourceRepository}`)
+      if (!isChinese(locale.htmlLang) && HAN.test(comment)) record('comment', `${page}：註解含有中文字`)
     }
     const robots = parsed.get(page).find((element) => element.name === 'meta' && element.attrs.get('name') === 'robots')?.attrs.get('content') ?? ''
     const noindex = /\bnoindex\b/i.test(robots)

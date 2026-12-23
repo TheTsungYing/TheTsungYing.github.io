@@ -270,8 +270,8 @@ export const INTERACTIONS = [
       const names = [...document.querySelectorAll('#projects article[data-project]')].map((card) => card.dataset.project)
       const install = document.querySelector('#projects [data-install] code')?.textContent ?? 'pip install x'
       // 留在終端機裡的指令。
-      const stay = ['help', 'ls', 'ls -a', 'ls projects', 'ls role', 'ls nope', 'cd ..', 'cd nope', 'cd ghost.txt', 'cd a b',
-        'whoami', 'contact', 'cat', 'cat ghost.txt', 'cat llms.txt', 'cat .env', 'cat projects', 'cat nope',
+      const stay = ['help', 'ls', 'ls -a', 'ls projects', 'ls role', 'ls nope', 'cd ..', 'cd nope', 'cd ghost.txt', 'cd humans.txt', 'ls humans.txt', 'cd a b',
+        'whoami', 'contact', 'cat', 'cat ghost.txt', 'cat llms.txt', 'cat humans.txt', 'cat .env', 'cat projects', 'cat nope',
         ...names.map((name) => 'cat projects/' + name), 'ghost', 'ghost x', 'ghost goto', 'ghost goto abc', 'ghost hint', 'git log', 'git push',
         // sudo 與 rm 各打兩次：console 的紀錄只能各有一行。
         'pwd', 'sudo rm', 'rm -rf /', 'sudo', 'rm', 'nope', 'sky', 'sky 2026-02-30', 'sky 3000-01-01', 'moon', 'open', 'open nope', 'flow', 'neofetch', 'pip install nope', install,

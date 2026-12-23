@@ -31,10 +31,14 @@ export const terminal = {
   sections,
   /** `ls` 列出的檔案。 */
   file: 'ghost.txt',
-  /** `ls` 列出的另一個檔案：建置時由 src/seo/llms.ts 產生的網站摘要，`cat` 時向同源取得並原樣印出。 */
-  llmsFile: 'llms.txt',
-  /** 上面那個檔案在網站上的位置，每種語言各有一份。 */
-  llmsPath: '/llms.txt',
+  /**
+   * `ls` 列出的另外兩個檔案，建置時由 src/seo/ 產生（llms.ts、humans.ts），`cat` 時向同源取得並原樣印出。
+   * `path` 是檔案在網站上的位置，每種語言各有一份。
+   */
+  servedFiles: [
+    { name: 'llms.txt', path: '/llms.txt' },
+    { name: 'humans.txt', path: '/humans.txt' },
+  ],
   /** `feed` 前往的專案。 */
   feedProject: 'bettabyte' satisfies ProjectSlug,
 
@@ -100,8 +104,8 @@ export const terminal = {
     noFile: 'cat: 要給我一個檔名，例如 cat ghost.txt',
     missing: (path: string) => `cat: ${path}: No such file or directory`,
     directory: (path: string) => `cat: ${path}: Is a directory`,
-    /** `cat llms.txt` 取不到檔案時（離線、網站剛好重新部署）。 */
-    llmsFailed: 'cat: llms.txt: 這次沒讀到檔案，重新整理頁面再試一次。',
+    /** `cat llms.txt`、`cat humans.txt` 取不到檔案時（離線、網站剛好重新部署）。 */
+    notLoaded: (name: string) => `cat: ${name}: 這次沒讀到檔案，重新整理頁面再試一次。`,
   },
 
   /** 幽靈從終端機視窗的下緣探出頭再縮回去；這一行給看不到畫面的人。 */
