@@ -41,7 +41,7 @@ const text = { left: 8, top: 7, pitch: 15, right: 103 }
 /** 大寫字母的高度，以及它的上緣在字型座標中的位置（格）。 */
 const cap = { height: 9, ascent: 8 }
 const cursorWidth = 4
-const ghostAt = { x: 127, y: 6 }
+const ghostAt = { x: 132, y: 6 }
 
 /** 標語逐字出現的時間（毫秒）：開始前的等待、每個字的間隔、換行時多停的時間。 */
 const typing = { lead: 300, step: 70, lineBreak: 260, limit: 3000 }
@@ -51,35 +51,35 @@ const typing = { lead: 300, step: 70, lineBreak: 260, limit: 3000 }
  * W 身體、s 陰影、K 眼睛與嘴巴、t 舌頭、p 腮紅、. 透明。
  */
 const ghost = [
-  '................WWWWWWWW........',
-  '..............WWWWWWWWWWWW......',
-  '.............WWWWWWWWWWWWWW.....',
-  '............WWWWWWWWWWWWWWWW....',
-  '...........sWWWWWWWWWWWWWWWWW...',
-  '...........sWWWWWWWWWWWWWWWWW...',
-  '..........sWWWWWWWWWWWWWWWWWWW..',
-  '.WW.......sWWWKKWWWWWWWWKKWWWW..',
-  'WWWW.W....sWWKKWKWWWWWWKKWKWWW..',
-  'WWWWWW....sWWKKKKWWWWWWKKKKWWW..',
-  'sWWWWW....sWWKKKKWWWWWWKKKKWWW..',
-  'sWWWWWW...sWWWKKWWWWWWWWKKWWWW..',
-  '.sWWWWWWWWWWWWWWWKKKKKKWWWWWWW..',
-  '..sWWWWWWWWpppWWWKKttKKWWWpppW..',
-  '...ssWWWWWWpppWWWWKttKWWWWpppWW.',
-  '....ssWWWWWWWWWWWWWKKWWWWWWWWWW.',
-  '.....ssWWWWWWWWWWWWWWWWWWWWWWWWW',
-  '......ssssWWWWWWWWWWWWWWWWWWWWWW',
-  '........ssWWWWWWWWWWWWWWWWWsWWWW',
-  '.........ssWWWWWWWWWWWWWWWsWWWWW',
-  '.........ssWWWWWWWWWWWWWWWsWWWWW',
-  '.........ssWWWWWWWWWWWWWWWWsWWWs',
-  '.........ssWWWWWWWWWWWWWWWWWsss.',
-  '.........ssWWWWWWWWWWWWWWWWWWW..',
-  '.........ssWWWsWWWWWWsWWWWWWWW..',
-  '.........ssWWWsWWWWWWsWWWWsWWWW.',
-  '.........ssWWWsWWWWWWsWWWWsWWWWW',
-  '.........ssWWssWWWWWssWWWssWWWWW',
-  '..........sWW...WWWW...WWW..WWW.',
+  '...........WWWWWWWW........',
+  '.........WWWWWWWWWWWW......',
+  '........WWWWWWWWWWWWWW.....',
+  '.......WWWWWWWWWWWWWWWW....',
+  '......sWWWWWWWWWWWWWWWWW...',
+  '......sWWWWWWWWWWWWWWWWW...',
+  '.....sWWWWWWWWWWWWWWWWWWW..',
+  '.....sWWWKKWWWWWWWWKKWWWW..',
+  '.WW..sWWKKWKWWWWWWKKWKWWW..',
+  'WWWW.sWWKKKKWWWWWWKKKKWWW..',
+  'WWWW.sWWKKKKWWWWWWKKKKWWW..',
+  'sWWW.sWWWKKWWWWWWWWKKWWWW..',
+  'sWWWWWWWWWWWKKKKKKWWWWWWW..',
+  '.sWWWWpppWWWKKttKKWWWpppW..',
+  '.ssWWWpppWWWWKttKWWWWpppWW.',
+  '..ssWWWWWWWWWWKKWWWWWWWWWW.',
+  '...ssWWWWWWWWWWWWWWWWWWWWWW',
+  '....sWWWWWWWWWWWWWWWWWWWWWW',
+  '....sWWWWWWWWWWWWWWWWWsWWWW',
+  '....ssWWWWWWWWWWWWWWWsWWWWW',
+  '....ssWWWWWWWWWWWWWWWsWWWWW',
+  '....ssWWWWWWWWWWWWWWWWsWWWs',
+  '....ssWWWWWWWWWWWWWWWWWsss.',
+  '....ssWWWWWWWWWWWWWWWWWWW..',
+  '....ssWWWsWWWWWWsWWWWWWWW..',
+  '....ssWWWsWWWWWWsWWWWsWWWW.',
+  '....ssWWWsWWWWWWsWWWWsWWWWW',
+  '....ssWWssWWWWWssWWWssWWWWW',
+  '.....sWW...WWWW...WWW..WWW.',
 ]
 
 /** 星點：左上角、形狀、顏色（themes 的 stars 索引）與閃爍的週期、延遲（毫秒）。都在標語的範圍之外。 */
