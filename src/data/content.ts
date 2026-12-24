@@ -114,6 +114,7 @@ export interface SiteText {
   readonly ogImageSrc: string
   readonly role: string
   readonly tagline: string
+  readonly highlight: string
   readonly description: string
   readonly intro: readonly string[]
   readonly greeting: string

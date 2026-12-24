@@ -51,6 +51,11 @@ export function Tagline({ content }: HeroProps) {
   return <Clauses text={pixelText(content.site.tagline)} breaks={content.labels.phrasing.clauseBreak} />
 }
 
+/** 標語下方的一行成果。一般字體，欄寬不夠時與標語一樣只在子句切分處換行。 */
+export function Highlight({ content }: HeroProps) {
+  return <Clauses text={content.site.highlight} breaks={content.labels.phrasing.clauseBreak} />
+}
+
 export function ProfileActions({ content }: HeroProps) {
   const { site, labels } = content
   return site.profiles.map(({ href, label }) => (

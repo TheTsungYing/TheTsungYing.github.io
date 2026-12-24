@@ -107,6 +107,7 @@ export const site: Site = {
   handle: 'TheTsungYing',
   role,
   tagline,
+  highlight: '做給 AI agent 用的工具，已發佈到 PyPI 與 MCP Registry',
   description:
     'TsungYing 的個人作品集：給 AI agent 使用的最佳化中介層、繁體中文 AI CAD 工作流、Claude Code Prompt Cache 監控外掛。專案以 Python 為主、TypeScript 為輔。',
   intro: [

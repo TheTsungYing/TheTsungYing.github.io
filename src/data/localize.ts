@@ -154,6 +154,7 @@ export function localizeSite(base: Site, text: SiteText): Site {
     ...base,
     role: text.role,
     tagline: text.tagline,
+    highlight: text.highlight,
     description: text.description,
     intro: text.intro,
     greeting: text.greeting,

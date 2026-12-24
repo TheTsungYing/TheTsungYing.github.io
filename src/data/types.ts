@@ -156,6 +156,8 @@ export interface Site {
   readonly handle: string
   readonly role: string
   readonly tagline: string
+  /** 首頁標語下方的一行成果：做了哪一類工具、發佈在哪裡。 */
+  readonly highlight: string
   /** 搜尋結果與分享預覽使用的描述。 */
   readonly description: string
   /** 首頁的簡短自我介紹段落。 */

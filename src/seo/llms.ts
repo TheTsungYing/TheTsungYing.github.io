@@ -63,6 +63,7 @@ function intro(content: SiteContent): readonly string[] {
   return [
     heading(1, site.name),
     `> ${escapeMarkdownLine(site.role)}${content.labels.phrasing.colon}${escapeMarkdown(site.tagline)}`,
+    escapeMarkdownLine(site.highlight),
     ...site.intro.map(escapeMarkdownLine),
     bullets([
       markdownLink(site.name, homeUrl(site, content.locale)),

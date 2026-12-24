@@ -13,6 +13,7 @@ export const siteText = {
   ogImageSrc: '/images/og-image-en.jpg',
   role: 'AI agent / LLM application engineer',
   tagline: 'AI writes code, I check its work',
+  highlight: 'Tools for AI agents, published on PyPI and the MCP Registry',
   description:
     "TsungYing's portfolio: optimization middleware for AI agents, an AI CAD workflow in Traditional Chinese, and a prompt cache monitor plugin for Claude Code. The projects are mostly Python, with some TypeScript.",
   intro: [
