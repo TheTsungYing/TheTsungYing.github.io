@@ -2,7 +2,7 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./banner-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="./banner-light.svg">
-  <img src="./banner-light.svg" alt="AI writes code, I check its work" width="840" height="200">
+  <img src="./banner-light.svg" alt="AI writes code, I check its work" width="840">
 </picture>
 </a>
 

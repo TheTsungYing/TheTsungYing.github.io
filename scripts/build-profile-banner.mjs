@@ -291,7 +291,7 @@ function renderReadme({ tagline, highlight, url }) {
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./banner-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="./banner-light.svg">
-  <img src="./banner-light.svg" alt="${escapeXml(tagline)}" width="${size.width * cell}" height="${size.height * cell}">
+  <img src="./banner-light.svg" alt="${escapeXml(tagline)}" width="${size.width * cell}">
 </picture>
 </a>
 
