@@ -11,17 +11,16 @@
  * 同一份星表，不另外合成。
  *
  * 首頁天空需要 WebGL2；Edge 無法建立 WebGL2 時中止，不輸出檔案。
- * 結束時依本次的設定檔路徑關閉所有相關的 Edge 程序，確認沒有殘留，並刪除暫存的設定檔。
+ * 結束時關閉所有相關的 Edge 程序並確認沒有殘留（lib/headless.mjs 的 startBrowser）；無法確認時以錯誤結束。
  * Edge 的位置可以用環境變數 EDGE 指定。
  */
-import { spawn, spawnSync } from 'node:child_process'
 import { existsSync } from 'node:fs'
-import { mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
+import { readFile, stat, writeFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
-import { tmpdir } from 'node:os'
 import { extname, join, normalize, resolve, sep } from 'node:path'
 import { siteText as enSiteText } from '../src/data/en/site.ts'
 import { site } from '../src/data/site.ts'
+import { sleep, startBrowser } from './lib/headless.mjs'
 
 const root = resolve(import.meta.dirname, '..')
 const dist = join(root, 'dist')
@@ -86,8 +85,6 @@ const contentTypes = {
   '.xml': 'application/xml',
 }
 
-const sleep = (ms) => new Promise((done) => setTimeout(done, ms))
-
 /** 只提供 dist/ 底下的檔案，只聽 127.0.0.1。 */
 async function serveDist() {
   const server = createServer(async (request, response) => {
@@ -107,35 +104,6 @@ async function serveDist() {
   })
   await new Promise((listening) => server.listen(0, '127.0.0.1', listening))
   return server
-}
-
-/** 依設定檔路徑找出本次啟動的 Edge 程序；子程序不一定掛在主程序底下，所以不以程序樹判斷。 */
-function edgeProcesses(tag) {
-  if (process.platform === 'win32') {
-    const result = spawnSync('powershell', ['-NoProfile', '-Command',
-      `@(Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like '*${tag}*' -and $_.Name -ne 'powershell.exe' } | ForEach-Object { $_.ProcessId }) -join ','`,
-    ], { encoding: 'utf8' })
-    return result.stdout.trim().split(',').filter(Boolean).map(Number)
-  }
-  const result = spawnSync('pgrep', ['-f', tag], { encoding: 'utf8' })
-  return result.stdout.trim().split('\n').filter(Boolean).map(Number)
-}
-
-async function closeEdge(tag) {
-  for (let attempt = 0; attempt < 5; attempt++) {
-    const ids = edgeProcesses(tag)
-    if (ids.length === 0) return
-    for (const id of ids) {
-      try {
-        process.kill(id, 'SIGKILL')
-      } catch {
-        // 程序已經結束。
-      }
-    }
-    await sleep(400)
-  }
-  const left = edgeProcesses(tag)
-  if (left.length > 0) throw new Error(`仍有 ${left.length} 個 Edge 程序沒有結束：${left.join(', ')}`)
 }
 
 /** 最小的 Chrome DevTools Protocol 用戶端，使用 Node.js 內建的 WebSocket。 */
@@ -178,20 +146,15 @@ async function buildCard(entry) {
 
   const server = await serveDist()
   const port = /** @type {import('node:net').AddressInfo} */ (server.address()).port
-  const profile = await mkdtemp(join(tmpdir(), 'og-image-edge-'))
-  const tag = profile.split(/[\\/]/).pop()
-  const browser = spawn(edge, [
+  const { profile, stop } = await startBrowser(edge, [
     '--headless=new',
     '--remote-debugging-port=0',
-    `--user-data-dir=${profile}`,
     '--no-first-run',
     '--no-default-browser-check',
     '--hide-scrollbars',
     '--mute-audio',
     `--window-size=${viewport.width},${viewport.height}`,
-    'about:blank',
-  ], { stdio: 'ignore' })
-  browser.on('error', () => {})
+  ], 'og-image-edge-')
 
   let client
   try {
@@ -350,8 +313,7 @@ async function buildCard(entry) {
   } finally {
     client?.close()
     server.close()
-    await closeEdge(tag)
-    await rm(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 })
+    await stop()
     console.log('Edge 程序已全部關閉。')
   }
 }

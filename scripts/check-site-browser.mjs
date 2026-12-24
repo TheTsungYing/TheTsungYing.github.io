@@ -364,11 +364,11 @@ async function checkWidth(server, paths, width) {
     failed += 1
     console.log(`FAIL ${current} ${width}px：檢查中斷（${error.message}）`)
   } finally {
-    const left = await browser.close()
-    if (left > 0) {
+    // 無法確認瀏覽器已經關閉也算沒有通過。
+    await browser.close().catch((error) => {
       failed += 1
-      console.log(`FAIL ${width}px：瀏覽器結束後仍有 ${left} 個程序沒有結束`)
-    }
+      console.log(`FAIL ${width}px：${error.message}`)
+    })
   }
   return failed
 }
@@ -397,6 +397,8 @@ async function main() {
   const seconds = Math.round((Date.now() - started) / 1000)
   console.log(failed === 0 ? `全部通過，共 ${seconds} 秒。` : `${failed} 項沒有通過，共 ${seconds} 秒。`)
   process.exitCode = failed === 0 ? 0 : 1
+  // 正常情況下 node 會自己結束。還有東西讓它停不下來時，五秒後強制結束；計時器本身不會讓 node 多等。
+  setTimeout(() => process.exit(), 5000).unref()
 }
 
 await main()

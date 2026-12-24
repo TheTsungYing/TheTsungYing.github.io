@@ -24,7 +24,7 @@ TsungYing 的個人作品集網站，以 Astro、React（只在建置時渲染�
 兩支檢查都讀 `npm run build` 產生的 `dist/`，只依賴 Node.js 內建模組，任何一項不通過時結束碼為 1。CI 在建置之後依序執行，失敗時不上傳、不部署。
 
 - `npm run check:site`（`scripts/check-site.mjs`）：靜態解析每一個 HTML 檔。頁內錨點（`href="#…"`）都有對應的 id；指向本站的 `href`、`src`、`srcset`、`poster`、head 的圖片網址與 CSS 的 `url()` 檔案都存在；全頁一個 h1、標題階層不跳級；連到其他網站的連結都有 `rel="noreferrer"`（mailto 與站內連結除外）；og:image 宣告的寬高、icon 的 `sizes` 與 `<img>` 宣告的寬高比和圖檔相同。另外依 `src/data/locales.ts` 檢查各語言頁：`<html lang>` 相符；非中文的語言頁，文字、屬性值與 JSON-LD 都不含中文字與全形標點（標了中文 `lang` 的元素除外）；每種語言都有 `llms.txt` 與 `humans.txt`，首頁開頭都有給看原始碼的人的註解；未公開的語言頁有 `noindex`、不在 sitemap、沒有被其他頁面連結；canonical 與 og:url 是自己的網址；已公開的語言超過一種時，每一頁的 hreflang 與語言切換連結都列出其他語言。
-- `npm run check:browser`（`scripts/check-site-browser.mjs`）：以本機的 127.0.0.1 提供 `dist/`，用無頭瀏覽器透過 DevTools Protocol 開啟每一頁，在 320、768、1280 寬由上到下捲過整頁，確認沒有橫向捲動、console 沒有錯誤（含資源 404），以及 console 印出的訊息：有終端機的頁面在載入時印出提示剛好一次，之後每個事件各多印一行、不重複；404 頁只印自己的那一則。每種寬度各開一個瀏覽器同時進行。瀏覽器依序找環境變數 `BROWSER_PATH`、本機安裝的 Edge 或 Chrome、Linux 的 `google-chrome` 等指令；CI 使用 runner 內建的 Google Chrome，在 CI 的 Linux 上關閉 Chrome 的沙箱（只載入本機的建置結果）。結束時依本次的暫存設定檔關閉所有瀏覽器程序並確認沒有殘留。
+- `npm run check:browser`（`scripts/check-site-browser.mjs`）：以本機的 127.0.0.1 提供 `dist/`，用無頭瀏覽器透過 DevTools Protocol 開啟每一頁，在 320、768、1280 寬由上到下捲過整頁，確認沒有橫向捲動、console 沒有錯誤（含資源 404），以及 console 印出的訊息：有終端機的頁面在載入時印出提示剛好一次，之後每個事件各多印一行、不重複；404 頁只印自己的那一則。每種寬度各開一個瀏覽器同時進行。瀏覽器依序找環境變數 `BROWSER_PATH`、本機安裝的 Edge 或 Chrome、Linux 的 `google-chrome` 等指令；CI 使用 runner 內建的 Google Chrome，在 CI 的 Linux 上關閉 Chrome 的沙箱（只載入本機的建置結果）。結束時直接關閉啟動的瀏覽器與它的整棵程序樹，再依本次的暫存設定檔查詢並確認沒有殘留；仍有殘留、查詢失敗或逾時都算不通過，並印出手動清理用的標籤與指令。
 
 ### GitHub 貢獻格子
 
