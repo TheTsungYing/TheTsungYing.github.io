@@ -75,7 +75,7 @@ $env:GITHUB_TOKEN = gh auth token; npm run build; Remove-Item Env:GITHUB_TOKEN
 在 `projectData` 陣列加入一筆物件，該專案就會出現在頁面上。
 
 - `slug`：唯一識別碼，同時作為網址錨點，僅限小寫英數與連字號，不可重複。格式不符或重複時建置會失敗。
-- `tier`：`'featured'` 顯示於主要區，`'secondary'` 顯示於其他區。
+- `tier`：`'featured'` 顯示於主要區，`'secondary'` 只在主要專案末尾列成一行（名稱、`stage` 與 repo 連結）。
 - `order`：同一 `tier` 內的顯示順序，數字小的在前。
 - `pillars`：所屬支柱，可為 `'tooling'`、`'cross-domain'`、`'verification'`，可留空陣列。
 - `links`：`kind` 為 `'repo'`、`'package'`、`'docs'`、`'example'` 之一；網址必須使用 `https://`。

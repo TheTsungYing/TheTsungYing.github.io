@@ -120,7 +120,6 @@ export const site: Site = {
     projects: '~/projects',
     approach: '~/workflow',
     capabilities: '~/role',
-    more: '~/archive',
   },
   notFound: {
     terminal: ['$ cd /this/page', 'cd: no such file or directory'],

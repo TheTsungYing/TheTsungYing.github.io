@@ -72,6 +72,8 @@ export async function startNight(sky: Sky, hero: HTMLElement, shown: Promise<voi
           ? !node.parentElement?.closest('svg')
           : !node.closest('svg') && Array.from(node.childNodes).some((child) => child.nodeType === Node.TEXT_NODE && child.textContent?.trim())
         if (!owns) continue
+        // 收合的 details 內容看不見，但仍量得到位置，會蓋到下方的區塊與頁尾。
+        if (!node.closest('summary') && node.closest('details:not([open])')) continue
         const rect = node.getBoundingClientRect()
         if (!rect.width || !rect.height) continue
         left = Math.min(left, rect.left)

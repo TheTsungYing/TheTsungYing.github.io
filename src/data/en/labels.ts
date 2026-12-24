@@ -20,6 +20,7 @@ export const projectLabels = {
   stack: 'Tech used',
   links: 'Links',
   license: 'License',
+  other: 'Also',
 } as const satisfies Localized<typeof zh.projectLabels>
 
 export const capabilityLabels = {

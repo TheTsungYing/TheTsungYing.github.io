@@ -7,6 +7,7 @@ import { pixelText } from '../styles/pixelFont'
 import { Pillars } from './Pillars'
 import { Exhibit } from './projects/Exhibit'
 import type { ProjectStatuses } from './projects/status'
+import { SecondaryProjects } from './SecondaryProjects'
 import './projects/projects.css'
 
 interface FeaturedProjectsProps {
@@ -49,6 +50,7 @@ export function FeaturedProjects({ content, statuses }: FeaturedProjectsProps) {
             </ProjectCard>
           ))}
         </div>
+        <SecondaryProjects content={content} />
       </div>
     </section>
   )

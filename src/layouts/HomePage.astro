@@ -12,7 +12,6 @@ import {
   FeaturedProjects,
   Hero,
   LanguageSwitch,
-  SecondaryProjects,
   SiteFooter,
   SiteHeader,
 } from '../sections'
@@ -44,7 +43,6 @@ const [calendar, statuses, build] = await Promise.all([
     <FeaturedProjects content={content} statuses={statuses} />
     <Approach content={content} calendar={calendar} />
     <Capabilities content={content} />
-    <SecondaryProjects content={content} />
   </main>
   <SiteFooter content={content} build={build} />
 </BaseLayout>

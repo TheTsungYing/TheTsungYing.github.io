@@ -43,7 +43,7 @@
     animation: reveal-rise var(--motion-text) var(--ease-draft) var(--reveal-delay) backwards;
   }
   /* 清單 */
-  .motion-replay :is(#approach li, .case-more, .decisions, .side-heading, .flow-list, .focus-areas, .cap-tools)[data-reveal-item='run'] {
+  .motion-replay :is(#approach li, .case-more, .decisions, .flow-list, .focus-areas, .cap-tools)[data-reveal-item='run'] {
     animation-name: reveal-slide;
   }
   /* 圖 */
@@ -62,7 +62,7 @@
     animation-name: reveal-in;
   }
   /* 標題：標題本身不動，其中的字依序升起；專案名稱下方的一句話跟在字後面。 */
-  .motion-replay :is(#projects-title, #approach-title, #more-title, .case-head, .cap-map > :first-child)[data-reveal-item='run'] {
+  .motion-replay :is(#projects-title, #approach-title, .case-head, .cap-map > :first-child)[data-reveal-item='run'] {
     animation: none;
   }
   .motion-replay [data-reveal-item='run'] .split-char {

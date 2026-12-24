@@ -17,8 +17,8 @@ const TILT = '.exhibit'
  * 游標指到的位置與畫面裡的位置才一致。
  */
 const FLAT_OVER = '.tank-stage canvas'
-/** 被游標吸引的主要按鈕與箭頭連結：各專案的 GitHub 連結、進入互動水族箱、其他專案的連結、頁尾回到頁首。 */
-const MAGNET = '.case-actions a, .enter-tank, .side-links a, .ending-up'
+/** 被游標吸引的主要按鈕與箭頭連結：各專案的 GitHub 連結、進入互動水族箱、頁尾回到頁首。 */
+const MAGNET = '.case-actions a, .enter-tank, .ending-up'
 /** 漂浮並朝游標轉身的幽靈（在元件上標記 data-ghost）。 */
 const GHOST = '[data-ghost]'
 

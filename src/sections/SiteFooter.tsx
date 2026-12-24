@@ -65,7 +65,7 @@ export function SiteFooter({
   const { buildInfoLabels, contactLabels, footerLabels, phrasing } = content.labels
   return (
     <footer
-      className="site-ending border-t border-line bg-horizon"
+      className="site-ending bg-horizon"
       data-reveal="pen"
       data-console={content.terminal && JSON.stringify(consoleHintArgs(content.terminal))}
     >

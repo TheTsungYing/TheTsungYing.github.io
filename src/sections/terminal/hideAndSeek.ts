@@ -1,7 +1,7 @@
 /**
  * 找幽靈（終端機的 `ghost hide`）。terminal.ts 第一次用到時才動態載入這個模組與它的樣式。
  *
- * - 四個區塊各有一個固定的躲藏位置：區塊下緣與畫面左緣或右緣的夾角。每次隨機挑一處，不連續兩次挑到同一處。
+ * - 首頁第一屏與三個區塊各有一個固定的躲藏位置：區塊下緣與畫面左緣或右緣的夾角。每次隨機挑一處，不連續兩次挑到同一處。
  * - 幽靈是區塊裡最後一個按鈕，進鍵盤焦點順序；沒有在玩時頁面上沒有這些元素，找到或換地方時整組移除。
  * - 找到後在幽靈旁顯示一句話，同時寫進 role="status" 讓螢幕閱讀器讀到，停留固定時間後離開。
  *   觸控裝置上終端機這時是關著的，所以回應在頁面上。
@@ -15,10 +15,10 @@ const TIME = { peek: 360, duck: 220, bubble: 160, stay: 4000 } as const
 
 /** 每個區塊的躲藏位置在哪一側；兩側的下方都沒有文字與互動元件。 */
 const SPOTS = [
+  { section: 'horizon', side: 'left' },
   { section: 'projects', side: 'right' },
   { section: 'approach', side: 'left' },
   { section: 'capabilities', side: 'right' },
-  { section: 'more', side: 'left' },
 ] as const
 
 export interface SeekText {

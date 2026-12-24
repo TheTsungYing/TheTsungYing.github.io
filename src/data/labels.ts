@@ -5,13 +5,16 @@
  * 瀏覽器端一開始就載入的程式不匯入這個檔案；只有建置時渲染的元件與第一次開啟才載入的終端機用到它。
  */
 
-/** 首頁以下有大標題的區塊中，標題沒有其他來源的兩個（「主要專案」見 exhibits.ts 的 `collection.title`，「開發方式」見 `site.approach.title`）。 */
+/**
+ * 標題沒有其他來源的兩個區塊（「主要專案」見 exhibits.ts 的 `collection.title`，「開發方式」見 `site.approach.title`）。
+ * `more` 只用在 `/llms.txt`；頁面上的其他專案是主要專案末尾的一行，開頭的標籤見 `projectLabels.other`。
+ */
 export const sectionTitles = {
   capabilities: '我負責的工作',
   more: '其他專案',
 } as const
 
-/** 主要專案卡片的小節標題，以及決定旁出處連結的文字。 */
+/** 主要專案卡片的小節標題、決定旁出處連結的文字，以及主要專案末尾列出其他專案那一行的標籤。 */
 export const projectLabels = {
   decisions: '我做的決定',
   source: '出處',
@@ -21,6 +24,7 @@ export const projectLabels = {
   stack: '使用技術',
   links: '連結',
   license: '授權',
+  other: '其他',
 } as const
 
 /** 「我負責的工作」每一項底下佐證專案清單的標籤。 */

@@ -137,7 +137,7 @@ export type PillarTexts = { readonly [Id in PillarId]: { readonly title: string;
 export type CapabilityTexts = { readonly [Id in CapabilityId]: { readonly title: string; readonly description: string } }
 
 /** 頁首導覽列前三個連結的文字，鍵是區塊的 id。沒有提供時使用區塊的大標題。 */
-export type NavLabels = { readonly [Id in Exclude<SectionId, 'more'>]: string }
+export type NavLabels = { readonly [Id in SectionId]: string }
 
 /** 一種語言頁面需要的全部內容。頁面、`<head>` 與 `/llms.txt` 都只從這裡取用。 */
 export interface SiteContent {

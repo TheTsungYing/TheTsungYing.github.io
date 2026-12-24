@@ -359,8 +359,9 @@ export const INTERACTIONS = [
         if (touch) await openTerminal()
         await wait(250)
         enter('ghost hint')
-        const path = '~/' + document.querySelector('#' + id + ' .section-path').textContent.replace('~/', '')
-        expect(lines().at(-1).includes(path), 'ghost hint 沒有回答 ' + path)
+        // 首頁第一屏沒有路徑按鈕，提示是家目錄；補上後面的標點，才不會把 ~/projects 也算進去。
+        const path = id === 'horizon' ? '~' : document.querySelector('#' + id + ' .section-path').textContent
+        expect(new RegExp(path + '[，.]').test(lines().at(-1)), 'ghost hint 沒有回答 ' + path)
         expect(touch || docked(), 'ghost hint 不該展開')
         seen.add(id)
       }

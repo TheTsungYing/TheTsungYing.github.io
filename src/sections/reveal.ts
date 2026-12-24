@@ -17,7 +17,7 @@
  */
 
 /** 會被一筆一筆描繪的細線圖示；虛線本來就是斷開的，不描繪，只隨項目淡入。 */
-const PLOTTED = ':is(.project-mark, .side-mark, .cap-icon, .cap-base)'
+const PLOTTED = ':is(.project-mark, .cap-icon, .cap-base)'
 const GEOMETRY = ':is(path, rect, circle, ellipse, line, polyline, polygon):not([stroke-dasharray])'
 function itemsOf(root: HTMLElement): HTMLElement[] {
   if (root.hasAttribute('data-reveal-item')) return [root]

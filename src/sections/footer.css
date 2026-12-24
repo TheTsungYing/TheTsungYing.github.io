@@ -1,4 +1,5 @@
 .site-ending {
+  /* 上緣的分隔線是前一個區塊的下框線。 */
   padding-block: 2rem;
 }
 

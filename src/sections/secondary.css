@@ -1,103 +1,45 @@
-#more {
-  scroll-margin-top: -1.5rem;
-}
-
-.side-project {
-  --side-glyph: clamp(2.5rem, 5vw, 3.8125rem);
-  display: grid;
-  grid-template-columns: var(--side-glyph) minmax(0, 1fr);
-  column-gap: clamp(1rem, 2.65vw, 2.25rem);
-  row-gap: 0.375rem;
-  padding-block: 1.25rem 2.25rem;
-  border-top: 1px solid var(--color-line);
-}
-
-.side-mark {
-  grid-row: span 2;
-  width: 100%;
-  height: auto;
-  margin-top: 0.25rem;
-  color: var(--color-accent);
-}
-
-.side-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 0.25rem 1rem;
-  min-width: 0;
-}
-
-.side-heading h3 {
-  font-size: clamp(1.25rem, 3vw, 1.625rem);
-  overflow-wrap: anywhere;
-}
-
-.side-links a {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  min-height: 2.75rem;
-  font-size: var(--text-sm);
-  font-weight: 600;
-  color: var(--color-fg);
-  text-decoration-color: var(--color-line);
-}
-
-.side-links a:hover {
-  color: var(--color-accent);
-  text-decoration-color: currentColor;
-}
-
-/* 對外連結的細線箭頭，與頁尾連結相同。 */
-.side-links a::after {
-  content: '';
-  width: 0.8125rem;
-  height: 0.8125rem;
-  background: currentColor;
-  color: var(--color-accent);
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 11.5l7-7M6 4.5h5.5V10'/%3E%3C/svg%3E")
-    center / contain no-repeat;
-}
-
-.side-stack {
-  margin-top: 0.875rem;
-  align-items: center;
-}
-.side-stack li {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0;
+/* 主要專案末尾的一行。連結的樣式與卡片右下角的 GitHub 連結相同（projects.css 的 .case-actions），字級跟著這一行。 */
+.also-line {
+  grid-column: 1 / -1;
+  margin-top: 1.625rem;
   color: var(--color-muted);
-  background: transparent;
-  border: none;
-  font: 500 var(--text-xs) / 1.65 var(--font-mono);
+  font-size: var(--text-sm);
+  line-height: 1.7;
 }
 
-.side-stack li + li::before {
-  content: '';
-  border-radius: 50%;
-  width: 3px;
-  height: 3px;
-  background: var(--color-line);
+.also-line strong {
+  color: var(--color-fg);
+  font-weight: 600;
+  white-space: nowrap;
 }
 
-@media (min-width: 36rem) {
-  .side-project {
-    padding-block: 2rem;
-  }
-  .side-links a {
-    font-size: var(--text-base);
-  }
+/* 折行時階段整段移到下一行；與連結的間距放在這裡，連結自己折行時才不會縮排。 */
+.also-stage {
+  margin-right: 0.5rem;
+  white-space: nowrap;
+}
+
+/* 可點範圍以內距撐到約 44px 高，再以負外距抵銷，不增加行高。 */
+.also-line a {
+  display: inline-block;
+  padding-block: 0.625rem;
+  margin-block: -0.625rem;
+  color: var(--color-accent);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.also-line a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .side-links a::after {
-    transition: transform var(--motion-hover) var(--ease-draft);
+  .also-line a > span {
+    display: inline-block;
+    transition: translate var(--motion-hover) var(--ease-draft);
   }
-  .side-links a:is(:hover, :focus-visible)::after {
-    transform: translate(var(--motion-nudge), calc(-1 * var(--motion-nudge)));
+  .also-line a:is(:hover, :focus-visible) > span {
+    translate: var(--motion-nudge) calc(-1 * var(--motion-nudge));
   }
 }

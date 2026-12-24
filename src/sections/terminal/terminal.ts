@@ -795,11 +795,12 @@ function build() {
     })
   }
 
-  /** `ghost hint`：幽靈所在區塊的路徑，寫法與區塊標題上方的相同。 */
+  /** `ghost hint`：幽靈所在區塊的路徑，寫法與區塊標題上方的相同；首頁第一屏是家目錄 `~`，與 `cd ~` 相同。 */
   function hintGhost() {
     const id = seek?.hidingIn()
     const section = copy.sections.find((candidate) => candidate.id === id)
-    say(section ? copy.ghostCommand.hint(`~/${section.name}`) : copy.ghostCommand.notHiding)
+    const path = id === 'horizon' ? '~' : section && `~/${section.name}`
+    say(path ? copy.ghostCommand.hint(path) : copy.ghostCommand.notHiding)
   }
 
   async function commandGhost(args: readonly string[]) {
