@@ -142,6 +142,7 @@ $env:GITHUB_TOKEN = gh auth token; npm run build; Remove-Item Env:GITHUB_TOKEN
 - 原始碼註解：兩種語言的首頁在 `<!doctype html>` 之後各有一段 HTML 註解（幽靈、一句話與本 repo 的網址），由 `src/seo/humans.ts` 的 `renderSourceComment()` 產生；404 頁沒有。
 - 首頁星空：亮星與星座連線來自 `src/sections/hero/assets/stars.bin`，由 `node scripts/build-stars.mjs [快取目錄]` 從 Wikidata（CC0）重新產生，一般建置不需要執行；資料來源與修改內容記在同目錄的 `credits.txt`。星表與 `src/sections/hero/stars.ts` 在首頁天空建立後才延後載入。
 - 分享預覽圖：每種語言一張（1200×630），中文是 `public/images/og-image.jpg`，英文是 `public/images/og-image-en.jpg`，由 `node scripts/build-og-image.mjs` 重新產生（加上 `zh-Hant` 或 `en` 只產生那一種）：先執行 `npm run build`，腳本以本機的 Microsoft Edge 開啟 `dist/` 裡該語言的首頁，只留天空、地球弧面與幽靈，加上名字、職稱與標語後擷取。名字、職稱、標語或首頁天空有變動時重新產生；一般建置不需要執行。
+- GitHub 個人頁的橫幅：`profile/` 放個人頁 README 的草稿與動畫 SVG 橫幅（深色與淺色主題各一張），不屬於網站，不會進到 `dist/`。由 `node scripts/build-profile-banner.mjs` 重新產生，需要 Python 與 fonttools、brotli；英文標語或像素字型有變動時執行，再把兩張橫幅複製到個人頁的 repo。
 - 網站網址只在 `src/data/site.ts` 的 `site.url` 設定，`astro.config.ts` 的 `site` 由此讀取。
 - 樣式：Tailwind CSS v4。設計值集中在 `src/styles/global.css` 的 `@theme`，元件以 utility class 取用；多個元件共用的 class 組合放在 `src/styles/classes.ts`。
 
@@ -155,6 +156,7 @@ src/components/               共用元件（React 元件，只在建置時渲�
 src/seo/                      head 標籤、JSON-LD、robots.txt、llms.txt 與 humans.txt 內容
 src/styles/                   Tailwind 進入點與設計值（global.css）、共用 class 組合（classes.ts）
 public/                       原樣複製到輸出目錄的靜態檔（圖示與圖片）
+profile/                      GitHub 個人頁的 README 草稿與動畫橫幅（產生的檔案，不進網站）
 .github/workflows/deploy.yml  部署
 ```
 

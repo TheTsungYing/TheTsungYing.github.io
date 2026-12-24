@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="200" viewBox="0 0 840 200" role="img" aria-labelledby="title" shape-rendering="crispEdges">
+<title id="title">AI writes code, I check its work</title>
+<style>
+@keyframes type{from{opacity:0}}
+@keyframes move{0%{transform:translate(-440px,-75px)}2.88%{transform:translate(-400px,-75px)}5.76%{transform:translate(-380px,-75px)}8.64%{transform:translate(-360px,-75px)}11.52%{transform:translate(-310px,-75px)}14.4%{transform:translate(-285px,-75px)}17.28%{transform:translate(-265px,-75px)}20.16%{transform:translate(-240px,-75px)}23.05%{transform:translate(-210px,-75px)}25.93%{transform:translate(-180px,-75px)}28.81%{transform:translate(-160px,-75px)}31.69%{transform:translate(-130px,-75px)}34.57%{transform:translate(-100px,-75px)}37.45%{transform:translate(-70px,-75px)}40.33%{transform:translate(-40px,-75px)}43.21%{transform:translate(-20px,-75px)}48.56%{transform:translate(-440px,0px)}56.79%{transform:translate(-420px,0px)}59.67%{transform:translate(-400px,0px)}62.55%{transform:translate(-370px,0px)}65.43%{transform:translate(-340px,0px)}68.31%{transform:translate(-310px,0px)}71.19%{transform:translate(-280px,0px)}74.07%{transform:translate(-250px,0px)}76.95%{transform:translate(-230px,0px)}79.84%{transform:translate(-210px,0px)}82.72%{transform:translate(-185px,0px)}85.6%{transform:translate(-155px,0px)}88.48%{transform:translate(-135px,0px)}91.36%{transform:translate(-85px,0px)}94.24%{transform:translate(-55px,0px)}97.12%{transform:translate(-30px,0px)}}
+@keyframes blink{50%{opacity:0}}
+@keyframes float{25%{transform:translateY(-5px)}50%{transform:translateY(-10px)}75%{transform:translateY(-5px)}}
+@keyframes twinkle{50%{opacity:.25}}
+.letter{animation:type 1ms step-end backwards}
+.cursor{animation:move 2430ms step-end 300ms backwards,blink 1.1s step-end 2730ms infinite}
+.ghost{animation:float 3.2s step-end infinite}
+.star{animation:twinkle 4s steps(3) infinite}
+@media (prefers-reduced-motion:reduce){.letter,.cursor,.ghost,.star{animation:none!important}}
+</style>
+<path class="star" style="animation-duration:4200ms;animation-delay:900ms" fill="#8a6a3c" d="M140 10h5v5h-5z"/>
+<path class="star" style="animation-duration:5200ms;animation-delay:2100ms" fill="#b3661b" d="M360 5h5v5h-5zM355 10h15v5h-15zM360 15h5v5h-5z"/>
+<path class="star" style="animation-duration:3800ms;animation-delay:400ms" fill="#1b7f7a" d="M495 15h5v5h-5z"/>
+<path class="star" style="animation-duration:4600ms;animation-delay:0ms" fill="#8a6a3c" d="M580 35h5v5h-5zM575 40h15v5h-15zM580 45h5v5h-5z"/>
+<path class="star" style="animation-duration:5000ms;animation-delay:1500ms" fill="#b3661b" d="M535 100h5v5h-5z"/>
+<path class="star" style="animation-duration:4400ms;animation-delay:2600ms" fill="#1b7f7a" d="M595 145h5v5h-5z"/>
+<path class="star" style="animation-duration:5600ms;animation-delay:1100ms" fill="#8a6a3c" d="M550 170h5v5h-5zM545 175h15v5h-15zM550 180h5v5h-5z"/>
+<path class="star" style="animation-duration:4800ms;animation-delay:3000ms" fill="#b3661b" d="M250 185h5v5h-5z"/>
+<path class="star" style="animation-duration:5400ms;animation-delay:1800ms" fill="#8a6a3c" d="M15 175h5v5h-5z"/>
+<path class="star" style="animation-duration:4000ms;animation-delay:700ms" fill="#b3661b" d="M820 15h5v5h-5zM815 20h15v5h-15zM820 25h5v5h-5z"/>
+<path class="star" style="animation-duration:5000ms;animation-delay:2300ms" fill="#1b7f7a" d="M820 120h5v5h-5z"/>
+<g fill="#1f2328">
+<path class="letter" style="animation-delay:370ms" d="M40 80v-10h5v-15h5v-10h5v-10h5v10h5v10h5v15h5v10h-5v-10h-25v10zM55 55h-5v10h15v-10h-5v-10h-5z"/>
+<path class="letter" style="animation-delay:440ms" d="M90 80h-5v-45h5z"/>
+<path class="letter" style="animation-delay:580ms" d="M120 50h5v10h5v10h5v-10h5v-10h5v10h5v10h5v-10h5v-10h5v10h-5v10h-5v10h-5v-10h-5v-10h-5v10h-5v10h-5v-10h-5v-10h-5z"/>
+<path class="letter" style="animation-delay:650ms" d="M175 80h-5v-30h5v5h5v-5h10v5h-10v5h-5z"/>
+<path class="letter" style="animation-delay:720ms" d="M200 40v-5h5v5zM205 80h-5v-30h5z"/>
+<path class="letter" style="animation-delay:790ms" d="M215 50h5v-15h5v15h10v5h-10v20h10v5h-10v-5h-5v-20h-5z"/>
+<path class="letter" style="animation-delay:860ms" d="M245 75h-5v-20h5v-5h15v5h5v10h-20v10h15v-5h5v5h-5v5h-15zM260 55h-15v5h15z"/>
+<path class="letter" style="animation-delay:930ms" d="M295 75h-5v5h-15v-5h-5v-5h5v5h15v-10h-15v-5h-5v-5h5v-5h15v5h-15v5h15v5h5z"/>
+<path class="letter" style="animation-delay:1070ms" d="M345 75h-5v5h-15v-5h-5v-20h5v-5h15v5h5v5h-5v-5h-15v20h15v-5h5z"/>
+<path class="letter" style="animation-delay:1140ms" d="M370 55v20h-15v-20h15v-5h-15v5h-5v20h5v5h15v-5h5v-20z"/>
+<path class="letter" style="animation-delay:1210ms" d="M380 55h5v-5h15v-15h5v45h-20v-5h-5zM385 55v20h15v-20z"/>
+<path class="letter" style="animation-delay:1280ms" d="M415 75h-5v-20h5v-5h15v5h5v10h-20v10h15v-5h5v5h-5v5h-15zM430 55h-15v5h15z"/>
+<path class="letter" style="animation-delay:1350ms" d="M440 90v-5h5v-10h5v10h-5v5z"/>
+<path class="letter" style="animation-delay:1680ms" d="M50 155h-5v-45h5z"/>
+<path class="letter" style="animation-delay:1820ms" d="M105 150h-5v5h-15v-5h-5v-20h5v-5h15v5h5v5h-5v-5h-15v20h15v-5h5z"/>
+<path class="letter" style="animation-delay:1890ms" d="M110 155v-45h5v20h5v-5h10v5h5v25h-5v-25h-10v5h-5v20z"/>
+<path class="letter" style="animation-delay:1960ms" d="M145 150h-5v-20h5v-5h15v5h5v10h-20v10h15v-5h5v5h-5v5h-15zM160 130h-15v5h15z"/>
+<path class="letter" style="animation-delay:2030ms" d="M195 150h-5v5h-15v-5h-5v-20h5v-5h15v5h5v5h-5v-5h-15v20h15v-5h5z"/>
+<path class="letter" style="animation-delay:2100ms" d="M200 155v-45h5v25h5v-5h5v-5h5v5h-5v5h-5v5h5v5h5v5h5v5h-5v-5h-5v-5h-5v-5h-5v15z"/>
+<path class="letter" style="animation-delay:2240ms" d="M255 115v-5h5v5zM260 155h-5v-30h5z"/>
+<path class="letter" style="animation-delay:2310ms" d="M270 125h5v-15h5v15h10v5h-10v20h10v5h-10v-5h-5v-20h-5z"/>
+<path class="letter" style="animation-delay:2380ms" d="M320 150h-5v5h-15v-5h-5v-5h5v5h15v-10h-15v-5h-5v-5h5v-5h15v5h-15v5h15v5h5z"/>
+<path class="letter" style="animation-delay:2520ms" d="M345 125h5v10h5v10h5v-10h5v-10h5v10h5v10h5v-10h5v-10h5v10h-5v10h-5v10h-5v-10h-5v-10h-5v10h-5v10h-5v-10h-5v-10h-5z"/>
+<path class="letter" style="animation-delay:2590ms" d="M415 130v20h-15v-20h15v-5h-15v5h-5v20h5v5h15v-5h5v-20z"/>
+<path class="letter" style="animation-delay:2660ms" d="M430 155h-5v-30h5v5h5v-5h10v5h-10v5h-5z"/>
+<path class="letter" style="animation-delay:2730ms" d="M450 155v-45h5v25h5v-5h5v-5h5v5h-5v5h-5v5h5v5h5v5h5v5h-5v-5h-5v-5h-5v-5h-5v15z"/>
+</g>
+<path class="cursor" fill="#9a4f00" d="M480 110h20v5h-20zM480 115h20v5h-20zM480 120h20v5h-20zM480 125h20v5h-20zM480 130h20v5h-20zM480 135h20v5h-20zM480 140h20v5h-20zM480 145h20v5h-20zM480 150h20v5h-20z"/>
+<g class="ghost">
+<path fill="#1f2328" d="M715 25h40v5h-40zM705 30h60v5h-60zM700 35h70v5h-70zM695 40h80v5h-80zM690 45h90v5h-90zM685 50h100v5h-100zM685 55h100v5h-100zM640 60h10v5h-10zM680 60h110v5h-110zM635 65h20v5h-20zM660 65h5v5h-5zM680 65h110v5h-110zM630 70h40v5h-40zM680 70h110v5h-110zM630 75h40v5h-40zM680 75h110v5h-110zM630 80h40v5h-40zM680 80h110v5h-110zM630 85h160v5h-160zM635 90h155v5h-155zM640 95h150v5h-150zM645 100h150v5h-150zM650 105h145v5h-145zM655 110h145v5h-145zM660 115h140v5h-140zM665 120h135v5h-135zM675 125h125v5h-125zM675 130h125v5h-125zM675 135h125v5h-125zM675 140h120v5h-120zM675 145h115v5h-115zM675 150h115v5h-115zM675 155h120v5h-120zM675 160h125v5h-125zM675 165h125v5h-125zM680 170h115v5h-115zM685 175h15v5h-15zM715 175h20v5h-20zM750 175h15v5h-15zM775 175h15v5h-15z"/>
+<path fill="#ffffff" d="M715 30h40v5h-40zM705 35h60v5h-60zM700 40h70v5h-70zM695 45h80v5h-80zM690 50h90v5h-90zM690 55h90v5h-90zM685 60h100v5h-100zM640 65h10v5h-10zM685 65h100v5h-100zM635 70h20v5h-20zM660 70h5v5h-5zM685 70h100v5h-100zM635 75h30v5h-30zM685 75h100v5h-100zM635 80h30v5h-30zM685 80h100v5h-100zM635 85h35v5h-35zM685 85h100v5h-100zM640 90h145v5h-145zM645 95h140v5h-140zM650 100h140v5h-140zM655 105h135v5h-135zM660 110h135v5h-135zM665 115h130v5h-130zM675 120h120v5h-120zM680 125h115v5h-115zM680 130h115v5h-115zM680 135h115v5h-115zM680 140h110v5h-110zM680 145h105v5h-105zM680 150h105v5h-105zM680 155h110v5h-110zM680 160h115v5h-115zM680 165h115v5h-115zM685 170h15v5h-15zM715 170h20v5h-20zM750 170h15v5h-15zM775 170h15v5h-15z"/>
+<path fill="#cdd2ee" d="M690 50h5v5h-5zM690 55h5v5h-5zM685 60h5v5h-5zM685 65h5v5h-5zM685 70h5v5h-5zM685 75h5v5h-5zM635 80h5v5h-5zM685 80h5v5h-5zM635 85h5v5h-5zM685 85h5v5h-5zM640 90h5v5h-5zM645 95h5v5h-5zM650 100h10v5h-10zM655 105h10v5h-10zM660 110h10v5h-10zM665 115h20v5h-20zM675 120h10v5h-10zM770 120h5v5h-5zM680 125h10v5h-10zM765 125h5v5h-5zM680 130h10v5h-10zM765 130h5v5h-5zM680 135h10v5h-10zM770 135h5v5h-5zM790 135h5v5h-5zM680 140h10v5h-10zM775 140h15v5h-15zM680 145h10v5h-10zM680 150h10v5h-10zM705 150h5v5h-5zM740 150h5v5h-5zM680 155h10v5h-10zM705 155h5v5h-5zM740 155h5v5h-5zM765 155h5v5h-5zM680 160h10v5h-10zM705 160h5v5h-5zM740 160h5v5h-5zM765 160h5v5h-5zM680 165h10v5h-10zM700 165h10v5h-10zM735 165h10v5h-10zM760 165h10v5h-10zM685 170h5v5h-5z"/>
+<path fill="#f5a9bc" d="M690 95h15v5h-15zM765 95h15v5h-15zM690 100h15v5h-15zM765 100h15v5h-15z"/>
+<path fill="#1f2328" d="M705 65h10v5h-10zM755 65h10v5h-10zM700 70h10v5h-10zM715 70h5v5h-5zM750 70h10v5h-10zM765 70h5v5h-5zM700 75h20v5h-20zM750 75h20v5h-20zM700 80h20v5h-20zM750 80h20v5h-20zM705 85h10v5h-10zM755 85h10v5h-10zM720 90h30v5h-30zM720 95h30v5h-30zM725 100h20v5h-20zM730 105h10v5h-10z"/>
+<path fill="#e2788f" d="M730 95h10v5h-10zM730 100h10v5h-10z"/>
+</g>
+</svg>
