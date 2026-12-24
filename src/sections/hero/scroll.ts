@@ -195,7 +195,7 @@ export function startScroll(root: HTMLElement, skyState: Sky, mode: SkyMode) {
       document.querySelectorAll('#projects article[data-project]'),
       (card) => card.getBoundingClientRect().top,
     ).some((top) => top > 68 && top < 112)
-    // 最後一區較短，在頁尾可能無法往上捲到一般的判斷線。
+    // 最後一個目的地是頁尾的聯絡位置，下方沒有足夠的內容，無法往上捲到一般的判斷線。
     const atBottom = y + height >= document.documentElement.scrollHeight - 2
     const threshold = atBottom ? height : Math.min(height * 0.44, 280)
     let active: HTMLAnchorElement | undefined

@@ -102,6 +102,25 @@
   content: none;
 }
 
+/* Email 是主要的聯絡管道：比旁邊的連結大一級，前面加細線信封，底線用強調色。窄欄時自成一行。 */
+.ending-links .ending-mail a {
+  font-family: var(--font-sans);
+  font-size: var(--text-lg);
+  font-weight: 600;
+  text-decoration-color: var(--color-accent);
+}
+
+.ending-mail svg {
+  flex: none;
+  color: var(--color-accent);
+}
+
+@media (width < 48rem) {
+  .ending-mail {
+    flex-basis: 100%;
+  }
+}
+
 /*
  * 回到頁首：幽靈與往上的細線箭頭，高度與旁邊的連結相同（2.75rem）。
  * 幽靈圖比連結略高，以負邊距往上超出，不增加頁尾的高度。

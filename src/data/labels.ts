@@ -34,8 +34,9 @@ export const buildInfoLabels = {
   viewCommit: '在 GitHub 檢視提交 {commit}',
 } as const
 
-/** 聯絡方式：`/llms.txt` 的小節標題、信箱的標籤（頁尾連結文字與終端機 `contact`），以及信箱連結的 aria-label（`{name}` 換成 `site.name`）。 */
+/** 聯絡方式：頁首導覽列的連結文字、`/llms.txt` 的小節標題、信箱的標籤（頁尾連結文字與終端機 `contact`），以及信箱連結的 aria-label（`{name}` 換成 `site.name`）。 */
 export const contactLabels = {
+  nav: '聯絡',
   title: '聯絡方式',
   email: 'Email',
   mailTo: '寄信給 {name}',

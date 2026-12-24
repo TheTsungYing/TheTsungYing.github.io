@@ -32,6 +32,7 @@ export const buildInfoLabels = {
 } as const satisfies Localized<typeof zh.buildInfoLabels>
 
 export const contactLabels = {
+  nav: 'Contact',
   title: 'Contact',
   email: 'Email',
   mailTo: 'Email {name}',
@@ -79,5 +80,4 @@ export const navLabels = {
   projects: 'Projects',
   approach: 'Workflow',
   capabilities: 'Role',
-  more: 'More',
 } as const satisfies NavLabels

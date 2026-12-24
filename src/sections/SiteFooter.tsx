@@ -1,6 +1,7 @@
 import { ExternalLink } from '../components/ExternalLink'
 import { ProfileLinks } from '../components/ProfileLinks'
 import type { SiteContent } from '../data/content'
+import { contactAnchorId } from '../lib/anchors'
 import { container, link } from '../styles/classes'
 import type { BuildInfo } from './buildInfo'
 import { consoleHintArgs } from './terminal/consoleHint'
@@ -47,7 +48,7 @@ function BuildLine({
 }
 
 /**
- * 頁尾：左欄是名字與下方的一句話，右欄是連結與回到頂端，右欄對齊名字的基線。
+ * 頁尾：左欄是名字與下方的一句話，右欄是聯絡位置（導覽列「聯絡」的目的地）、其他連結與回到頂端，右欄對齊名字的基線。
  * 連結下方一行是建置時 HEAD 提交的日期與短代碼；取不到時（build 為 undefined）不輸出。
  * 回到頂端是幽靈加上細線箭頭；點擊時幽靈往上飄走再回到頁首（backToTop.ts），
  * 停用 JS 或偏好減少動態效果時是一般的頁內連結。
@@ -96,17 +97,32 @@ export function SiteFooter({
             ))}
           </p>
         </div>
-        <div className="ending-actions" data-reveal-item="">
+        <div id={contactAnchorId} className="ending-actions" data-reveal-item="">
           <div className="ending-links">
+            {/* 主要的聯絡管道，比旁邊的連結大一級。寄信不是開新頁面，不帶對外連結的 rel 與箭頭（footer.css）。 */}
+            <p className="ending-mail">
+              <a
+                href={emailHref}
+                className={link}
+                aria-label={contactLabels.mailTo.replace('{name}', site.name)}
+              >
+                <svg
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  fill="none"
+                  aria-hidden="true"
+                >
+                  <path d="M3.5 5.5h17v13h-17zM4 6.5l8 6.5 8-6.5" />
+                </svg>
+                {contactLabels.email}
+              </a>
+            </p>
             <ProfileLinks site={site} phrasing={phrasing} label={footerLabels.profiles} />
-            {/* 寄信不是開新頁面，不帶對外連結的 rel 與箭頭（footer.css）。 */}
-            <a
-              href={emailHref}
-              className={link}
-              aria-label={contactLabels.mailTo.replace('{name}', site.name)}
-            >
-              {contactLabels.email}
-            </a>
             <ExternalLink href={sourceRepository}>{footerLabels.source}</ExternalLink>
           </div>
           <a href="#main" className="ending-up" aria-label={footerLabels.backToTop}>
