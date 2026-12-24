@@ -12,7 +12,7 @@ TsungYing 的個人作品集網站，以 Astro、React（只在建置時渲染�
 | `npm run dev` | 啟動開發伺服器（`astro dev`，預設 <http://localhost:4321/>） |
 | `npm run lint` | 以 oxlint 檢查 `.ts`／`.tsx` |
 | `npm run typecheck` | 以 `astro check` 執行型別檢查，涵蓋 `.astro`、`.ts`、`.tsx` |
-| `npm run build` | 型別檢查後建置至 `dist/`，包含 `index.html`、`404.html`、`sitemap-index.xml`、`sitemap-0.xml`、`robots.txt`、`llms.txt` 與 `humans.txt`；英文頁在 `en/`，同樣有自己的 `index.html`、`llms.txt` 與 `humans.txt` |
+| `npm run build` | 型別檢查後建置至 `dist/`，包含 `index.html`、`404.html`、`sitemap-index.xml`、`sitemap-0.xml`、`robots.txt`、`llms.txt` 與 `humans.txt`；英文頁在 `en/`，同樣有自己的 `index.html`、`llms.txt` 與 `humans.txt`；GitHub 個人頁引用的貢獻格子動畫在 `profile/` |
 | `npm run preview` | 在本機預覽 `dist/` 的建置結果 |
 | `npm run check:site` | 建置結果的靜態檢查（不需要瀏覽器），見下方「建置結果的檢查」 |
 | `npm run check:browser` | 以無頭 Chrome 或 Edge 檢查三種寬度的橫向捲動與 console 錯誤 |
@@ -31,6 +31,15 @@ TsungYing 的個人作品集網站，以 Astro、React（只在建置時渲染�
 「開發方式」區塊結尾的 GitHub 貢獻格子（最近 27 週）於建置時向 GitHub GraphQL API 取得，需要環境變數 `GITHUB_TOKEN`。沒有設定、請求失敗或回傳格式不符時，建置照常完成，頁面不輸出這一塊，建置紀錄會印一行 `[activity]` 開頭的警告。
 
 權杖只用來查詢帳號的貢獻日曆（每日次數與等級），不查詢任何 repo。
+
+### GitHub 個人頁的貢獻格子動畫
+
+建置時另外輸出 `dist/profile/contributions-dark.svg` 與 `dist/profile/contributions-light.svg`，由 GitHub 個人頁的 README 以網站的絕對網址引用，跟著網站每天重建更新。內容是最近一年的貢獻格子：橘色游標先掃過，有貢獻的格子以草稿色出現；幽靈跟在後面飛過，經過的那一週跳一下、變成正式的等級顏色。動畫只播一次，之後只有幽靈小幅飄動；「減少動態」與不播動畫的環境看到的是完整的格子。
+
+- 端點是 `src/pages/profile/contributions-[theme].svg.ts`，畫面與時序在 `src/profile/contributions.ts`；幽靈、配色與畫方格的函式在 `src/profile/pixelArt.ts`，與個人頁的橫幅共用。
+- 資料與上面的貢獻格子來自同一次查詢（`src/sections/activity/fetchCalendar.ts`），圖上只有每天的等級，`<title>` 是日期範圍與總次數，不含任何 repo 名稱。
+- 取不到資料時照樣輸出兩張圖，格子全部是空格，`<title>` 改用英文標語，個人頁不會出現破圖。
+- 個人頁的 README 直接寫這兩個網址，檔名或路徑有變動時要一起更新。圖片網址要先部署到網站上，個人頁的 README 才能引用。
 
 ### 專案狀態列
 
@@ -142,17 +151,18 @@ $env:GITHUB_TOKEN = gh auth token; npm run build; Remove-Item Env:GITHUB_TOKEN
 - 原始碼註解：兩種語言的首頁在 `<!doctype html>` 之後各有一段 HTML 註解（幽靈、一句話與本 repo 的網址），由 `src/seo/humans.ts` 的 `renderSourceComment()` 產生；404 頁沒有。
 - 首頁星空：亮星與星座連線來自 `src/sections/hero/assets/stars.bin`，由 `node scripts/build-stars.mjs [快取目錄]` 從 Wikidata（CC0）重新產生，一般建置不需要執行；資料來源與修改內容記在同目錄的 `credits.txt`。星表與 `src/sections/hero/stars.ts` 在首頁天空建立後才延後載入。
 - 分享預覽圖：每種語言一張（1200×630），中文是 `public/images/og-image.jpg`，英文是 `public/images/og-image-en.jpg`，由 `node scripts/build-og-image.mjs` 重新產生（加上 `zh-Hant` 或 `en` 只產生那一種）：先執行 `npm run build`，腳本以本機的 Microsoft Edge 開啟 `dist/` 裡該語言的首頁，只留天空、地球弧面與幽靈，加上名字、職稱與標語後擷取。名字、職稱、標語或首頁天空有變動時重新產生；一般建置不需要執行。
-- GitHub 個人頁的橫幅：`profile/` 放個人頁 README 的草稿與動畫 SVG 橫幅（深色與淺色主題各一張），不屬於網站，不會進到 `dist/`。由 `node scripts/build-profile-banner.mjs` 重新產生，需要 Python 與 fonttools、brotli；英文標語或像素字型有變動時執行，再把兩張橫幅複製到個人頁的 repo。
+- GitHub 個人頁的橫幅：`profile/` 放個人頁 README 的草稿與動畫 SVG 橫幅（深色與淺色主題各一張），不屬於網站，不會進到 `dist/`；草稿在橫幅下方引用網站輸出的貢獻格子動畫（見「GitHub 個人頁的貢獻格子動畫」）。由 `node scripts/build-profile-banner.mjs` 重新產生，需要 Python 與 fonttools、brotli；英文標語或像素字型有變動時執行，再把兩張橫幅複製到個人頁的 repo。
 - 網站網址只在 `src/data/site.ts` 的 `site.url` 設定，`astro.config.ts` 的 `site` 由此讀取。
 - 樣式：Tailwind CSS v4。設計值集中在 `src/styles/global.css` 的 `@theme`，元件以 utility class 取用；多個元件共用的 class 組合放在 `src/styles/classes.ts`。
 
 ```text
 astro.config.ts               Astro 設定（React、sitemap 整合與 Tailwind 外掛）
 src/data/                     內容資料
-src/pages/                    頁面與端點（index.astro、404.astro、robots.txt.ts、llms.txt.ts、humans.txt.ts；英文在 en/）
+src/pages/                    頁面與端點（index.astro、404.astro、robots.txt.ts、llms.txt.ts、humans.txt.ts；英文在 en/；個人頁的貢獻格子動畫在 profile/）
 src/layouts/                  共用版面（BaseLayout.astro）
 src/sections/                 頁面區塊（React 元件，只在建置時渲染）
 src/components/               共用元件（React 元件，只在建置時渲染）
+src/profile/                  GitHub 個人頁的動畫 SVG：共用的像素素材與貢獻格子動畫
 src/seo/                      head 標籤、JSON-LD、robots.txt、llms.txt 與 humans.txt 內容
 src/styles/                   Tailwind 進入點與設計值（global.css）、共用 class 組合（classes.ts）
 public/                       原樣複製到輸出目錄的靜態檔（圖示與圖片）

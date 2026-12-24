@@ -5,7 +5,7 @@
  *
  * 輸出：
  *   profile/banner-dark.svg、profile/banner-light.svg   GitHub 深色與淺色主題各一張，背景透明
- *   profile/README.md                                   README 草稿：連到網站的橫幅與一行成果
+ *   profile/README.md                                   README 草稿：橫幅、貢獻格子（都連到網站）與一行成果
  *
  * 需要 Python 3.10 以上，以及 fonttools 與 brotli（python -m pip install fonttools brotli），用來讀字形輪廓。
  * Python 的位置可以用環境變數 PYTHON 指定。
@@ -16,13 +16,16 @@
  *   不播動畫的環境與「減少動態」看到的都是完整的圖。
  * - 配色分成兩個檔案，由 README 的 <picture> 依 GitHub 的主題選擇。
  *
- * 輸出只取決於 src/data/ 的標語、成果與網站網址、字型檔與本檔的常數，重跑的結果逐位元組相同。
+ * 幽靈、配色與畫方格的函式在 src/profile/pixelArt.ts，與貢獻格子的動畫共用。
+ * 輸出只取決於 src/data/ 的文字與網站網址、字型檔、pixelArt.ts 與本檔的常數，重跑的結果逐位元組相同。
  */
 import { spawnSync } from 'node:child_process'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
+import { activityCopy } from '../src/data/en/activity.ts'
 import { siteText } from '../src/data/en/site.ts'
 import { site } from '../src/data/site.ts'
+import { cellsPath, renderGhost, themes } from '../src/profile/pixelArt.ts'
 
 const root = resolve(import.meta.dirname, '..')
 const font = join(root, 'public/fonts/tsungying-pixel.woff2')
@@ -46,42 +49,6 @@ const ghostAt = { x: 132, y: 6 }
 /** 標語逐字出現的時間（毫秒）：開始前的等待、每個字的間隔、換行時多停的時間。 */
 const typing = { lead: 300, step: 70, lineBreak: 260, limit: 3000 }
 
-/**
- * 幽靈，造型取自 public/images/ghost-hello.webp。
- * W 身體、s 陰影、K 眼睛與嘴巴、t 舌頭、p 腮紅、. 透明。
- */
-const ghost = [
-  '...........WWWWWWWW........',
-  '.........WWWWWWWWWWWW......',
-  '........WWWWWWWWWWWWWW.....',
-  '.......WWWWWWWWWWWWWWWW....',
-  '......sWWWWWWWWWWWWWWWWW...',
-  '......sWWWWWWWWWWWWWWWWW...',
-  '.....sWWWWWWWWWWWWWWWWWWW..',
-  '.....sWWWKKWWWWWWWWKKWWWW..',
-  '.WW..sWWKKWKWWWWWWKKWKWWW..',
-  'WWWW.sWWKKKKWWWWWWKKKKWWW..',
-  'WWWW.sWWKKKKWWWWWWKKKKWWW..',
-  'sWWW.sWWWKKWWWWWWWWKKWWWW..',
-  'sWWWWWWWWWWWKKKKKKWWWWWWW..',
-  '.sWWWWpppWWWKKttKKWWWpppW..',
-  '.ssWWWpppWWWWKttKWWWWpppWW.',
-  '..ssWWWWWWWWWWKKWWWWWWWWWW.',
-  '...ssWWWWWWWWWWWWWWWWWWWWWW',
-  '....sWWWWWWWWWWWWWWWWWWWWWW',
-  '....sWWWWWWWWWWWWWWWWWsWWWW',
-  '....ssWWWWWWWWWWWWWWWsWWWWW',
-  '....ssWWWWWWWWWWWWWWWsWWWWW',
-  '....ssWWWWWWWWWWWWWWWWsWWWs',
-  '....ssWWWWWWWWWWWWWWWWWsss.',
-  '....ssWWWWWWWWWWWWWWWWWWW..',
-  '....ssWWWsWWWWWWsWWWWWWWW..',
-  '....ssWWWsWWWWWWsWWWWsWWWW.',
-  '....ssWWWsWWWWWWsWWWWsWWWWW',
-  '....ssWWssWWWWWssWWWssWWWWW',
-  '.....sWW...WWWW...WWW..WWW.',
-]
-
 /** 星點：左上角、形狀、顏色（themes 的 stars 索引）與閃爍的週期、延遲（毫秒）。都在標語的範圍之外。 */
 const stars = [
   { x: 28, y: 2, shape: 'dot', color: 0, period: 4200, delay: 900 },
@@ -99,26 +66,6 @@ const stars = [
 const starShapes = {
   dot: ['#'],
   plus: ['.#.', '###', '.#.'],
-}
-
-/**
- * 配色。深色版取自 src/styles/global.css 的 --color-horizon-fg、--color-accent、--color-horizon-light 與 --color-agent；
- * 淺色版是同色系的深色調。文字與游標在 GitHub 的底色（深色 #0d1117 與 #22272e，淺色 #ffffff）上達 WCAG AA。
- * outline 是幽靈的外框，只有白底需要。
- */
-const themes = {
-  dark: {
-    text: '#f9f8f4',
-    cursor: '#ffd4a2',
-    stars: ['#f9f8f4', '#f2cbab', '#80e1dc'],
-    ghost: { body: '#f9f8f4', shade: '#c3c8e6', ink: '#15181e', tongue: '#e2788f', cheek: '#f3a0b5' },
-  },
-  light: {
-    text: '#1f2328',
-    cursor: '#9a4f00',
-    stars: ['#8a6a3c', '#b3661b', '#1b7f7a'],
-    ghost: { outline: '#1f2328', body: '#ffffff', shade: '#cdd2ee', ink: '#1f2328', tongue: '#e2788f', cheek: '#f5a9bc' },
-  },
 }
 
 /** 以 fonttools 讀出字形輪廓，換算成格並改為 y 軸向下、大寫字母上緣為 0。 */
@@ -168,21 +115,6 @@ function outlinePath(contours, at) {
     .join('')
 }
 
-/** 方格圖中符合條件的格子轉成路徑，同一列相鄰的格子合併成一個矩形。 */
-function cellsPath(width, height, at, isFilled) {
-  let path = ''
-  for (let y = 0; y < height; y++) {
-    for (let x = 0; x < width; x++) {
-      if (!isFilled(x, y)) continue
-      const start = x
-      while (x + 1 < width && isFilled(x + 1, y)) x++
-      const length = (x + 1 - start) * cell
-      path += `M${(at.x + start) * cell} ${(at.y + y) * cell}h${length}v${cell}h${-length}z`
-    }
-  }
-  return path
-}
-
 /** 把標語排成兩行並算出每個字出現的時間；游標跟著移動，最後停在句尾。 */
 function layOutTagline(tagline) {
   const lines = tagline.split(/(?<=,) /)
@@ -226,31 +158,10 @@ function cursorKeyframes({ cursorStops, duration }) {
     .join('')
 }
 
-function renderGhost(colors) {
-  const height = ghost.length
-  const width = ghost[0].length
-  const at = (x, y) => ghost[y]?.[x] ?? '.'
-  const solid = (x, y) => at(x, y) !== '.'
-  const layer = (color, keys) =>
-    `<path fill="${color}" d="${cellsPath(width, height, ghostAt, (x, y) => keys.includes(at(x, y)))}"/>`
-  const outline = () => {
-    const near = (x, y) => solid(x - 1, y - 1) || solid(x, y - 1) || solid(x - 2, y - 1) || solid(x - 1, y - 2) || solid(x - 1, y)
-    return `<path fill="${colors.outline}" d="${cellsPath(width + 2, height + 2, { x: ghostAt.x - 1, y: ghostAt.y - 1 }, near)}"/>`
-  }
-  // 下層鋪滿上層會蓋住的範圍，縮放時相鄰的顏色之間才不會透出底色。
-  return [
-    ...(colors.outline ? [outline()] : []),
-    layer(colors.body, 'WsKtp'),
-    layer(colors.shade, 's'),
-    layer(colors.cheek, 'p'),
-    layer(colors.ink, 'Kt'),
-    layer(colors.tongue, 't'),
-  ].join('\n')
-}
-
 function renderStar({ x, y, shape, color, period, delay }, colors) {
   const rows = starShapes[shape]
-  const path = cellsPath(rows[0].length, rows.length, { x, y }, (column, row) => rows[row][column] === '#')
+  const grid = { columns: rows[0].length, rows: rows.length, left: x * cell, top: y * cell, cell }
+  const path = cellsPath(grid, (column, row) => rows[row][column] === '#')
   return `<path class="star" style="animation-duration:${period}ms;animation-delay:${delay}ms" fill="${colors[color]}" d="${path}"/>`
 }
 
@@ -258,6 +169,7 @@ function renderBanner(theme, tagline, layout) {
   const width = size.width * cell
   const height = size.height * cell
   const cursor = layout.cursorStops.at(-1)
+  const cursorGrid = { columns: cursorWidth, rows: cap.height, left: cursor.x * cell, top: cursor.y * cell, cell }
   const typed = typing.lead + layout.duration
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-labelledby="title" shape-rendering="crispEdges">
 <title id="title">${escapeXml(tagline)}</title>
@@ -277,21 +189,30 @@ ${stars.map((star) => renderStar(star, theme.stars)).join('\n')}
 <g fill="${theme.text}">
 ${layout.letters.map(({ time, path }) => `<path class="letter" style="animation-delay:${typing.lead + time}ms" d="${path}"/>`).join('\n')}
 </g>
-<path class="cursor" fill="${theme.cursor}" d="${cellsPath(cursorWidth, cap.height, cursor, () => true)}"/>
+<path class="cursor" fill="${theme.cursor}" d="${cellsPath(cursorGrid, () => true)}"/>
 <g class="ghost">
-${renderGhost(theme.ghost)}
+${renderGhost(theme.ghost, { left: ghostAt.x * cell, top: ghostAt.y * cell, cell })}
 </g>
 </svg>
 `
 }
 
-/** 檔案都放在同一層，複製到個人頁 repo 的根目錄後相對路徑不變。 */
-function renderReadme({ tagline, highlight, url }) {
+/**
+ * 橫幅與 README 放在同一層，複製到個人頁 repo 的根目錄後相對路徑不變。
+ * 貢獻格子每天在變，由網站建置輸出（src/pages/profile/），這裡以網站的絕對網址引用。
+ */
+function renderReadme({ tagline, contributionsAlt, highlight, url }) {
+  const contributions = (theme) => escapeXml(new URL(`profile/contributions-${theme}.svg`, url).href)
   return `<a href="${escapeXml(url)}">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./banner-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="./banner-light.svg">
   <img src="./banner-light.svg" alt="${escapeXml(tagline)}" width="${size.width * cell}">
+</picture>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="${contributions('dark')}">
+  <source media="(prefers-color-scheme: light)" srcset="${contributions('light')}">
+  <img src="${contributions('light')}" alt="${escapeXml(contributionsAlt)}" width="${size.width * cell}">
 </picture>
 </a>
 
@@ -300,11 +221,10 @@ ${highlight}
 }
 
 const { tagline, highlight } = siteText
-if (ghost.some((row) => row.length !== ghost[0].length)) throw new Error('幽靈的方格資料每一列必須一樣長')
 const layout = layOutTagline(tagline)
 const files = [
   ...Object.entries(themes).map(([name, theme]) => [`banner-${name}.svg`, renderBanner(theme, tagline, layout)]),
-  ['README.md', renderReadme({ tagline, highlight, url: site.url })],
+  ['README.md', renderReadme({ tagline, contributionsAlt: activityCopy.note, highlight, url: site.url })],
 ]
 mkdirSync(outputDir, { recursive: true })
 for (const [name, content] of files) {
