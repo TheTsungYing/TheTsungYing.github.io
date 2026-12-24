@@ -12,7 +12,7 @@ import './projects/projects.css'
 interface FeaturedProjectsProps {
   /** 頁面語言的全部內容（`contentFor(locale)`）。 */
   readonly content: SiteContent
-  /** 建置時向 GitHub 取得的專案狀態；沒有時所有卡片都不輸出狀態列。 */
+  /** 建置時向 GitHub 取得的專案狀態；沒有時所有卡片的狀態列只有目前階段。 */
   readonly statuses?: ProjectStatuses
 }
 

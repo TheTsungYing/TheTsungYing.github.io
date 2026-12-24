@@ -8,7 +8,6 @@ import { projectAnchorId } from '../lib/anchors'
 import { bulletList, heading4, metaText } from '../styles/classes'
 import { ExternalLink } from './ExternalLink'
 import { ProjectLinks } from './ProjectLinks'
-import { TagList } from './TagList'
 import type { ProjectStatus, StatusDate } from '../sections/projects/status'
 
 interface ProjectCardProps {
@@ -25,7 +24,7 @@ interface ProjectCardProps {
   readonly phrasing: SiteContent['labels']['phrasing']
   /** 頁面語言的 BCP 47 標籤（`content.locale.htmlLang`），供標題分字使用。 */
   readonly lang: string
-  /** 建置時向 GitHub 取得的狀態；沒有時不輸出狀態列。 */
+  /** 建置時向 GitHub 取得的狀態；沒有時狀態列只有目前階段。 */
   readonly status?: ProjectStatus
   /** 專案的實際展示，放在摘要之後。 */
   readonly children?: ReactNode
@@ -97,27 +96,39 @@ export function ProjectCard({
           <SplitText text={project.name} lang={lang} />
         </h3>
         <p className="case-tagline">{project.tagline}</p>
-        {status !== undefined && (
-          <ul className="case-status" aria-label={statusCopy.label}>
-            {status.checks !== undefined && (
-              <li className="case-status-check" data-checks={status.checks}>
-                {status.checks === 'passed' ? statusCopy.passed : statusCopy.failed}
-              </li>
-            )}
-            {status.updated !== undefined && (
-              <li>
-                {statusCopy.updated} <StatusTime date={status.updated} copy={statusCopy} />
-              </li>
-            )}
-            {status.released !== undefined && (
-              <li>
-                {statusCopy.released} <StatusTime date={status.released} copy={statusCopy} />
-              </li>
-            )}
-          </ul>
-        )}
+        <ul className="case-status" aria-label={statusCopy.label}>
+          <li className="case-status-stage">{project.stage}</li>
+          {status?.checks !== undefined && (
+            <li className="case-status-check" data-checks={status.checks}>
+              {status.checks === 'passed' ? statusCopy.passed : statusCopy.failed}
+            </li>
+          )}
+          {status?.updated !== undefined && (
+            <li>
+              {statusCopy.updated} <StatusTime date={status.updated} copy={statusCopy} />
+            </li>
+          )}
+          {status?.released !== undefined && (
+            <li>
+              {statusCopy.released} <StatusTime date={status.released} copy={statusCopy} />
+            </li>
+          )}
+        </ul>
       </header>
-      <p className="case-summary">{project.summary}</p>
+      <div className="case-intro">
+        <p className="case-summary">{project.summary}</p>
+        {project.stack.length > 0 && (
+          <div className="case-stack">
+            {/* 清單的無障礙名稱已包含這個標籤，不重複朗讀。 */}
+            <span aria-hidden="true">{labels.stack}</span>
+            <ul aria-label={phrasing.projectStack(project.name, labels.stack)}>
+              {project.stack.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </div>
       {children}
 
       {lead !== undefined && (
@@ -250,13 +261,6 @@ export function ProjectCard({
               </section>
             )}
 
-            {project.stack.length > 0 && (
-              <section className={subsectionClass}>
-                <h4 className={subheadingClass}>{labels.stack}</h4>
-                <TagList items={project.stack} label={phrasing.projectStack(project.name, labels.stack)} />
-              </section>
-            )}
-
             {project.links.length > 0 && (
               <section className={subsectionClass}>
                 <h4 className={subheadingClass}>{labels.links}</h4>
@@ -270,7 +274,6 @@ export function ProjectCard({
                 <p>{project.license}</p>
               </section>
             )}
-            <p className="case-stage">{project.stage}</p>
             {pillarTitles.length > 0 && <p className={metaText}>{collection.cares}{pillarTitles.join(phrasing.pillarSeparator)}</p>}
           </div>
         </details>

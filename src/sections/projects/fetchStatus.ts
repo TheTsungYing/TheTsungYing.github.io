@@ -6,7 +6,7 @@
  *   「只要求公開資源時可以不帶驗證或權限」），所以 GitHub Actions 的內建權杖也能使用；帶權杖只是為了較高的請求上限。
  * - 每個專案的三項各自取得：最近更新（預設分支最新提交的日期）、最新發佈（不含草稿與預先發佈）、
  *   自動檢查（最新提交的 check run 與 commit status 總結）。任何一項取不到時只有那一項不輸出。
- * - 沒有權杖、或所有請求都失敗時回傳 undefined，所有卡片都不輸出狀態列。建置照常完成，建置紀錄印一行 `[status]` 警告。
+ * - 沒有權杖、或所有請求都失敗時回傳 undefined，所有卡片的狀態列只剩目前階段（projects.ts 的 `stage`）。建置照常完成，建置紀錄印一行 `[status]` 警告。
  * - 紀錄只寫 repo 名稱（皆為公開 repo）與失敗原因，不印權杖或回應內容。
  */
 import { featuredProjects } from '../../data'
@@ -227,14 +227,14 @@ export function loadProjectStatuses(): Promise<ProjectStatuses | undefined> {
   pending ??= (async () => {
     const token = process.env.GITHUB_TOKEN?.trim()
     if (!token) {
-      console.warn('[status] 沒有設定 GITHUB_TOKEN，略過專案狀態列。')
+      console.warn('[status] 沒有設定 GITHUB_TOKEN，專案狀態列只顯示目前階段。')
       return undefined
     }
     const today = new Date()
     const results = await Promise.all(featuredProjects.map((project) => loadProject(token, project, today)))
     if (!results.some((result) => result.reached)) {
       const reasons = [...new Set(results.flatMap((result) => result.failures.map((failure) => failure.reason)))]
-      console.warn(`[status] 無法取得專案狀態（${reasons.join('、')}），略過專案狀態列。`)
+      console.warn(`[status] 無法取得專案狀態（${reasons.join('、')}），專案狀態列只顯示目前階段。`)
       return undefined
     }
     const failures = results.flatMap((result) => result.failures)

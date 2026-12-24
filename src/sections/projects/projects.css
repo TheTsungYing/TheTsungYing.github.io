@@ -209,7 +209,8 @@
     text-wrap: pretty;
   }
   /*
-   * 標語下方的專案狀態列：等寬小字排成一行，像終端機的狀態輸出（資料於建置時取得，見 fetchStatus.ts）。
+   * 標語下方的專案狀態列：等寬小字排成一行，像終端機的狀態輸出。以目前階段（projects.ts 的 stage）開頭，
+   * 後面接建置時取得的檢查結果與日期（見 fetchStatus.ts）；沒有檢查結果的專案因此也有能自我說明的開頭。
    * 每一項前面都有斜線，清單往左多伸出一格斜線的寬度並把那一格裁掉，所以每一行開頭的斜線都看不到，
    * 窄畫面折行時新的一行不會以斜線開頭。斜線與圓點是裝飾，對輔助技術隱藏。
    */
@@ -235,6 +236,15 @@
     text-align: center;
     color: var(--color-track);
   }
+  /* 目前階段用主要文字色；窄畫面放不下時在自己的欄內折行，不會折進被裁掉的斜線那一格。 */
+  .case-status > .case-status-stage {
+    display: flex;
+    white-space: normal;
+    color: var(--color-fg);
+  }
+  .case-status-stage::before {
+    flex: none;
+  }
   /* 檢查結果前的圓點：通過為實心，未通過為空心圓環，形狀與文字都不同，不只靠顏色區分。 */
   .case-status-check {
     display: inline-flex;
@@ -257,14 +267,50 @@
     background: none;
     box-shadow: inset 0 0 0 1.5px var(--color-fail);
   }
-  .case-summary {
+  /* 摘要與專案使用的技術排在同一格。 */
+  .case-intro {
     grid-area: summary;
+    min-width: 0;
+    margin-bottom: 28px;
+  }
+  .case-summary {
     max-width: 900px;
-    margin: 0 0 28px;
+    margin: 0;
     font-size: 17px;
     line-height: 1.85;
     text-wrap: pretty;
     color: var(--color-fg);
+  }
+  /* 摘要下方的技術清單：一行等寬小字，項目以間隔點分開；行首的間隔點以狀態列的做法裁掉，對輔助技術隱藏。 */
+  .case-stack {
+    --stack-sep: 3ch;
+    display: flex;
+    gap: 1.5ch;
+    margin-top: 10px;
+    font: 400 var(--text-xs)/1.7 var(--font-mono);
+    color: var(--color-muted);
+  }
+  .case-stack > span {
+    flex: none;
+  }
+  .case-stack > ul {
+    display: flex;
+    flex-wrap: wrap;
+    margin: 0 0 0 calc(var(--stack-sep) * -1);
+    padding: 0;
+    list-style: none;
+    clip-path: inset(0 0 0 var(--stack-sep));
+  }
+  .case-stack li {
+    white-space: nowrap;
+  }
+  .case-stack li::before {
+    content: '·';
+    content: '·' / '';
+    display: inline-block;
+    width: var(--stack-sep);
+    text-align: center;
+    color: var(--color-track);
   }
   .case > .exhibit {
     grid-area: exhibit;
@@ -414,7 +460,7 @@
     .case-head {
       margin-bottom: 0;
     }
-    .case-summary {
+    .case-intro {
       margin: 0;
     }
     .case:not(.case-window) .decisions {
@@ -482,11 +528,11 @@
       padding-right: 28px;
       border-right: 1px solid var(--color-line);
     }
-    .case-sheet :is(.case-summary, .decisions > ul) {
+    .case-sheet :is(.case-intro, .decisions > ul) {
       padding-left: 28px;
     }
     /* 展示自己有外框，標題欄只留中間的直線，直線接到展示上緣的留白為止。 */
-    .case-sheet :is(.case-head, .case-summary) {
+    .case-sheet :is(.case-head, .case-intro) {
       align-self: stretch;
     }
     .case-sheet .decisions > h4 {
@@ -549,8 +595,10 @@
         'more more';
       grid-template-rows: auto auto 1fr auto;
     }
-    .case-window .case-summary {
+    .case-window .case-intro {
       margin-top: 14px;
+    }
+    .case-window .case-summary {
       font-size: 16px;
     }
     .case-window .decisions {
@@ -593,6 +641,8 @@
     .case-summary {
       font-size: 15.5px;
       line-height: 1.8;
+    }
+    .case-intro {
       margin-bottom: 22px;
     }
     .decisions {
@@ -1031,10 +1081,6 @@
     color: var(--color-muted);
     font-size: 14px;
     margin: 0;
-  }
-  .case-body > p.case-stage {
-    font-family: var(--font-mono);
-    font-size: 13px;
   }
   .case-actions {
     display: flex;
