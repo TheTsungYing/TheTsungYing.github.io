@@ -96,24 +96,28 @@ export function ProjectCard({
           <SplitText text={project.name} lang={lang} />
         </h3>
         <p className="case-tagline">{project.tagline}</p>
-        <ul className="case-status" aria-label={statusCopy.label}>
-          <li className="case-status-stage">{project.stage}</li>
-          {status?.checks !== undefined && (
-            <li className="case-status-check" data-checks={status.checks}>
-              {status.checks === 'passed' ? statusCopy.passed : statusCopy.failed}
-            </li>
+        <div className="case-status">
+          <p>{project.stage}</p>
+          {status !== undefined && (
+            <ul aria-label={statusCopy.label}>
+              {status.checks !== undefined && (
+                <li className="case-status-check" data-checks={status.checks}>
+                  {status.checks === 'passed' ? statusCopy.passed : statusCopy.failed}
+                </li>
+              )}
+              {status.updated !== undefined && (
+                <li>
+                  {statusCopy.updated} <StatusTime date={status.updated} copy={statusCopy} />
+                </li>
+              )}
+              {status.released !== undefined && (
+                <li>
+                  {statusCopy.released} <StatusTime date={status.released} copy={statusCopy} />
+                </li>
+              )}
+            </ul>
           )}
-          {status?.updated !== undefined && (
-            <li>
-              {statusCopy.updated} <StatusTime date={status.updated} copy={statusCopy} />
-            </li>
-          )}
-          {status?.released !== undefined && (
-            <li>
-              {statusCopy.released} <StatusTime date={status.released} copy={statusCopy} />
-            </li>
-          )}
-        </ul>
+        </div>
       </header>
       <div className="case-intro">
         <p className="case-summary">{project.summary}</p>
