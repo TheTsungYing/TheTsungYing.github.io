@@ -6,7 +6,7 @@ import type { ProjectTexts } from '../content'
  */
 export const projectTexts = {
   annealbridge: {
-    tagline: 'Combinatorial optimization middleware for AI agents',
+    tagline: 'An AI agent poses the problem; it solves it and checks every answer against the original',
     summary:
       'An AI agent describes what to optimize as structured JSON; AnnealBridge compiles and solves it, checks every solution against the original problem, and ranks the results. It can be used through MCP, a CLI, or plain Python.',
     stage: 'Published on PyPI and the MCP Registry',

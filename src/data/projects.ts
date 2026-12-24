@@ -10,7 +10,7 @@ const projectData = [
   {
     slug: 'annealbridge',
     name: 'AnnealBridge',
-    tagline: '給 AI agent 使用的組合最佳化中介層',
+    tagline: 'AI 出題，它求解，再把每個答案拿回原題檢查',
     summary:
       'AI agent 以結構化 JSON 描述要最佳化的問題，AnnealBridge 負責編譯、求解，並把每個解拿回原始問題重新驗證後排名。提供 MCP、命令列與 Python 三種介面。',
     tier: 'featured',
